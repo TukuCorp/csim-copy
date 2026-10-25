@@ -19,7 +19,7 @@ else
     <section class="card wide" tabindex="0">
         <h2>@Strings["PriceChart"]</h2>
         <p class="muted small">@Strings["PriceChartHint"]</p>
-        <EChart Option="@Charts.Prices(view.Books, view.Years, view.System.AuctionFloorPrice, Strings["AuctionFloorPrice"], year => Strings["Year_X", year])" Height="260px" Label="@Strings["PriceChart"]" />
+        <EChart Option="@Charts.Prices(view.Books, view.Years, view.System.AuctionFloorPrice, Strings)" Height="260px" Label="@Strings["PriceChart"]" />
         <h3>@Strings["AllowanceAuction"]</h3>
         <dl class="metrics">
             <div><dt>@Strings["AuctionFloorPrice"]</dt><dd>@Display.Price(view.AuctionPrices.Low ?? view.System.AuctionFloorPrice)</dd></div>
@@ -69,7 +69,7 @@ else
                 <select id="book-product" @bind="_productKey">
                     @foreach (ProductBookView book in view.Books)
                     {
-                        <option value="@book.Product.Key">@book.Label</option>
+                        <option value="@book.Product.Key">@Display.Product(book.Product, Strings)</option>
                     }
                 </select>
             </label>
@@ -80,7 +80,8 @@ else
                     <div><dt>@Strings["BestBid"]</dt><dd>@Display.Price(selected.BestBid)</dd></div>
                     <div><dt>@Strings["LastTrade"]</dt><dd>@Display.Price(selected.LastTrade)</dd></div>
                     <div><dt>@Strings["BestOffer"]</dt><dd>@Display.Price(selected.BestOffer)</dd></div>
-                    <div><dt>@Strings["TotalVolume"]</dt><dd>@Display.Tonnes(selected.RecentTrades.Sum(trade => trade.Volume))</dd></div>
+                    <div><dt>@Strings["OrdersAccepted"]</dt><dd id="orders-accepted">@selected.OrdersAccepted</dd></div>
+                    <div><dt>@Strings["TotalVolume"]</dt><dd id="total-volume">@Display.Tonnes(selected.TotalVolume)</dd></div>
                 </dl>
 
                 <h3>@Strings["TopOfBook"]</h3>
@@ -116,10 +117,10 @@ else
                 }
                 else
                 {
-                    <ul class="settings">
+                    <ul class="settings" id="last-trades">
                         @foreach (TradeRow trade in selected.RecentTrades)
                         {
-                            <li>@Strings["Year_X", trade.Year] &middot; @Display.Price(trade.Price) &middot; @Display.Tonnes(trade.Volume) t</li>
+                            <li>@Strings["Year_X", trade.Year] &middot; @Display.VirtualDate(trade.AtYearOffset, view.System.YearLength) &middot; @Display.Price(trade.Price) &middot; @Display.Tonnes(trade.Volume) t</li>
                         }
                     </ul>
                 }
@@ -200,17 +201,19 @@ else
         }
         else
         {
-            <QuickGrid Items="@myOrders(view).AsQueryable()" Class="grid">
-                <TemplateColumn Title="@Strings["Product"]" Context="row">@row.Product</TemplateColumn>
-                <TemplateColumn Title="@Strings["Side"]" Context="row">@row.Side</TemplateColumn>
-                <TemplateColumn Title="@Strings["OrderType"]" Context="row">@row.Kind</TemplateColumn>
-                <TemplateColumn Title="@Strings["Volume"]" Context="row">@Display.Tonnes(row.Volume)</TemplateColumn>
-                <TemplateColumn Title="@Strings["Filled"]" Context="row">@Display.Tonnes(row.Filled)</TemplateColumn>
-                <TemplateColumn Title="@Strings["Price"]" Context="row">@Display.Price(row.Price ?? row.StopPrice)</TemplateColumn>
-                <TemplateColumn Title="@Strings["Cancel"]" Context="row">
-                    <button class="button small-button" @onclick="() => CancelAsync(row)">@Strings["Cancel"]</button>
-                </TemplateColumn>
-            </QuickGrid>
+            <div id="my-orders">
+                <QuickGrid Items="@myOrders(view).AsQueryable()" Class="grid">
+                    <TemplateColumn Title="@Strings["Product"]" Context="row">@Display.Product(row.Product, Strings)</TemplateColumn>
+                    <TemplateColumn Title="@Strings["Side"]" Context="row">@Strings[row.Side]</TemplateColumn>
+                    <TemplateColumn Title="@Strings["OrderType"]" Context="row">@Strings[row.Kind]</TemplateColumn>
+                    <TemplateColumn Title="@Strings["Volume"]" Context="row">@Display.Tonnes(row.Volume)</TemplateColumn>
+                    <TemplateColumn Title="@Strings["Filled"]" Context="row">@Display.Tonnes(row.Filled)</TemplateColumn>
+                    <TemplateColumn Title="@Strings["Price"]" Context="row">@Display.Price(row.Price ?? row.StopPrice)</TemplateColumn>
+                    <TemplateColumn Title="@Strings["Cancel"]" Context="row">
+                        <button class="button small-button" @onclick="() => CancelAsync(row)">@Strings["Cancel"]</button>
+                    </TemplateColumn>
+                </QuickGrid>
+            </div>
         }
     </section>
 }

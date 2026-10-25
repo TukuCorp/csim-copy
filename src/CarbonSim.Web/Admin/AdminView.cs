@@ -1,3 +1,4 @@
+using CarbonSim.Engine.Domain;
 using CarbonSim.Engine.Reporting;
 using CarbonSim.Web.Components.Shared;
 using CarbonSim.Web.Player;
@@ -47,6 +48,15 @@ public sealed record AdminParametersView(
     decimal ForwardVintageShare,
     IReadOnlyList<AdminGrowthView> BausGrowth);
 
+/// <summary>A year whose free allocation has not been granted yet, as the plan now stands for it.</summary>
+public sealed record AdminFutureYearView(
+    int Year,
+    decimal Cap,
+    decimal FreeAllocationShare,
+    decimal FreeAllocation,
+    decimal Auctionable,
+    decimal OffsetSupply);
+
 public sealed record AdminAbatementOptionView(
     int Index,
     string Code,
@@ -62,7 +72,11 @@ public sealed record AdminSectorView(
     string Name,
     decimal EmissionShare,
     int Units,
-    decimal FreeAllocationThisYear);
+    decimal FreeAllocationThisYear)
+{
+    /// <summary>The sector's projects as they stand, which Edit Abatement starts from.</summary>
+    public IReadOnlyList<AbatementMenu> AbatementMenu { get; init; } = [];
+}
 
 public sealed record AdminCompanyView(
     int Id,
@@ -217,8 +231,14 @@ public sealed record AdminRunDetail(
     IReadOnlyList<HoldingView> GovernmentReserve,
     bool CanEndSimulation)
 {
+    /// <summary>The offsets the scenario hands out over the whole run.</summary>
+    public decimal TotalOffsetsAvailable { get; init; }
+
     /// <summary>Every change an administrator has made to this run's rules, newest last.</summary>
     public IReadOnlyList<RuleChange> RuleChanges { get; init; } = [];
+
+    /// <summary>The years not yet granted, which the end-of-year modifications may still change.</summary>
+    public IReadOnlyList<AdminFutureYearView> FutureYears { get; init; } = [];
 
     /// <summary>The auction of the current section, or null before the first year.</summary>
     public AdminLiveAuctionView? LiveAuction { get; init; }

@@ -81,9 +81,48 @@ not have to guess. When you explain the collar from the deck, give it in the cur
    - Each sector has its own **Free allocation for this sector** box. Leave it empty and the sector
      takes the system's free allocation share; give it a figure to shelter one sector (say 100%)
      while another buys more at auction. What a sector is not given goes into the auctions.
-   - **Companies** lists every company with its name, starting capital and credit limit, all
-     editable. To give the whole room the same budget, type a capital and/or a credit limit above
+   - **Scenario file** at the top: **Download the setup** saves the screen as it stands as a scenario
+     file (scenario.json), which builds the same exercise when uploaded again or used as the host's
+     configured scenario. **Upload a scenario file** fills the screen from a file. The engine reads
+     the file first; a file it would not build from (or one over 1 MB) is refused with every problem
+     listed and the screen stays as it was.
+   - **Companies** lists every company with its name, sector, who runs it (Player or AI), starting
+     capital and credit limit, all editable. **Move to sector** moves a company and its units to
+     another sector. **Delete** takes a company off; **Add company** adds one in the first sector, run
+     by a player, with the first company's capital and credit limit. Give it at least one unit. To give the whole room the same budget, type a capital and/or a credit limit above
      the table and press **Give every company these figures**; a box left empty changes nothing.
+     **Credit limit factor** sizes every company's credit limit as that multiple of what its units
+     earn in a normal year (2 gives a company earning 500,000 a year a limit of 1,000,000); the
+     original names no base for the factor, so a year's operating profit is our assumption.
+   - **Unlimited budget** lifts every credit limit and charges no interest on borrowing; the
+     players' top bar then reads "Unlimited" for the overdraft.
+   - **Cap reduction by the last year** is the original's way of stating the cap: type the
+     reduction the last year should reach (19% over three years) and the yearly rate beside it is
+     worked out (10% a year). **Cap falls in a straight line** takes the same tonnes off every year
+     instead of the same share of what is left; the rate follows the target when you switch it.
+   - **Free allocation share year by year** phases free allocation out: one percentage per year,
+     separated by ";" (90; 85; 80). Empty keeps the one share every year.
+   - **Share of later vintages sold each year** is the schedule of sales by vintage: next year's
+     share first, separated by ";" (20; 10 sells 20% of next year's auction volume and 10% of the
+     year after's in each year's auctions). Empty keeps the single forward share above it. The AI
+     bids only on the current vintage, so forward lots are for the players.
+   - **Bank unused allowances automatically** is on by default. Off, a company surrendering by hand
+     banks only the amount it types in the bank box; whatever is left is forfeited. AI companies
+     still bank for themselves.
+   - **Penalty as a multiple of the average allowance price**, **Market order price limit** and
+     **Emission variation (either way)** set the three optional rules a scenario file could already
+     name; left empty they are off (the market order limit then follows the volatility band).
+   - Each sector may also take its own **Emission variation**; empty takes the system's. **Add
+     sector** creates a sector with no share of the cap, a 0% growth band and no projects: give it a
+     share (the shares must add up to 100%) and at least one abatement option before creating.
+   - **Units** lists every company's units: name, baseline emissions and normal operating profit,
+     editable, with **Delete unit** and **Add unit** (choose the company, type the name, then fill the
+     emissions in its row). **Most it may abate (% of emissions)** caps the tonnes a unit's projects
+     may remove in a year (empty is 100%, the old rule); a project bought past the cap still costs its
+     capital but removes no more. **May buy an expired project again** lets a unit buy a project
+     again once the earlier one has run its life; off, a project is bought once. **Own projects**
+     opens the unit's own abatement menu, offered beside its sector's (reduction as a fraction of the
+     unit's baseline; a code may not repeat one of the sector's). The AI never buys a project twice.
 3. Set the seed. The same seed reproduces the same AI behaviour, so pick a fresh one per room and
    write it down.
 4. Check **Let players claim a company** and set the **Access PIN** for the room. Save the
@@ -91,8 +130,10 @@ not have to guess. When you explain the collar from the deck, give it in the cur
 5. Press **Create the exercise**. The engine validates the whole draft and reports every problem at
    once; fix them and press again. The exercise is created in the waiting-to-start state.
 6. Open it from the exercise list. The console shows the clock, the controls, and the parameters
-   read-only. Parameters cannot be changed on a live exercise: the engine fixes the cap, allocation
-   and abatement economics when the exercise is built, so a change means a new exercise.
+   read-only. The roster is fixed when the exercise is built, and the sectors' abatement menus can be
+   added to or changed from the Controls page (section 4); the cap,
+   its reduction, the free share, the growth bands and the offset supply of the years not yet
+   granted can be changed from the Controls page (section 4).
 
 The console's run header also shows the virtual date in the year (a quarter per auction section),
 the same date the players read on their top bar.
@@ -159,6 +200,11 @@ Everything is on the exercise page (/admin/run/{id}).
 
 - **Start the year** / **Open the next year** — begins the year and grants its free allocation.
 - **Pause the clock** / **Let the clock run** — freezes and resumes the year; nothing is lost.
+- **Set the clock** — on a paused (or halted) clock, pick a month and a day and the clock moves to
+  that virtual date of the live year and stays paused. Moving it on past an auction window closes
+  and clears that auction when the clock runs again; it cannot go back before an auction that has
+  already cleared, and a running clock or a year that has used its time is not moved (the console
+  says to pause first).
 - **Halt trading** — stops trading. Put a number of seconds in **Warn seconds before halting** and
   every player's screen counts down to the halt first; leave it blank and trading halts at once.
   A halt cancels every resting exchange order and every OTC offer still waiting for an answer, and
@@ -178,10 +224,24 @@ Everything is on the exercise page (/admin/run/{id}).
   The shipped scenario hands every unit offsets with its free allocation each year (2% of its
   emissions, and 12% to one company in ten, which then has offsets to sell).
 - **Add abatement for a unit** — implements a project on a team's behalf, for a teachable moment.
+- **Add or change a sector's abatement project** — choose the sector and a project to change its
+  terms (name, reduction, cost and revenue per tonne, build time, lifetime), or **New project** to
+  add one under a new code. Every unit of the sector is offered the new terms from now on; a unit
+  that has already bought the project keeps it on the terms it bought it on. The change is part of
+  the run, so the next save keeps it.
 - **End-of-year system modifications** — change the offset usage limit, the banking limit and the
   cash penalty per tonne between years (or during one). The form opens on the rules in force, in per
   cent; the next year end uses the new figures, the room gets a line in **Messages** with them, and a
   save keeps them.
+- **Changes to the years still to come** — lists every year whose free allowances have not been
+  handed out yet (cap, free share, free allowances, volume to auction, offsets) and changes them:
+  the cap from the next such year, the yearly reduction from there, the free share, a sector's
+  growth band (both boxes of a row, in per cent) and the offset supply as a share of the plan (50
+  halves it). Every box starts empty; an empty box keeps what is in force, so moving the cap does
+  not redraw the growth paths. A year already granted keeps what it was given. Those years'
+  auctions are laid out again from the new plan, while whatever an earlier auction already sold
+  forward stays sold; a change that would leave a year less to auction than it already sold
+  forward is refused and nothing moves. The room gets a line in **Messages**, and a save keeps it.
 - **End-of-year modification** — writes a change in emissions (negative to cut) into one unit's
   business-as-usual path for a chosen year, so a shock survives a save and reload. It cannot be
   undone or listed separately, so keep a note of what you applied.
@@ -196,8 +256,8 @@ Everything is on the exercise page (/admin/run/{id}).
   The bots re-value a tonne on the spot and re-quote on their next pass. The room is told rather than
   surprised: the change lands in each unit's **Messages**, and the console shows the last five changes
   with who made them and how many bids the new collar released. The collar, the system
-  modifications above and the market switches below are what can move mid-run - the cap, the free
-  allocation split, the growth path and the auction lots are all fixed when the exercise is built.
+  modifications above, the changes to the years still to come and the market switches below are
+  what can move mid-run; a year already granted, the roster and the abatement menus are fixed.
 - **Exchange, OTC market and leaderboard switches** — open or close each one inside a running year,
   for an agenda that brings the markets in one at a time. Closing a market cancels every order or
   offer resting in it and hands back what it had set aside; the players' menu drops the entry at
@@ -214,7 +274,9 @@ Everything is on the exercise page (/admin/run/{id}).
   the simulation** by default: only the years a project can operate before the last year closes
   count, so the same project looks dearer each year, and one that cannot be finished in time shows
   no cost per tonne and a -100% return. **Over the project lifetime** shows the full-life figures.
-  This is the FAQ's teaching point: abate early or not at all.
+  This is the FAQ's teaching point: abate early or not at all. The **Temporarily shut down** box beside it
+  takes one of the team's units out of service for the live year: it emits nothing and earns no
+  operating profit that year. It cannot be undone, and a year already settled is too late.
 - **Allowance auction** — the bid form shows the collar and the capital the bid would commit; the
   vintages this auction are listed, and forward vintages are marked as a forward sale.
 - **Exchange market** — the price chart is one candle per virtual year with the auction floor as a
@@ -225,7 +287,8 @@ Everything is on the exercise page (/admin/run/{id}).
   all) and **Immediate or cancel** (take what crosses now and drop the rest instead of resting it). The top bar's last trade is the
   latest deal in either market, so an OTC deal shows there too.
 - **OTC market** — offers waiting for an answer and the team's own offers; the product list says how
-  much of each product the team has free to offer.
+  much of each product the team has free to offer. Offers go to other people only: AI units are not
+  in the counterparty list, and an offer addressed to one is refused.
 - **Allowance auction history** — once an auction has cleared, how much of it was filled and how
   many bids it drew (kept back while the auction is open, because the bids are sealed).
 - **Company management** — the end-of-year company report: the capital each year opened with, its
@@ -234,7 +297,10 @@ Everything is on the exercise page (/admin/run/{id}).
   with, a column per year.
 - **Surrender and banking** — during the year: what the team can surrender (allowances, and
   offsets up to the usage limit), its position against the obligation, and the penalty the year end
-  would charge as things stand. In a manual exercise the team sets its surrender here. After the
+  would charge as things stand. In a manual exercise the team sets its surrender here, and may also
+  set how many allowances to bank: blank banks everything left up to the banking limit, a number
+  banks at most that many, and the rest is forfeited. The screen shows what the year end would bank.
+  After the
   year: what was surrendered, banked and forfeited, and the penalty if any. The console's surrender
   status page shows, in a manual exercise, which companies have set a surrender.
 - **Leaderboard** — companies in compliance first (a short company cannot win, however cheap), then
@@ -243,7 +309,13 @@ Everything is on the exercise page (/admin/run/{id}).
   can be read for the whole simulation or for one year, filtered by sector, and shows each company's
   penalties.
 - **System info** — the whole system's totals this year and to date, including the government's
-  auction revenue and reserve.
+  auction revenue and reserve, the offsets issued, and the offsets the scenario makes available over
+  the whole run. Optional rules a scenario switches on are listed only when set: a penalty tied to the
+  average allowance price (`carbonPenaltyMultiplier`), a separate price limit for market orders
+  (`marketOrderVariationLimit`, otherwise the volatility band), and a seeded emission variation
+  (`emissionVariationRange`). A free-allocation schedule (`freeAllocationShareByYear`, one share per
+  year) shows this year's share. These four are scenario-file settings; the setup screen does not
+  edit them yet.
 
 ## 6. Reports and CSV
 
@@ -301,8 +373,9 @@ company-year complies with no penalties, later vintages price above earlier ones
 0.71% of the cap off year one, offsets surrendered are 2.99% of the cap, offsets trade at a 9.6%
 discount to same-year allowances on the exchange, and a mid-run collar shock moves the market inside
 one virtual month. One envelope is open and recorded as a skipped measurement rather than tuned away:
-the **leaderboard spread** runs from -68.64 to 108.80 per tonne against the lecture's +/-40, which is
-the scenario's price level and allocation spread rather than the bots. Treat the price path and the
+the **leaderboard spread** runs from -109.81 to 44.29 per tonne against the lecture's +/-40, which is
+the scenario's allocation spread rather than the bots: the most negative figures are the few
+companies allocated well above their need, selling the surplus. Treat the price path and the
 leaderboard as directionally right, and do not present a specific number as the original's.
 
 These figures are the ones in tests/CarbonSim.Engine.Tests/Golden/fidelity-golden.md, which the

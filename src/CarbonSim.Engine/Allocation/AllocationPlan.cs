@@ -1,14 +1,15 @@
 using CarbonSim.Engine.Domain;
+using CarbonSim.Engine.Randomness;
 using CarbonSim.Engine.Snapshot;
 
 namespace CarbonSim.Engine.Allocation;
 
 /// <summary>
-/// Everything about how many allowances exist and who gets them, worked out once when the
+/// Everything about how many allowances exist and who gets them, worked out when the
 /// simulation is created: the cap for every year, each sector's free cake, each unit's share
-/// of it, and the business-as-usual emissions each unit is heading for. Nothing here changes
-/// while the simulation is played, so a unit's allocation for every year can be shown on day
-/// one, exactly as the original promises.
+/// of it, and the business-as-usual emissions each unit is heading for. A unit's allocation for
+/// every year can be shown on day one, exactly as the original promises; only the trainer's
+/// modifications for years not yet granted change it afterwards.
 /// </summary>
 /// <remarks>
 /// All quantities are whole tonnes. A year's free cake is split across sectors by emission
@@ -53,25 +54,74 @@ public sealed class AllocationPlan
             _growthByUnit[unit.Id] = simulation.Random.NextDecimal(growth.MinAnnualRate, growth.MaxAnnualRate);
         }
 
+        LayOutYears(simulation, 1, parameters.Cap);
+
+        foreach (int year in Years)
+        {
+            foreach (Unit unit in simulation.Units)
+            {
+                BausFor(unit, year)[year - 1] = Round(unit.BaselineEmissions * Pow(1m + _growthByUnit[unit.Id], year - 1));
+                OffsetsFor(unit)[year - 1] = Round(BausFor(unit, year)[year - 1] * unit.OffsetSupplyShare);
+            }
+        }
+    }
+
+    /// <summary>
+    /// The cap of a year on the run's path, counted from <paramref name="fromCap"/> in
+    /// <paramref name="fromYear"/>: geometric by default, a straight line when the run asks for one.
+    /// </summary>
+    internal static decimal CapOnPath(Parameters rules, decimal fromCap, int fromYear, int year)
+    {
+        ArgumentNullException.ThrowIfNull(rules);
+
+        int steps = year - fromYear;
+
+        return rules.LinearCapReduction
+            ? Round(fromCap * Math.Max(0m, 1m - (rules.AnnualCapReductionRate * steps)))
+            : Round(fromCap * Pow(1m - rules.AnnualCapReductionRate, steps));
+    }
+
+    /// <summary>
+    /// The free cake of a year with the given cap, under the run's rules as they stand: one share for
+    /// every sector, or each sector's own share of its own slice.
+    /// </summary>
+    internal static decimal FreeCakeFor(Simulation simulation, Parameters rules, int year, decimal cap)
+    {
+        ArgumentNullException.ThrowIfNull(simulation);
+        ArgumentNullException.ThrowIfNull(rules);
+
+        Sector[] sectors = [.. simulation.Sectors];
+        decimal shareTotal = sectors.Sum(sector => sector.EmissionShare);
+
+        return sectors.Any(sector => sector.FreeAllocationShare is not null)
+            ? SectorCakes(cap, sectors, shareTotal, rules.FreeAllocationShareFor(year)).Sum()
+            : Round(cap * rules.FreeAllocationShareFor(year));
+    }
+
+    /// <summary>
+    /// Works out the cap, the free cake and every unit's share of it for <paramref name="fromYear"/> and
+    /// every year after, from the rules as they now stand. The plan is built this way, and a trainer's
+    /// change to the years not yet granted lays them out again the same way; earlier years are left alone.
+    /// </summary>
+    internal void LayOutYears(Simulation simulation, int fromYear, decimal fromCap)
+    {
+        ArgumentNullException.ThrowIfNull(simulation);
+
+        Parameters parameters = simulation.Rules;
         Sector[] yearSectors = [.. simulation.Sectors];
         decimal shareTotal = yearSectors.Sum(sector => sector.EmissionShare);
         bool perSector = yearSectors.Any(sector => sector.FreeAllocationShare is not null);
 
-        for (int year = 1; year <= parameters.Years; year++)
+        for (int year = fromYear; year <= parameters.Years; year++)
         {
-            _caps[year - 1] = Round(parameters.Cap * Pow(1m - parameters.AnnualCapReductionRate, year - 1));
-            _freeAllocation[year - 1] = perSector
-                ? SectorCakes(_caps[year - 1], yearSectors, shareTotal, parameters.FreeAllocationShare).Sum()
-                : Round(_caps[year - 1] * parameters.FreeAllocationShare);
-        }
+            _caps[year - 1] = CapOnPath(parameters, fromCap, fromYear, year);
+            _freeAllocation[year - 1] = FreeCakeFor(simulation, parameters, year, _caps[year - 1]);
 
-        foreach (int year in Years)
-        {
             decimal freeCake = _freeAllocation[year - 1];
             // One share for every sector splits one cake by emission share; a sector with a share of
             // its own is given that share of its own slice of the cap instead.
             decimal[] sectorCakes = perSector
-                ? SectorCakes(_caps[year - 1], yearSectors, shareTotal, parameters.FreeAllocationShare)
+                ? SectorCakes(_caps[year - 1], yearSectors, shareTotal, parameters.FreeAllocationShareFor(year))
                 : shareTotal > 0m
                     ? Split(freeCake, [.. yearSectors.Select(sector => sector.EmissionShare / shareTotal)])
                     : new decimal[yearSectors.Length];
@@ -90,11 +140,41 @@ public sealed class AllocationPlan
 
                 for (int unitIndex = 0; unitIndex < units.Length; unitIndex++)
                 {
-                    Unit unit = units[unitIndex];
-                    AllocationFor(unit, year)[year - 1] = unitCakes[unitIndex];
-                    BausFor(unit, year)[year - 1] = Round(unit.BaselineEmissions * Pow(1m + _growthByUnit[unit.Id], year - 1));
-                    OffsetsFor(unit)[year - 1] = Round(BausFor(unit, year)[year - 1] * unit.OffsetSupplyShare);
+                    AllocationFor(units[unitIndex], year)[year - 1] = unitCakes[unitIndex];
                 }
+            }
+        }
+    }
+
+    /// <summary>
+    /// A new growth rate for a unit from <paramref name="fromYear"/> on: each later year's
+    /// business-as-usual emissions are re-grown at the new rate rather than the old one, so a shock
+    /// already set on a later year stays in the path. The year before is the one the new rate grows from.
+    /// </summary>
+    internal void ChangeGrowth(Unit unit, int fromYear, decimal rate)
+    {
+        ArgumentNullException.ThrowIfNull(unit);
+
+        decimal old = BausGrowthFor(unit);
+        decimal[] bau = BausFor(unit, fromYear);
+        int anchor = Math.Max(fromYear - 1, 1);
+
+        for (int year = Math.Max(fromYear, 2); year <= Years.Count; year++)
+        {
+            bau[year - 1] = Round(bau[year - 1] * Pow((1m + rate) / (1m + old), year - anchor));
+        }
+
+        _growthByUnit[unit.Id] = rate;
+    }
+
+    /// <summary>Multiplies every unit's offset supply from <paramref name="fromYear"/> on by <paramref name="factor"/>.</summary>
+    internal void ScaleOffsetSupply(int fromYear, decimal factor)
+    {
+        foreach (decimal[] offsets in _offsetsByUnit.Values)
+        {
+            for (int year = fromYear; year <= Years.Count; year++)
+            {
+                offsets[year - 1] = Round(offsets[year - 1] * factor);
             }
         }
     }
@@ -148,6 +228,14 @@ public sealed class AllocationPlan
         YearIndex(year);
 
         return company.Units.Sum(unit => OffsetSupplyFor(unit, year));
+    }
+
+    /// <summary>The offsets the whole system hands out with a year's allocation.</summary>
+    public decimal OffsetSupplyForYear(int year)
+    {
+        int index = YearIndex(year);
+
+        return _offsetsByUnit.Values.Sum(offsets => offsets[index]);
     }
 
     /// <summary>The unit's business-as-usual emissions in a year, grown from its baseline.</summary>
@@ -209,6 +297,32 @@ public sealed class AllocationPlan
         bau[index] = updated < 0m ? 0m : updated;
 
         return bau[index];
+    }
+
+    /// <summary>
+    /// Lands each unit's emissions for a year somewhere within its range of the forecast (its sector's,
+    /// or else <paramref name="range"/>),
+    /// either way, drawn in unit id order from the run's stream so a replay draws the same. Like a shock
+    /// it is written into the business-as-usual path, so a save keeps it and every later reading sees
+    /// it. A range of zero draws nothing, which keeps every later draw where it always was.
+    /// </summary>
+    internal void ApplyEmissionVariation(int year, IReadOnlyList<Unit> units, decimal range, SimulationRandom random)
+    {
+        ArgumentNullException.ThrowIfNull(units);
+        ArgumentNullException.ThrowIfNull(random);
+
+        int index = YearIndex(year);
+
+        // A sector with a range of its own varies by it; the rest take the system's range.
+        foreach (Unit unit in units.OrderBy(unit => unit.Id))
+        {
+            decimal unitRange = unit.Sector.EmissionVariationRange ?? range;
+
+            if (unitRange > 0m && _bauByUnit.TryGetValue(unit.Id, out decimal[]? bau))
+            {
+                bau[index] = Round(bau[index] * (1m + random.NextDecimal(-unitRange, unitRange)));
+            }
+        }
     }
 
     /// <summary>

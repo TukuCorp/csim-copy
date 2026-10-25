@@ -1,5 +1,7 @@
 using Bunit;
+using CarbonSim.Engine.Domain;
 using CarbonSim.Engine.Reporting;
+using CarbonSim.Engine.Run;
 using CarbonSim.Web.Admin;
 using CarbonSim.Web.Player;
 using Microsoft.Extensions.DependencyInjection;
@@ -107,6 +109,12 @@ public sealed class StubAdminSession : IAdminSession
         return Task.CompletedTask;
     }
 
+    public Task SetAbatementOptionAsync(Guid simulationId, string sector, AbatementMenu option, CancellationToken cancellationToken = default)
+    {
+        Actions.Add(FormattableString.Invariant($"set-abatement:{sector}:{option.Code}:{option.Name}:{option.AnnualReductionShare}:{option.UpfrontCostPerTonne}:{option.AnnualNetRevenuePerTonne}:{option.ImplementationYears}:{option.LifetimeYears}"));
+        return Task.CompletedTask;
+    }
+
     public Task ApplyShockAsync(Guid simulationId, int unitId, int year, decimal deltaTonnes, CancellationToken cancellationToken = default)
     {
         Actions.Add($"shock:{unitId}:{year}:{deltaTonnes}");
@@ -128,6 +136,19 @@ public sealed class StubAdminSession : IAdminSession
     public Task ChangeComplianceRulesAsync(Guid simulationId, decimal? offsetUsageLimit, decimal? bankingLimit, decimal? penaltyPerTonne, CancellationToken cancellationToken = default)
     {
         Actions.Add(FormattableString.Invariant($"compliance:{offsetUsageLimit}:{bankingLimit}:{penaltyPerTonne}"));
+        return Task.CompletedTask;
+    }
+
+    public Task ChangeFutureYearsAsync(Guid simulationId, FutureYearChange change, CancellationToken cancellationToken = default)
+    {
+        string growth = string.Join(";", change.Growth.Select(band => FormattableString.Invariant($"{band.Sector} {band.MinAnnualRate}..{band.MaxAnnualRate}")));
+        Actions.Add(FormattableString.Invariant($"future:{change.Cap}:{change.AnnualCapReductionRate}:{change.FreeAllocationShare}:{change.OffsetSupplyFactor}:{growth}"));
+        return Task.CompletedTask;
+    }
+
+    public Task SetClockAsync(Guid simulationId, TimeSpan elapsed, CancellationToken cancellationToken = default)
+    {
+        Actions.Add(FormattableString.Invariant($"clock:{elapsed.TotalSeconds}"));
         return Task.CompletedTask;
     }
 
@@ -165,6 +186,8 @@ public abstract class AdminScreenTestContext : TestContext
 
         Services.AddLocalization();
         Services.AddSingleton<IAdminSession>(Session);
+        // The console's reports carry a price chart, as the player's screens do.
+        Services.AddSingleton<ICharts>(new RecordingCharts());
         Services.AddSingleton(new AdminContextOptions { RefreshInterval = null });
         Services.AddSingleton(provider =>
         {

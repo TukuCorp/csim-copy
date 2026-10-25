@@ -1032,6 +1032,9 @@ namespace CarbonSim.Data.Migrations
                     b.Property<int>("AuctionsPerYear")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("AutomaticBanking")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("AutomaticSurrender")
                         .HasColumnType("INTEGER");
 
@@ -1041,13 +1044,25 @@ namespace CarbonSim.Data.Migrations
                     b.Property<decimal>("Cap")
                         .HasColumnType("TEXT");
 
+                    b.Property<decimal>("CarbonPenaltyMultiplier")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("EmissionVariationRange")
+                        .HasColumnType("TEXT");
+
                     b.Property<bool>("ExchangeAccess")
                         .HasColumnType("INTEGER");
 
                     b.Property<decimal>("ForwardVintageShare")
                         .HasColumnType("TEXT");
 
+                    b.PrimitiveCollection<string>("ForwardVintageShares")
+                        .HasColumnType("TEXT");
+
                     b.Property<decimal>("FreeAllocationShare")
+                        .HasColumnType("TEXT");
+
+                    b.PrimitiveCollection<string>("FreeAllocationShareByYear")
                         .HasColumnType("TEXT");
 
                     b.Property<decimal>("GovernmentReserveToAuctionPercent")
@@ -1055,6 +1070,12 @@ namespace CarbonSim.Data.Migrations
 
                     b.Property<bool>("LeaderboardVisible")
                         .HasColumnType("INTEGER");
+
+                    b.Property<bool>("LinearCapReduction")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal?>("MarketOrderVariationLimit")
+                        .HasColumnType("TEXT");
 
                     b.Property<decimal>("OffsetUsageLimit")
                         .HasColumnType("TEXT");
@@ -1072,6 +1093,9 @@ namespace CarbonSim.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<bool>("UnlimitedBanking")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("UnlimitedBudget")
                         .HasColumnType("INTEGER");
 
                     b.Property<decimal>("VolatilityBand")
@@ -1135,6 +1159,9 @@ namespace CarbonSim.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<decimal>("EmissionShare")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("EmissionVariationRange")
                         .HasColumnType("TEXT");
 
                     b.Property<decimal?>("FreeAllocationShare")
@@ -1201,6 +1228,9 @@ namespace CarbonSim.Data.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<decimal>("Allowances")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("Bank")
                         .HasColumnType("TEXT");
 
                     b.Property<decimal>("Offsets")
@@ -1281,6 +1311,9 @@ namespace CarbonSim.Data.Migrations
                     b.Property<int>("UnitId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("AllowReimplement")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("AutoTrade")
                         .HasColumnType("INTEGER");
 
@@ -1289,6 +1322,9 @@ namespace CarbonSim.Data.Migrations
 
                     b.Property<int>("CompanyId")
                         .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("MaximumAbatementShare")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Name")
                         .IsRequired()

@@ -103,6 +103,30 @@ public sealed class ParametersRecord
     /// <summary>Whether every unused allowance is banked whatever the banking limit.</summary>
     public bool UnlimitedBanking { get; set; }
 
+    /// <summary>Multiple of the year's average allowance price a tonne short costs; 0 leaves the fixed rate.</summary>
+    public decimal CarbonPenaltyMultiplier { get; set; }
+
+    /// <summary>How far an order without a price may move from the last trade; null is the volatility band.</summary>
+    public decimal? MarketOrderVariationLimit { get; set; }
+
+    /// <summary>The free share for each year, first year first; null or empty is the one share every year.</summary>
+    public List<decimal>? FreeAllocationShareByYear { get; set; }
+
+    /// <summary>How far a year's emissions may land from the forecast, either way; 0 draws nothing.</summary>
+    public decimal EmissionVariationRange { get; set; }
+
+    /// <summary>Whether the cap comes down in a straight line rather than by a share of what is left.</summary>
+    public bool LinearCapReduction { get; set; }
+
+    /// <summary>The share of each later vintage a year's auctions sell; null or empty is the one forward share.</summary>
+    public List<decimal>? ForwardVintageShares { get; set; }
+
+    /// <summary>Whether the year end banks what is left for a company surrendering by hand.</summary>
+    public bool AutomaticBanking { get; set; } = true;
+
+    /// <summary>Whether no credit limit binds and borrowing is free.</summary>
+    public bool UnlimitedBudget { get; set; }
+
     public decimal OverdraftInterestRate { get; set; }
 }
 

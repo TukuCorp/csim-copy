@@ -329,6 +329,28 @@ public sealed class SimulationClockService : BackgroundService
             cancellationToken: cancellationToken);
 
     /// <summary>
+    /// The trainer's Add Abatement or Edit Abatement during the run: a sector's project for what is
+    /// bought from now on. The parameters push is what makes an open Abatement screen show it.
+    /// </summary>
+    public async Task SetAbatementOptionAsync(
+        Guid simulationId,
+        string sector,
+        AbatementMenu option,
+        CancellationToken cancellationToken = default)
+    {
+        await ApplyAsync(
+            simulationId,
+            run => run.Module.SetAbatementOption(sector, option),
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+
+        using IServiceScope scope = _services.CreateScope();
+        IHubContext<SimulationHub, ISimulationClient> hub =
+            scope.ServiceProvider.GetRequiredService<IHubContext<SimulationHub, ISimulationClient>>();
+
+        await hub.Clients.Group(SimulationGroups.For(simulationId)).ParametersChanged(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
     /// An end-of-year modification: a shock to one unit's emissions in one year, applied to its
     /// business-as-usual path so every later reading of that unit sees the modified figure.
     /// </summary>
@@ -368,11 +390,6 @@ public sealed class SimulationClockService : BackgroundService
             },
             cancellationToken: cancellationToken);
 
-    /// <summary>
-    /// The trainer opening or closing a market, or the leaderboard, inside a running year. A market
-    /// that closes cancels what was resting in it; the parameters push is what makes an open player
-    /// screen drop or restore the menu entry without waiting for the clock.
-    /// </summary>
     /// <summary>
     /// The trainer's end-of-year modifications to the system: the offset usage limit, the banking limit
     /// and the cash penalty. The room is told the new figures, and open screens re-read the rules.
@@ -421,6 +438,55 @@ public sealed class SimulationClockService : BackgroundService
             .ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// The trainer's end-of-year modifications for the years not yet granted. The room is told what the
+    /// next of them now holds, and open screens re-read the plan.
+    /// </summary>
+    public async Task ChangeFutureYearsAsync(Guid simulationId, FutureYearChange change, CancellationToken cancellationToken = default)
+    {
+        using IServiceScope scope = _services.CreateScope();
+        IStringLocalizer<SharedStrings> strings = scope.ServiceProvider.GetRequiredService<IStringLocalizer<SharedStrings>>();
+        IHubContext<SimulationHub, ISimulationClient> hub =
+            scope.ServiceProvider.GetRequiredService<IHubContext<SimulationHub, ISimulationClient>>();
+        ChatEntry? line = null;
+
+        await ApplyAsync(
+            simulationId,
+            run =>
+            {
+                RunResult facts = run.Module.ChangeFutureYears(change);
+                Simulation simulation = run.Simulation;
+                int next = simulation.CurrentYear + 1;
+
+                line = new ChatEntry(
+                    simulation.CurrentYear,
+                    "Administrator",
+                    Bilingual.Both(
+                        strings,
+                        "FutureYearsChangedLine",
+                        next,
+                        Display.Tonnes(simulation.Allocation.CapForYear(next)),
+                        Display.Percent(simulation.Rules.AnnualCapReductionRate),
+                        Display.Percent(simulation.Rules.FreeAllocationShareFor(next))));
+                run.Chat.Add(line);
+
+                return facts;
+            },
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+
+        ChatEntry announced = line ?? throw new InvalidOperationException("The change was not recorded.");
+        string group = SimulationGroups.For(simulationId);
+
+        await hub.Clients.Group(group).ParametersChanged(cancellationToken).ConfigureAwait(false);
+        await hub.Clients.Group(group)
+            .MessageReceived(announced.From, announced.Text, announced.Year, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    /// <summary>The trainer moves a stopped clock to another point of the live year.</summary>
+    public Task SetClockAsync(Guid simulationId, TimeSpan elapsed, CancellationToken cancellationToken = default) =>
+        ApplyAsync(simulationId, run => run.Module.SetClock(elapsed), cancellationToken: cancellationToken);
+
     /// <summary>The trainer calls off a pause that would resume itself; the clock then waits for them.</summary>
     public Task CancelAutoResumeAsync(Guid simulationId, CancellationToken cancellationToken = default) =>
         ApplyAsync(
@@ -433,6 +499,11 @@ public sealed class SimulationClockService : BackgroundService
             },
             cancellationToken: cancellationToken);
 
+    /// <summary>
+    /// The trainer opening or closing a market, or the leaderboard, inside a running year. A market
+    /// that closes cancels what was resting in it; the parameters push is what makes an open player
+    /// screen drop or restore the menu entry without waiting for the clock.
+    /// </summary>
     public async Task SetMarketAccessAsync(
         Guid simulationId,
         bool? exchange,

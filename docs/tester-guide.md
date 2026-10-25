@@ -62,6 +62,9 @@ Work through these over the session. Note anything that surprised you.
 - [ ] Implement an abatement project and watch it move from building to operating over the years.
 - [ ] Check the surrender screen just before the year closes and again just after.
 - [ ] In a manual-surrender exercise, set a surrender smaller than your obligation and check that the estimated penalty is what the year end charges.
+- [ ] In a manual-surrender exercise, set a bank amount below what you have left and check after the year end that the rest was forfeited.
+- [ ] On the Abatement screen, shut a unit down for the year, then check its operating profit for that year on Company management.
+- [ ] Open the OTC counterparty list and check that no AI unit is in it.
 - [ ] On the Abatement screen, switch between the simulation and lifetime views and compare a project's cost per tonne.
 - [ ] Place an exchange order with Immediate or cancel ticked against a thin book, and check that what did not fill is not left resting.
 - [ ] After the first year closes, read your company's end-of-year report on Company management and check that the lines add up to the change in capital.
@@ -79,9 +82,24 @@ Sign in with the trainer account the operator gives you, then open the console a
 3. Try the controls: **Pause the clock**, **Let the clock run**, send a fine, disburse offsets to a
    unit, and move the price collar on the "Change the rules" card. Check that the players see each
    one.
-4. At the end of the year press **Halt trading**, then **Close the year**, then **Open the next
+4. Pause the clock, set it to October 1 with **Set the clock**, and let it run: the auctions you
+   skipped close and clear at once. With the clock running, the console asks you to pause first.
+5. On **Changes to the years still to come**, type a lower cap and a free share, apply, and check
+   the table of later years, the room's **Messages** line, and that this year's allocation did not
+   move. A free share of 100% after forward lots were sold is refused with a message.
+6. On **New exercise**, type a 19% reduction by the last year and watch the yearly rate (10%); tick
+   the straight-line path and it becomes 9.5%. Turn **Bank unused allowances automatically** off in
+   a manual exercise and check that a company that leaves the bank box empty banks nothing.
+7. On **New exercise**, add a company, move it to another sector, set it to AI and give it a unit
+   with **Add unit**; delete a unit; open a unit's **Own projects** and add one. Press **Download the
+   setup**, change something, then upload the downloaded file: the screen goes back to what was
+   downloaded. Upload a file that is not a scenario and check that its problems are listed.
+8. On the Controls page, change a sector project's cost with **Add or change a sector's abatement
+   project** and check on a player's Abatement screen that the new price shows for a unit that had
+   not bought it, while a unit that had keeps its project as it was.
+9. At the end of the year press **Halt trading**, then **Close the year**, then **Open the next
    year**.
-5. On the reports page, open each report and download its CSV.
+10. On the reports page, open each report and download its CSV.
 
 ## 6. Known limits (deliberate, please do not file these)
 
@@ -91,9 +109,9 @@ Sign in with the trainer account the operator gives you, then open the console a
   they will not keep, so a short player who waits past the year's last auction finds fewer sellers.
 - **The exchange has few sellers.** Most companies are short every year, so only a couple of dozen
   AI companies ever offer allowances. Expect plenty of bids and a thin offer side.
-- **A mid-run change moves only the price collar and the market switches.** The trainer can move
-  the floor and ceiling, and open or close the exchange, the OTC market and the leaderboard, during
-  a year. The cap and allocation are fixed when the exercise is built.
+- **A mid-run change never touches a year already granted.** The trainer can move the floor and
+  ceiling, change the compliance rules, open or close the markets, and change the cap, free share,
+  growth and offset supply of the years still to come; this year's allocation stays as it was given.
 - **A restart goes back to the start of the year.** The server saves an exercise when it is created
   and at each year end. If the host goes down mid-year, the trainer loads the exercise back from
   the last year end and that year is played again.

@@ -73,7 +73,7 @@ else
             {
                 <QuickGrid Items="@view.OffersToAnswer.AsQueryable()" Class="grid">
                     <TemplateColumn Title="@Strings["Seller"]" Context="row">@row.SellerCompany - @row.SellerUnit</TemplateColumn>
-                    <TemplateColumn Title="@Strings["Product"]" Context="row">@row.Product.Key</TemplateColumn>
+                    <TemplateColumn Title="@Strings["Product"]" Context="row">@Display.Product(row.Product, Strings)</TemplateColumn>
                     <TemplateColumn Title="@Strings["Volume"]" Context="row">@Display.Tonnes(row.Volume)</TemplateColumn>
                     <TemplateColumn Title="@Strings["Price"]" Context="row">@Display.Price(row.Price)</TemplateColumn>
                     <TemplateColumn Title="@Strings["CapitalCost"]" Context="row">@Display.Money(row.Consideration)</TemplateColumn>
@@ -97,10 +97,10 @@ else
             <div id="my-offers">
                 <QuickGrid Items="@view.MyOffers.AsQueryable()" Class="grid">
                     <TemplateColumn Title="@Strings["Buyer"]" Context="row">@row.BuyerCompany - @row.BuyerUnit</TemplateColumn>
-                    <TemplateColumn Title="@Strings["Product"]" Context="row">@row.Product.Key</TemplateColumn>
+                    <TemplateColumn Title="@Strings["Product"]" Context="row">@Display.Product(row.Product, Strings)</TemplateColumn>
                     <TemplateColumn Title="@Strings["Volume"]" Context="row">@Display.Tonnes(row.Volume)</TemplateColumn>
                     <TemplateColumn Title="@Strings["Price"]" Context="row">@Display.Price(row.Price)</TemplateColumn>
-                    <TemplateColumn Title="@Strings["State"]" Context="row">@row.State</TemplateColumn>
+                    <TemplateColumn Title="@Strings["State"]" Context="row">@Display.OfferState(row.State, Strings)</TemplateColumn>
                     <TemplateColumn Title="" Context="row">
                         @if (row.State == "Pending")
                         {

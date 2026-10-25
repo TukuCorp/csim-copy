@@ -20,6 +20,12 @@ public sealed class UnitRecord
 
     /// <summary>Whether the trainer has handed this unit to a bot.</summary>
     public bool AutoTrade { get; set; }
+
+    /// <summary>The most of its emissions the unit's abatement may remove; one is all of them.</summary>
+    public decimal MaximumAbatementShare { get; set; } = 1m;
+
+    /// <summary>Whether a project that has run its life may be bought again.</summary>
+    public bool AllowReimplement { get; set; }
 }
 
 /// <summary>One project on a unit's own menu, as it was when the run was saved.</summary>

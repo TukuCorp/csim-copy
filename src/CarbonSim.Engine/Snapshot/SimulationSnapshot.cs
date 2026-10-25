@@ -77,7 +77,15 @@ public sealed record ParametersSnapshot(
     bool AiTradeAssistance = false,
     BotDifficulty AiDifficulty = BotDifficulty.Normal,
     bool AutomaticSurrender = true,
-    bool UnlimitedBanking = false);
+    bool UnlimitedBanking = false,
+    decimal CarbonPenaltyMultiplier = 0m,
+    decimal? MarketOrderVariationLimit = null,
+    IReadOnlyList<decimal>? FreeAllocationShareByYear = null,
+    decimal EmissionVariationRange = 0m,
+    bool LinearCapReduction = false,
+    IReadOnlyList<decimal>? ForwardVintageShares = null,
+    bool AutomaticBanking = true,
+    bool UnlimitedBudget = false);
 
 /// <summary>The growth band a sector's business-as-usual emissions were drawn from.</summary>
 public sealed record SectorBausGrowthSnapshot(string Sector, decimal MinAnnualRate, decimal MaxAnnualRate);
@@ -87,7 +95,8 @@ public sealed record SectorSnapshot(
     string Name,
     decimal EmissionShare,
     IReadOnlyList<AbatementMenuSnapshot> AbatementMenu,
-    decimal? FreeAllocationShare = null);
+    decimal? FreeAllocationShare = null,
+    decimal? EmissionVariationRange = null);
 
 /// <summary>An abatement project as the scenario defines it for a sector, before being sized for a unit.</summary>
 public sealed record AbatementMenuSnapshot(
@@ -127,7 +136,14 @@ public sealed record UnitSnapshot(
     decimal BaselineEmissions,
     decimal NormalOperatingProfit,
     bool AutoTrade,
-    IReadOnlyList<AbatementOptionSnapshot> AbatementOptions);
+    IReadOnlyList<AbatementOptionSnapshot> AbatementOptions)
+{
+    /// <summary>The most of its emissions the unit's abatement may remove; one for a save from before it was kept.</summary>
+    public decimal MaximumAbatementShare { get; init; } = 1m;
+
+    /// <summary>Whether a project that has run its life may be bought again.</summary>
+    public bool AllowReimplement { get; init; }
+}
 
 /// <summary>An abatement project sized for the unit that can buy it.</summary>
 public sealed record AbatementOptionSnapshot(

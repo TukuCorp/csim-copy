@@ -154,6 +154,117 @@ public sealed class RoundTripTests
     }
 
     [Fact]
+    public async Task A_bank_amount_and_the_optional_rules_survive_the_trip()
+    {
+        using SqliteTestDatabase database = new();
+        TrainingRun run = TrainingRun.Start(Scenario);
+        SimulationSnapshot captured = SimulationSnapshots.Capture(
+            run.Simulation, run.Clock, run.Exchange, run.Otc, run.Auctions, run.Bots);
+        int companyId = captured.Companies[0].Id;
+        SimulationSnapshot saved = captured with
+        {
+            TradingSystem = captured.TradingSystem with
+            {
+                Parameters = captured.TradingSystem.Parameters with
+                {
+                    CarbonPenaltyMultiplier = 3m,
+                    MarketOrderVariationLimit = 0.05m,
+                    FreeAllocationShareByYear = [0.9m, 0.85m, 0.8m],
+                    EmissionVariationRange = 0.04m,
+                },
+            },
+            Compliance = captured.Compliance with
+            {
+                Instructions = [new SurrenderInstructionSnapshot(companyId, 1, 1_250_000m, 40_000m, Bank: 300_000m)],
+            },
+        };
+
+        SimulationSnapshot loaded = await SaveAndLoad(database, saved);
+        ParametersSnapshot rules = loaded.TradingSystem.Parameters;
+
+        rules.CarbonPenaltyMultiplier.Should().Be(3m);
+        rules.MarketOrderVariationLimit.Should().Be(0.05m);
+        rules.FreeAllocationShareByYear.Should().Equal(0.9m, 0.85m, 0.8m);
+        rules.EmissionVariationRange.Should().Be(0.04m);
+        loaded.Compliance.Instructions.Should().ContainSingle().Which.Bank.Should().Be(300_000m);
+    }
+
+    [Fact]
+    public async Task The_setup_settings_of_batch_c1_survive_the_trip()
+    {
+        using SqliteTestDatabase database = new();
+        TrainingRun run = TrainingRun.Start(Scenario);
+        SimulationSnapshot captured = SimulationSnapshots.Capture(
+            run.Simulation, run.Clock, run.Exchange, run.Otc, run.Auctions, run.Bots);
+        SimulationSnapshot saved = captured with
+        {
+            TradingSystem = captured.TradingSystem with
+            {
+                Parameters = captured.TradingSystem.Parameters with
+                {
+                    LinearCapReduction = true,
+                    ForwardVintageShares = [0.2m, 0.1m],
+                    AutomaticBanking = false,
+                    UnlimitedBudget = true,
+                },
+            },
+            Sectors = [captured.Sectors[0] with { EmissionVariationRange = 0.05m }, .. captured.Sectors.Skip(1)],
+        };
+
+        SimulationSnapshot loaded = await SaveAndLoad(database, saved);
+        ParametersSnapshot rules = loaded.TradingSystem.Parameters;
+
+        rules.LinearCapReduction.Should().BeTrue();
+        rules.ForwardVintageShares.Should().Equal(0.2m, 0.1m);
+        rules.AutomaticBanking.Should().BeFalse();
+        rules.UnlimitedBudget.Should().BeTrue();
+        loaded.Sectors.Single(sector => sector.Name == captured.Sectors[0].Name).EmissionVariationRange.Should().Be(0.05m);
+        loaded.Sectors.Where(sector => sector.Name != captured.Sectors[0].Name).Should().OnlyContain(sector => sector.EmissionVariationRange == null);
+    }
+
+    [Fact]
+    public async Task A_units_abatement_settings_and_a_project_added_during_the_run_survive_the_trip()
+    {
+        using SqliteTestDatabase database = new();
+        TrainingRun run = TrainingRun.Start(Scenario);
+        Sector sector = run.Simulation.Units[0].Sector;
+        run.Module.SetAbatementOption(sector.Name, new AbatementMenu("Z9", "Added in the run", 0.05m, 40m, 0m, 1, 4));
+        SimulationSnapshot captured = SimulationSnapshots.Capture(run.Simulation, run.Clock, run.Exchange, run.Otc, run.Auctions, run.Bots);
+        SimulationSnapshot saved = captured with
+        {
+            Units = [captured.Units[0] with { MaximumAbatementShare = 0.3m, AllowReimplement = true }, .. captured.Units.Skip(1)],
+        };
+
+        SimulationSnapshot loaded = await SaveAndLoad(database, saved);
+
+        loaded.Units[0].MaximumAbatementShare.Should().Be(0.3m);
+        loaded.Units[0].AllowReimplement.Should().BeTrue();
+        loaded.Units.Skip(1).Should().OnlyContain(unit => unit.MaximumAbatementShare == 1m && !unit.AllowReimplement);
+        loaded.Units[0].AbatementOptions[^1].Code.Should().Be("Z9");
+        loaded.Sectors.Single(entry => entry.Name == sector.Name).AbatementMenu.Should().Contain(menu => menu.Code == "Z9");
+    }
+
+    [Fact]
+    public async Task A_run_without_the_optional_rules_comes_back_without_them()
+    {
+        using SqliteTestDatabase database = new();
+        TrainingRun run = TrainingRun.Start(Scenario);
+
+        SimulationSnapshot loaded = await SaveAndLoad(database, SimulationSnapshots.Capture(
+            run.Simulation, run.Clock, run.Exchange, run.Otc, run.Auctions, run.Bots));
+        ParametersSnapshot rules = loaded.TradingSystem.Parameters;
+
+        rules.CarbonPenaltyMultiplier.Should().Be(0m);
+        rules.MarketOrderVariationLimit.Should().BeNull();
+        rules.FreeAllocationShareByYear.Should().BeNullOrEmpty();
+        rules.EmissionVariationRange.Should().Be(0m);
+        rules.LinearCapReduction.Should().BeFalse();
+        rules.ForwardVintageShares.Should().BeNullOrEmpty();
+        rules.AutomaticBanking.Should().BeTrue();
+        rules.UnlimitedBudget.Should().BeFalse();
+    }
+
+    [Fact]
     public async Task A_restored_run_carries_on_exactly_where_the_original_stopped()
     {
         using SqliteTestDatabase database = new();

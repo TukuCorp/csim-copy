@@ -186,8 +186,11 @@ public sealed class PlayerSession : IPlayerSession
     public Task SetAutoTradeAsync(Guid simulationId, int unitId, bool enabled, CancellationToken cancellationToken = default) =>
         ActAsync(actor => _runs.SetMyAutoTradeAsync(simulationId, actor, unitId, enabled));
 
-    public Task SetSurrenderAsync(Guid simulationId, decimal allowances, decimal offsets, CancellationToken cancellationToken = default) =>
-        ActAsync(actor => _runs.SetMySurrenderAsync(simulationId, actor, allowances, offsets));
+    public Task SetSurrenderAsync(Guid simulationId, decimal allowances, decimal offsets, decimal? bank, CancellationToken cancellationToken = default) =>
+        ActAsync(actor => _runs.SetMySurrenderAsync(simulationId, actor, allowances, offsets, bank));
+
+    public Task ShutdownUnitAsync(Guid simulationId, int unitId, CancellationToken cancellationToken = default) =>
+        ActAsync(actor => _runs.ShutdownMyUnitAsync(simulationId, actor, unitId));
 
     public Task CancelBidAsync(Guid simulationId, int bidId, CancellationToken cancellationToken = default) =>
         ActAsync(actor => _runs.CancelBidAsync(simulationId, actor, bidId));
@@ -363,7 +366,11 @@ public sealed class PlayerSession : IPlayerSession
             plan.ResultingPosition,
             plan.Shortfall,
             plan.EstimatedPenalty,
-            simulation.Rules.UnlimitedBanking);
+            simulation.Rules.UnlimitedBanking)
+        {
+            Bank = plan.Bank,
+            Banked = plan.Banked,
+        };
     }
 
     private static FinancialView BuildFinance(Simulation simulation, Company company, int year, bool started)
@@ -480,7 +487,7 @@ public sealed class PlayerSession : IPlayerSession
                     option.AnnualNetRevenue,
                     option.ForecastRoi ?? 0m,
                     option.NetCostPerTonne,
-                    simulation.Abatements.HasImplemented(unit, option))
+                    !simulation.Abatements.CanImplement(unit, option, simulation.CurrentYear))
                 {
                     SimulationTonnes = horizon.Tonnes,
                     SimulationCostPerTonne = horizon.NetCostPerTonne,
@@ -659,6 +666,7 @@ public sealed class PlayerSession : IPlayerSession
             IReadOnlyList<TradeRow> recent =
                 [.. recentTrades.Reverse().Select(trade => ToRow(trade, company))];
             LastTrades last = run.Shared($"last-trades:{view.Key}", () => LastTradesOf(simulation, product));
+            BookActivity activity = run.Shared($"book-activity:{view.Key}", () => ActivityOf(book));
 
             books.Add(new ProductBookView(
                 view,
@@ -676,10 +684,33 @@ public sealed class PlayerSession : IPlayerSession
             {
                 OtcLastTrade = last.Otc,
                 MarketLastTrade = last.Market,
+                OrdersAccepted = activity.OrdersAccepted,
+                TotalVolume = activity.TotalVolume,
             });
         }
 
         return books;
+    }
+
+    /// <summary>How many orders a book has taken and how much it has traded, over the whole run.</summary>
+    private sealed record BookActivity(int OrdersAccepted, decimal TotalVolume);
+
+    /// <summary>
+    /// The book keeps its trades and its resting orders, not every order it was ever sent, so the
+    /// orders it took are the ones that traded and the ones still resting. Assumption: an order
+    /// withdrawn before it traded is not counted, because nothing in the book remembers it.
+    /// </summary>
+    private static BookActivity ActivityOf(OrderBook? book)
+    {
+        if (book is null)
+        {
+            return new BookActivity(0, 0m);
+        }
+
+        HashSet<long> orders = [.. book.Trades.SelectMany(trade => new[] { trade.BuyOrderId, trade.SellOrderId })];
+        orders.UnionWith(book.OpenOrders.Select(order => order.Id));
+
+        return new BookActivity(orders.Count, book.Trades.Sum(trade => trade.Volume));
     }
 
     /// <summary>A product's latest OTC deal and its latest deal in either secondary market.</summary>
@@ -754,6 +785,8 @@ public sealed class PlayerSession : IPlayerSession
             () => (IReadOnlyList<CounterpartyView>)
             [
                 .. run.Simulation.Units
+                    // OTC is between people: a bot never answers an offer, and the market refuses one to it.
+                    .Where(unit => unit.Company.Owner.Kind == PlayerKind.Human)
                     .OrderByDescending(unit => unit.Company.Owner.Kind == PlayerKind.Human)
                     .ThenBy(unit => unit.Company.Sector.Name, StringComparer.CurrentCulture)
                     .ThenBy(unit => unit.Company.Name, StringComparer.CurrentCulture)
@@ -897,7 +930,8 @@ public sealed class PlayerSession : IPlayerSession
             simulation.TradingSystem.Name,
             parameters.Cap,
             parameters.AnnualCapReductionRate,
-            parameters.FreeAllocationShare,
+            // This year's share, which a phase-out schedule moves year by year.
+            parameters.FreeAllocationShareFor(Math.Max(year, 1)),
             parameters.OffsetUsageLimit,
             parameters.BankingLimit,
             parameters.PenaltyPerTonne,
@@ -918,10 +952,16 @@ public sealed class PlayerSession : IPlayerSession
             simulation.Government.Revenue,
             reserve)
         {
+            TotalOffsetsAvailable = report?.TotalOffsetsAvailable ?? 0m,
+            CarbonPenaltyMultiplier = parameters.CarbonPenaltyMultiplier,
+            MarketOrderVariationLimit = parameters.MarketOrderVariationLimit,
+            EmissionVariationRange = parameters.EmissionVariationRange,
             ExchangeAccess = parameters.ExchangeAccess,
             OtcAccess = parameters.OtcAccess,
             LeaderboardVisible = parameters.LeaderboardVisible,
             AiTradeAssistance = parameters.AiTradeAssistance,
+            UnlimitedBudget = parameters.UnlimitedBudget,
+            AutomaticBanking = parameters.AutomaticBanking,
         };
     }
 
@@ -945,7 +985,10 @@ public sealed class PlayerSession : IPlayerSession
         trade.Volume,
         trade.Buyer.Name,
         trade.Seller?.Name ?? string.Empty,
-        ReferenceEquals(trade.Buyer, company) || ReferenceEquals(trade.Seller, company));
+        ReferenceEquals(trade.Buyer, company) || ReferenceEquals(trade.Seller, company))
+    {
+        AtYearOffset = trade.AtYearOffset,
+    };
 
     private static OtcOfferView ToView(OtcOffer offer, Company company) => new(
         offer.Id,

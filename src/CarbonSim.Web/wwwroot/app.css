@@ -350,6 +350,9 @@ input[type="range"] { width: 100%; max-width: 32rem; }
 .notice-error { background: #fdecea; color: #7d2318; border: 1px solid #f3c3bc; }
 .notice-status { background: #e8f4ec; color: #1c4a31; border: 1px solid #bfdcc9; }
 .notice { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+/* The auction-ended alert carries its bids as a table on a line of its own. */
+.notice.alert { flex-wrap: wrap; }
+.notice.alert table.grid { flex-basis: 100%; order: 1; }
 
 /* Tables and charts ---------------------------------------------------- */
 

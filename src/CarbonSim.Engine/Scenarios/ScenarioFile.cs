@@ -87,6 +87,30 @@ internal sealed class ParametersFile
     /// <summary>Whether every unused allowance is banked whatever the banking limit; absent means no.</summary>
     public bool? UnlimitedBanking { get; set; }
 
+    /// <summary>Multiple of the year's average allowance price a tonne short costs; absent or 0 means the fixed rate only.</summary>
+    public decimal? CarbonPenaltyMultiplier { get; set; }
+
+    /// <summary>How far an order without a price may move from the last trade; absent means the volatility band.</summary>
+    public decimal? MarketOrderVariationLimit { get; set; }
+
+    /// <summary>The free share for each year, first year first; absent means the one free share every year.</summary>
+    public List<decimal>? FreeAllocationShareByYear { get; set; }
+
+    /// <summary>How far a year's emissions may land from the forecast, either way; absent means not at all.</summary>
+    public decimal? EmissionVariationRange { get; set; }
+
+    /// <summary>Whether the cap comes down in a straight line rather than by a share of what is left; absent means not.</summary>
+    public bool? LinearCapReduction { get; set; }
+
+    /// <summary>The share of each later vintage a year's auctions sell, next year's first; absent means the one forward share.</summary>
+    public List<decimal>? ForwardVintageShares { get; set; }
+
+    /// <summary>Whether the year end banks what is left for a company surrendering by hand; absent means yes.</summary>
+    public bool? AutomaticBanking { get; set; }
+
+    /// <summary>Whether no credit limit binds and borrowing is free; absent means no.</summary>
+    public bool? UnlimitedBudget { get; set; }
+
     public List<BausGrowthFile>? BausGrowthBySector { get; set; }
 }
 
@@ -107,6 +131,9 @@ internal sealed class SectorFile
 
     /// <summary>The share of this sector's slice of the cap given free; absent takes the system's share.</summary>
     public decimal? FreeAllocationShare { get; set; }
+
+    /// <summary>How far this sector's emissions may land from the forecast each year; absent takes the system's range.</summary>
+    public decimal? EmissionVariationRange { get; set; }
 
     public List<AbatementOptionFile>? AbatementOptions { get; set; }
 }
@@ -165,4 +192,13 @@ internal sealed class UnitFile
 
     /// <summary>The share of its emissions the unit is handed in offsets each year (0 when absent).</summary>
     public decimal? OffsetSupplyShare { get; set; }
+
+    /// <summary>The most of its emissions abatement may remove, as a share (absent means all of them).</summary>
+    public decimal? MaximumAbatementShare { get; set; }
+
+    /// <summary>Whether a project that has run its life may be bought again (absent means no).</summary>
+    public bool? AllowReimplement { get; set; }
+
+    /// <summary>Projects of the unit's own, beside its sector's menu, written the way a sector's are.</summary>
+    public List<AbatementOptionFile>? AbatementOptions { get; set; }
 }

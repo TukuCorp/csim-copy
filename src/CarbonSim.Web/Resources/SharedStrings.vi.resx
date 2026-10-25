@@ -55,7 +55,7 @@
   <data name="SimulationSettings" xml:space="preserve"><value>Thiết lập mô phỏng</value></data>
   <data name="ThereWillBeXYearsInTheSimulation" xml:space="preserve"><value>Mô phỏng sẽ kéo dài {0} năm</value></data>
   <data name="ThereAreXAuctionsScheduledForEachYear" xml:space="preserve"><value>Mỗi năm có {0} phiên đấu giá hạn ngạch</value></data>
-  <data name="DurationOfYear_mins" xml:space="preserve"><value>Một năm kéo dài {0} phút</value></data>
+  <data name="DurationOfYear_mins" xml:space="preserve"><value>Thời gian một năm (phút)</value></data>
   <data name="AuctionOpenDurationPercentage_X" xml:space="preserve"><value>Phiên đấu giá hạn ngạch mở trong {0}% thời gian của năm</value></data>
   <data name="SimulationProgress" xml:space="preserve"><value>Tiến độ mô phỏng</value></data>
   <data name="SectionProgress" xml:space="preserve"><value>Tiến độ từng phần</value></data>
@@ -265,7 +265,6 @@
   <data name="TotalAllowancesOnOffer" xml:space="preserve"><value>Hạn ngạch đưa ra đấu giá</value></data>
   <data name="GovernmentReserve" xml:space="preserve"><value>Dự trữ của chính phủ</value></data>
   <data name="Issued" xml:space="preserve"><value>Đã phát hành</value></data>
-  <data name="CalculatorHint" xml:space="preserve"><value>Giá x khối lượng = chi phí vốn.</value></data>
   <data name="ComplianceCostCalculator" xml:space="preserve"><value>Máy tính chi phí tuân thủ</value></data>
   <data name="HumanCompanies" xml:space="preserve"><value>Công ty do người chơi điều hành</value></data>
   <data name="AiCompanies" xml:space="preserve"><value>Công ty do AI điều hành</value></data>
@@ -507,4 +506,82 @@
   <data name="TradesThisYear" xml:space="preserve"><value>Số giao dịch năm nay</value></data>
   <data name="PercentFilled" xml:space="preserve"><value>Đã khớp</value></data>
   <data name="OnHand_X" xml:space="preserve"><value>còn {0}</value></data>
+  <data name="AYearWillLastForXMinutes" xml:space="preserve"><value>Một năm kéo dài {0} phút</value></data>
+  <data name="NumberOfYears" xml:space="preserve"><value>Số năm</value></data>
+  <data name="AuctionOpenDurationPercentage" xml:space="preserve"><value>Tỷ lệ thời gian trong năm mở đấu giá</value></data>
+  <data name="IntervalTimeBetweenAuctions_mins" xml:space="preserve"><value>Khoảng cách giữa các phiên đấu giá (phút)</value></data>
+  <data name="AvailableOverdraft_X_Y" xml:space="preserve"><value>{0}, lãi suất {1}</value></data>
+  <data name="AuctionOpenedAlert" xml:space="preserve"><value>Phiên đấu giá {0} của năm {1} đã mở nhận lệnh đặt giá.</value></data>
+  <data name="AuctionClosingSoonAlert" xml:space="preserve"><value>Phiên đấu giá {0} của năm {1} sẽ đóng trong chưa đầy 30 giây.</value></data>
+  <data name="CalculatorPenaltyCost" xml:space="preserve"><value>Tiền phạt nếu để lượng này không được bù đắp</value></data>
+  <data name="OrdersAccepted" xml:space="preserve"><value>Số lệnh đã nhận</value></data>
+  <data name="OfferState_Pending" xml:space="preserve"><value>Đang chờ trả lời</value></data>
+  <data name="OfferState_Accepted" xml:space="preserve"><value>Đã chấp nhận</value></data>
+  <data name="OfferState_Rejected" xml:space="preserve"><value>Đã từ chối</value></data>
+  <data name="OfferState_Cancelled" xml:space="preserve"><value>Đã rút</value></data>
+  <data name="AiMark" xml:space="preserve"><value>(bot AI)</value></data>
+  <data name="Tonnes" xml:space="preserve"><value>tấn</value></data>
+  <data name="PerTonne" xml:space="preserve"><value>mỗi tấn</value></data>
+  <data name="ProductClose_X" xml:space="preserve"><value>{0} giá đóng cửa</value></data>
+  <data name="MaccBar_X" xml:space="preserve"><value>{0} {1} - {2} t, {3} mỗi tấn</value></data>
+  <data name="ForecastEmissionsForAllEconomicSectors" xml:space="preserve"><value>Phát thải dự báo trước giảm phát thải</value></data>
+  <data name="DifferenceBetweenForecastEmissionsAndEmissionsReduced" xml:space="preserve"><value>Phát thải dự báo sau giảm phát thải</value></data>
+  <data name="VolumeToBeBanked_tCO2e" xml:space="preserve"><value>Số hạn ngạch chuyển sang năm sau (tCO2e)</value></data>
+  <data name="VolumeToBeBankedHint" xml:space="preserve"><value>Để trống để chuyển toàn bộ phần còn lại, tối đa theo giới hạn chuyển. Phần còn lại không được chuyển sẽ bị hủy.</value></data>
+  <data name="OffsetsIssued" xml:space="preserve"><value>Tín chỉ bù trừ đã phát hành</value></data>
+  <data name="TotalOffsetsAvailable" xml:space="preserve"><value>Tín chỉ bù trừ có sẵn trong toàn bộ mô phỏng</value></data>
+  <data name="ShutDownForTheYear" xml:space="preserve"><value>Tạm dừng hoạt động trong năm nay</value></data>
+  <data name="ShutDownForTheYearNote" xml:space="preserve"><value>Cơ sở tạm dừng sẽ không phát thải và không có lợi nhuận hoạt động trong cả năm đó. Không thể hoàn tác.</value></data>
+  <data name="CarbonPenaltyMultiplier" xml:space="preserve"><value>Mức phạt theo bội số giá hạn ngạch bình quân</value></data>
+  <data name="MarketOrderVariationLimitPercent" xml:space="preserve"><value>Giới hạn giá lệnh thị trường</value></data>
+  <data name="EmissionVariationRange" xml:space="preserve"><value>Biên độ dao động phát thải (hai chiều)</value></data>
+  <data name="UnlimitedCredit" xml:space="preserve"><value>Không giới hạn</value></data>
+  <data name="SetSimulationClock" xml:space="preserve"><value>Đặt đồng hồ</value></data>
+  <data name="SetClockMonth" xml:space="preserve"><value>Tháng</value></data>
+  <data name="SetClockDay" xml:space="preserve"><value>Ngày</value></data>
+  <data name="SetClockNeedsPause" xml:space="preserve"><value>Hãy tạm dừng đồng hồ trước khi đặt lại.</value></data>
+  <data name="AdminClockSet" xml:space="preserve"><value>Đồng hồ đã được đặt đến {0}.</value></data>
+  <data name="EndOfYearModifications" xml:space="preserve"><value>Thay đổi cho các năm sắp tới</value></data>
+  <data name="EndOfYearModificationsHint" xml:space="preserve"><value>Áp dụng cho mọi năm chưa được cấp hạn ngạch miễn phí. Ô để trống giữ nguyên giá trị hiện hành; các phiên đấu giá của những năm đó được sắp xếp lại.</value></data>
+  <data name="NoYearsLeftToChange" xml:space="preserve"><value>Tất cả các năm đã được cấp hạn ngạch; không còn năm nào để thay đổi.</value></data>
+  <data name="FutureFreeAllocation" xml:space="preserve"><value>Hạn ngạch miễn phí</value></data>
+  <data name="FutureToAuction" xml:space="preserve"><value>Đưa ra đấu giá</value></data>
+  <data name="FutureOffsetSupply" xml:space="preserve"><value>Tín chỉ bù trừ được cấp</value></data>
+  <data name="FutureCap_X" xml:space="preserve"><value>Hạn mức từ năm {0}</value></data>
+  <data name="OffsetSupplyAdjustments" xml:space="preserve"><value>Nguồn cung tín chỉ bù trừ (tỷ lệ so với kế hoạch)</value></data>
+  <data name="FutureYearsChanged" xml:space="preserve"><value>Các năm sắp tới đã được thay đổi.</value></data>
+  <data name="FutureYearsChangedLine" xml:space="preserve"><value>Các năm sắp tới đã thay đổi: từ năm {0}, hạn mức là {1}, giảm {2} mỗi năm, với {3} được cấp miễn phí.</value></data>
+  <data name="TargetEmissionsReductionsAtEndOfSimulation" xml:space="preserve"><value>Mức giảm hạn mức đến năm cuối</value></data>
+  <data name="SetupTargetRate_X" xml:space="preserve"><value>tức là {0} mỗi năm</value></data>
+  <data name="LinearCapReduction" xml:space="preserve"><value>Hạn mức giảm theo đường thẳng</value></data>
+  <data name="FreeAllocationShareByYear" xml:space="preserve"><value>Tỷ lệ cấp miễn phí theo từng năm</value></data>
+  <data name="SetupListHint" xml:space="preserve"><value>Mỗi năm một tỷ lệ phần trăm, cách nhau bằng dấu ";". Để trống nếu mọi năm dùng cùng một tỷ lệ.</value></data>
+  <data name="ScheduleOfSalesByVintage" xml:space="preserve"><value>Tỷ lệ các niên hạn sau được bán mỗi năm</value></data>
+  <data name="SetupScheduleHint" xml:space="preserve"><value>Năm kế tiếp trước, cách nhau bằng dấu ";" (ví dụ 20; 10). Để trống để chỉ bán tỷ lệ kỳ hạn ở trên.</value></data>
+  <data name="AutomaticAllowanceBanking" xml:space="preserve"><value>Tự động lưu giữ hạn ngạch chưa dùng</value></data>
+  <data name="UnlimitedBudget" xml:space="preserve"><value>Ngân sách không giới hạn (không hạn mức tín dụng, không lãi suất)</value></data>
+  <data name="CreditLimitFactor" xml:space="preserve"><value>Hệ số hạn mức tín dụng (nhân với lợi nhuận hoạt động một năm)</value></data>
+  <data name="AddNewSector" xml:space="preserve"><value>Thêm ngành</value></data>
+  <data name="VolumeToBeBankedManualHint" xml:space="preserve"><value>Chỉ lượng nhập ở đây được lưu giữ; phần còn lại không được lưu giữ sẽ bị hủy.</value></data>
+  <data name="AddNewSectorAbatement" xml:space="preserve"><value>Thêm hoặc sửa dự án giảm phát thải của ngành</value></data>
+  <data name="EditAbatement" xml:space="preserve"><value>Dự án</value></data>
+  <data name="AddNewAbatement" xml:space="preserve"><value>Dự án mới</value></data>
+  <data name="NewAbatementSaved_X_Y" xml:space="preserve"><value>Đã lưu {0} cho ngành {1}; áp dụng cho các dự án mua từ bây giờ.</value></data>
+  <data name="SetupScenarioFile" xml:space="preserve"><value>Tệp kịch bản</value></data>
+  <data name="Download" xml:space="preserve"><value>Tải thiết lập xuống</value></data>
+  <data name="Upload" xml:space="preserve"><value>Tải lên tệp kịch bản</value></data>
+  <data name="SetupUploadTooLarge" xml:space="preserve"><value>Tệp này lớn hơn mức một tệp kịch bản có thể có (1 MB).</value></data>
+  <data name="OwnerKind" xml:space="preserve"><value>Người điều hành</value></data>
+  <data name="OwnerHuman" xml:space="preserve"><value>Người chơi</value></data>
+  <data name="OwnerAi" xml:space="preserve"><value>AI</value></data>
+  <data name="AssignSector" xml:space="preserve"><value>Chuyển sang ngành</value></data>
+  <data name="Delete" xml:space="preserve"><value>Xóa</value></data>
+  <data name="AddCompany" xml:space="preserve"><value>Thêm công ty</value></data>
+  <data name="AddUnit" xml:space="preserve"><value>Thêm cơ sở</value></data>
+  <data name="DeleteUnit" xml:space="preserve"><value>Xóa cơ sở</value></data>
+  <data name="MaximumQuantityOfAbatement" xml:space="preserve"><value>Mức giảm tối đa (% phát thải)</value></data>
+  <data name="AllowReimplement" xml:space="preserve"><value>Được mua lại dự án đã hết hạn</value></data>
+  <data name="UnitAbatementConfiguration" xml:space="preserve"><value>Dự án riêng</value></data>
+  <data name="UnitAbatementConfigurationFor_X" xml:space="preserve"><value>Dự án giảm phát thải riêng của {0}</value></data>
+  <data name="UnitAbatementHint" xml:space="preserve"><value>Được chào cho cơ sở này bên cạnh danh mục của ngành. Mức giảm là tỷ lệ của phát thải cơ sở, viết dưới dạng phân số (0,1 là 10%).</value></data>
 </root>

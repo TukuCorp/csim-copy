@@ -103,7 +103,7 @@ public sealed class FeedbackScreensTests : ScreenTestContext
 
         // Fully named: this test class holds a RecordingCharts in a property called Charts.
         using JsonDocument option = JsonDocument.Parse(
-            CarbonSim.Web.Player.Charts.Macc(options, 55_000m, "Shortfall"));
+            CarbonSim.Web.Player.Charts.Macc(options, 55_000m, Localizer(Services)));
         JsonElement series = option.RootElement.GetProperty("series");
 
         // Cheapest first, each bar as wide as its own tonnes (the widest is 120px).
@@ -151,7 +151,7 @@ public sealed class FeedbackScreensTests : ScreenTestContext
         // A phone wraps the legend onto a second line; the plot has to start below it or the
         // legend lands on the axis title and the top gridline.
         using JsonDocument prices = JsonDocument.Parse(
-            CarbonSim.Web.Player.Charts.Prices([], 3, 100m, "Auction floor price", year => $"Year {year}"));
+            CarbonSim.Web.Player.Charts.Prices([], 3, 100m, Localizer(Services)));
         JsonElement priceGrid = prices.RootElement.GetProperty("grid");
         JsonElement priceLegend = prices.RootElement.GetProperty("legend");
 
@@ -161,7 +161,7 @@ public sealed class FeedbackScreensTests : ScreenTestContext
         prices.RootElement.GetProperty("yAxis").GetProperty("name").GetString().Should().Be("per tonne");
 
         using JsonDocument macc = JsonDocument.Parse(
-            CarbonSim.Web.Player.Charts.Macc([], 0m, "Shortfall"));
+            CarbonSim.Web.Player.Charts.Macc([], 0m, Localizer(Services)));
 
         macc.RootElement.GetProperty("grid").GetProperty("top").GetInt32().Should().BeGreaterThanOrEqualTo(44);
         macc.RootElement.GetProperty("xAxis").GetProperty("name").GetString().Should().Be("tonnes");
@@ -182,7 +182,7 @@ public sealed class FeedbackScreensTests : ScreenTestContext
         };
 
         using JsonDocument prices = JsonDocument.Parse(
-            CarbonSim.Web.Player.Charts.Prices([book], 3, 100m, "Auction floor price", year => $"Year {year}"));
+            CarbonSim.Web.Player.Charts.Prices([book], 3, 100m, Localizer(Services)));
         JsonElement candles = prices.RootElement.GetProperty("series")[0].GetProperty("data");
 
         prices.RootElement.GetProperty("xAxis").GetProperty("data").GetArrayLength().Should().Be(36, "three years of twelve months");

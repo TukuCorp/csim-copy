@@ -39,8 +39,11 @@ public static class AdminCsv
         Row(csv, "Cap", Number(now.Cap), Number(all.Cap));
         Row(csv, "Free allocation", Number(now.FreeAllocation), Number(all.FreeAllocation));
         Row(csv, "Allowances on offer", Number(now.AuctionableVolume), Number(all.AuctionableVolume));
-        Row(csv, "Forecast emissions", Number(now.ForecastEmissions), Number(all.ForecastEmissions));
+        Row(csv, "Forecast emissions before abatement", Number(now.BusinessAsUsualEmissions), Number(all.BusinessAsUsualEmissions));
+        Row(csv, "Forecast emissions after abatement", Number(now.ForecastEmissions), Number(all.ForecastEmissions));
         Row(csv, "Allowances surrendered", Number(now.AllowancesSurrendered), Number(all.AllowancesSurrendered));
+        Row(csv, "Offsets issued", Number(now.OffsetsIssued), Number(all.OffsetsIssued));
+        Row(csv, "Total offsets available", string.Empty, Number(run.TotalOffsetsAvailable));
         Row(csv, "Offsets surrendered", Number(now.OffsetsSurrendered), Number(all.OffsetsSurrendered));
         Row(csv, "Banked", Number(now.Banked), Number(all.Banked));
         Row(csv, "Forfeited", Number(now.Forfeited), Number(all.Forfeited));

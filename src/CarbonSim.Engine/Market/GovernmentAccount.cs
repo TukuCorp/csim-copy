@@ -77,6 +77,12 @@ public sealed class GovernmentAccount
         }
     }
 
+    /// <summary>
+    /// Follows a trainer's change to a year not yet granted: the reserve of that vintage grows or
+    /// shrinks by the change in the year's auctionable volume.
+    /// </summary>
+    internal void Reissue(int vintage, decimal change) => _reserve[vintage] = Held(vintage) + change;
+
     /// <summary>Moves volume out of the reserve into an auction's lots.</summary>
     internal void Offer(int vintage, decimal volume)
     {

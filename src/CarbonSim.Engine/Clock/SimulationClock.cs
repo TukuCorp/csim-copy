@@ -223,6 +223,59 @@ public sealed class SimulationClock
     /// <summary>The trainer calls off a pending resume; the clock then waits for them.</summary>
     public void CancelAutoResume() => _resumeAt = null;
 
+    /// <summary>
+    /// The trainer's "Set Simulation Clock": moves a stopped clock to another point of the live year,
+    /// leaving it stopped. Only a clock the trainer could resume may be moved, so a running clock and a
+    /// year that has used its time are refused (lesson 2), and it may not go back over an auction that
+    /// has already cleared. Windows it is moved past open and close when the clock next runs.
+    /// </summary>
+    public void SetElapsed(TimeSpan elapsed)
+    {
+        if (State is not (SimulationState.Paused or SimulationState.PausedAfterAuction or SimulationState.TradingHalted))
+        {
+            throw new InvalidOperationException($"Only a stopped clock can be set (the simulation is {State}); pause it first.");
+        }
+
+        if (ElapsedInYear >= _simulation.Rules.YearLength)
+        {
+            throw new InvalidOperationException($"The year is over: year {CurrentYear} has used its whole {_simulation.Rules.YearLength}.");
+        }
+
+        if (elapsed < TimeSpan.Zero || elapsed >= _simulation.Rules.YearLength)
+        {
+            throw new ArgumentOutOfRangeException(nameof(elapsed), elapsed, $"The clock can be set anywhere inside the year's {_simulation.Rules.YearLength}.");
+        }
+
+        TimeSpan lastClose = _closedThrough > 0 ? SectionStart(_closedThrough) + _auctionDuration : TimeSpan.Zero;
+
+        if (elapsed < lastClose)
+        {
+            throw new InvalidOperationException($"Auction {_closedThrough} has already cleared; the clock cannot go back before it closed.");
+        }
+
+        _elapsed = elapsed;
+
+        // Going back before a window that has not closed lets its notices come due again.
+        _openedThrough = Math.Min(_openedThrough, Reached(elapsed, section => SectionStart(section)));
+        _openNoticedThrough = Math.Min(_openNoticedThrough, Reached(elapsed, section => SectionStart(section) - _options.AuctionNotice));
+        _closeNoticedThrough = Math.Max(
+            _closedThrough,
+            Math.Min(_closeNoticedThrough, Reached(elapsed, section => SectionStart(section) + _auctionDuration - _options.AuctionNotice)));
+    }
+
+    /// <summary>How many sections, in order, have reached the moment given by <paramref name="due"/> at <paramref name="elapsed"/>.</summary>
+    private int Reached(TimeSpan elapsed, Func<int, TimeSpan> due)
+    {
+        int reached = 0;
+
+        while (reached < AuctionsInYear && due(reached + 1) <= elapsed)
+        {
+            reached++;
+        }
+
+        return reached;
+    }
+
     /// <summary>Begins year 1. Only a pending simulation can start.</summary>
     public IReadOnlyList<ClockEvent> Start()
     {

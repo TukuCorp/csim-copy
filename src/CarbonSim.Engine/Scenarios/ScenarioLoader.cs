@@ -174,6 +174,14 @@ public static class ScenarioLoader
             AiDifficulty = difficulty,
             AutomaticSurrender = file.AutomaticSurrender ?? true,
             UnlimitedBanking = file.UnlimitedBanking ?? false,
+            CarbonPenaltyMultiplier = file.CarbonPenaltyMultiplier ?? 0m,
+            MarketOrderVariationLimit = file.MarketOrderVariationLimit,
+            FreeAllocationShareByYear = file.FreeAllocationShareByYear ?? [],
+            EmissionVariationRange = file.EmissionVariationRange ?? 0m,
+            LinearCapReduction = file.LinearCapReduction ?? false,
+            ForwardVintageShares = file.ForwardVintageShares ?? [],
+            AutomaticBanking = file.AutomaticBanking ?? true,
+            UnlimitedBudget = file.UnlimitedBudget ?? false,
         };
 
         errors.AddRange(parameters.Validate().Select(error => $"{Prefix}: {error}"));
@@ -242,11 +250,18 @@ public static class ScenarioLoader
                 continue;
             }
 
+            if (file.EmissionVariationRange is < 0m or >= 1m)
+            {
+                errors.Add($"{path}: emissionVariationRange must be at least 0 and below 1 (was {Invariant(file.EmissionVariationRange.Value)}).");
+                continue;
+            }
+
             sectors.Add(new Sector(
                 name,
                 file.EmissionShare.Value,
                 ReadAbatementOptions(file.AbatementOptions, path, errors),
-                file.FreeAllocationShare));
+                file.FreeAllocationShare,
+                file.EmissionVariationRange));
         }
 
         if (sharesKnown && names.Count > 0 && shareTotal != 1m)
@@ -449,12 +464,30 @@ public static class ScenarioLoader
                     continue;
                 }
 
+                if (unit.MaximumAbatementShare is <= 0m or > 1m)
+                {
+                    errors.Add($"{unitPath} '{unitName}': maximumAbatementShare must be greater than 0 and at most 1.");
+                    continue;
+                }
+
+                // A unit's own projects sit on one menu with its sector's, and a project is known by
+                // its code there, so a code may not repeat one of the sector's.
+                List<AbatementMenu> own = ReadAbatementOptions(unit.AbatementOptions ?? [], $"{unitPath} '{unitName}'", errors);
+
+                foreach (AbatementMenu clash in own.Where(entry => sector.AbatementMenu.Any(menu => menu.Code == entry.Code)))
+                {
+                    errors.Add($"{unitPath} '{unitName}' abatementOptions '{clash.Code}': this option code is used more than once on the unit's menu.");
+                }
+
                 units.Add(new UnitTemplate(
                     unitName,
                     unit.BaselineEmissions.Value,
                     unit.NormalOperatingProfit ?? 0m,
                     unit.AllocationFactor ?? 1m,
-                    unit.OffsetSupplyShare ?? 0m));
+                    unit.OffsetSupplyShare ?? 0m,
+                    unit.MaximumAbatementShare ?? 1m,
+                    unit.AllowReimplement ?? false,
+                    own));
             }
 
             if (units.Count == 0)
@@ -522,10 +555,15 @@ public static class ScenarioLoader
                     unitTemplate.Name,
                     company,
                     unitTemplate.BaselineEmissions,
-                    AbatementMenu.For(template.Sector, unitTemplate.BaselineEmissions),
+                    [
+                        .. AbatementMenu.For(template.Sector, unitTemplate.BaselineEmissions),
+                        .. unitTemplate.OwnAbatement.Select(menu => menu.ForBaseline(unitTemplate.BaselineEmissions)),
+                    ],
                     unitTemplate.NormalOperatingProfit,
                     unitTemplate.AllocationFactor,
-                    unitTemplate.OffsetSupplyShare));
+                    unitTemplate.OffsetSupplyShare,
+                    unitTemplate.MaximumAbatementShare,
+                    unitTemplate.AllowReimplement));
             }
 
             players.Add(player);
@@ -561,5 +599,8 @@ public static class ScenarioLoader
         decimal BaselineEmissions,
         decimal NormalOperatingProfit,
         decimal AllocationFactor,
-        decimal OffsetSupplyShare);
+        decimal OffsetSupplyShare,
+        decimal MaximumAbatementShare,
+        bool AllowReimplement,
+        IReadOnlyList<AbatementMenu> OwnAbatement);
 }

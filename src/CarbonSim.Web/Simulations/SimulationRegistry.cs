@@ -338,17 +338,36 @@ public sealed class SimulationRegistry
     }
 
     /// <summary>
-    /// Sets what the caller's company surrenders for the live year. The engine refuses it under
-    /// automatic surrender, for a settled year, and for more than the company holds.
+    /// Sets what the caller's company surrenders for the live year, and the most it banks of what is
+    /// left. The engine refuses it under automatic surrender, for a settled year, and for more than
+    /// the company holds.
     /// </summary>
-    public async Task SetMySurrenderAsync(Guid simulationId, string actor, decimal allowances, decimal offsets)
+    public async Task SetMySurrenderAsync(Guid simulationId, string actor, decimal allowances, decimal offsets, decimal? bank = null)
     {
         string company = await ResolveCompanyAsync(actor).ConfigureAwait(false);
 
         await ApplyAsync(simulationId, run =>
         {
             Company own = run.Simulation.Companies.Single(candidate => candidate.Name == company);
-            run.Simulation.Compliance.SetSurrender(own, run.Simulation.CurrentYear, allowances, offsets);
+            run.Simulation.Compliance.SetSurrender(own, run.Simulation.CurrentYear, allowances, offsets, bank);
+
+            return run.Module.Inspect();
+        }).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Shuts one of the caller's company's units down for the live year. A unit of another company is
+    /// refused here; the engine refuses a settled year and a unit already shut down.
+    /// </summary>
+    public async Task ShutdownMyUnitAsync(Guid simulationId, string actor, int unitId)
+    {
+        string company = await ResolveCompanyAsync(actor).ConfigureAwait(false);
+
+        await ApplyAsync(simulationId, run =>
+        {
+            Unit unit = run.Simulation.Units.SingleOrDefault(candidate => candidate.Id == unitId && candidate.Company.Name == company)
+                ?? throw new InvalidOperationException($"Unit {unitId} does not belong to '{company}'.");
+            run.Simulation.Abatements.ShutdownForYear(unit, run.Simulation.CurrentYear);
 
             return run.Module.Inspect();
         }).ConfigureAwait(false);

@@ -187,9 +187,9 @@ public sealed class OrderBook
         }
         else
         {
-            // A buy promises money. A market order can trade anywhere inside the band, so it
-            // sets aside the top of the band; whatever is not spent comes back.
-            decimal ceiling = request.Price ?? BandCeiling;
+            // A buy promises money. A market order can trade anywhere inside its own limit, so it
+            // sets aside the top of that; whatever is not spent comes back.
+            decimal ceiling = request.Price ?? LastTradePrice * (1m + _simulation.Rules.MarketOrderBand);
             order.EscrowedCash = ceiling * request.Volume;
             _simulation.Cash.Escrow(unit.Company, order.EscrowedCash);
         }
@@ -346,7 +346,8 @@ public sealed class OrderBook
                 break;
             }
 
-            if (!IsWithinBand(projectedLast, price))
+            // An order without a price moves no further than the market-order limit; a priced one, the band.
+            if (!IsWithinBand(projectedLast, price, incoming.Price is null ? _simulation.Rules.MarketOrderBand : VolatilityBand))
             {
                 break;
             }
@@ -475,8 +476,8 @@ public sealed class OrderBook
         order.Status = OrderStatus.Cancelled;
     }
 
-    private bool IsWithinBand(decimal referencePrice, decimal price) =>
-        price >= referencePrice * (1m - VolatilityBand) && price <= referencePrice * (1m + VolatilityBand);
+    private static bool IsWithinBand(decimal referencePrice, decimal price, decimal band) =>
+        price >= referencePrice * (1m - band) && price <= referencePrice * (1m + band);
 
     public override string ToString() => $"{Product} book";
 }

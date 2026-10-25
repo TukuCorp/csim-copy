@@ -21,7 +21,7 @@ else
                     <tr><th>@Strings["Product"]</th><th>@Strings["ThisYear"]</th><th>@Strings["ToDate"]</th></tr>
                 </thead>
                 <tbody>
-                    @foreach (SystemReportRow row in SystemReportRows.For(Strings, run.ThisYear, run.ToDate))
+                    @foreach (SystemReportRow row in SystemReportRows.For(Strings, run.ThisYear, run.ToDate, run.TotalOffsetsAvailable))
                     {
                         <tr><td>@row.Label</td><td>@row.ThisYear</td><td>@row.ToDate</td></tr>
                     }
@@ -183,7 +183,7 @@ else
                     {
                         <tr>
                             <td>@row.Rank</td>
-                            <td>@row.Company @(row.Automated ? "(AI)" : string.Empty)</td>
+                            <td>@Display.Unit(row.Company, null, row.Automated)</td>
                             <td>@Display.Unit(row.Unit, row.Player, automated: false)</td>
                             <td>@Display.Signed(row.MarginalCost)</td>
                             <td>@Display.Tonnes(row.FinalPosition)</td>

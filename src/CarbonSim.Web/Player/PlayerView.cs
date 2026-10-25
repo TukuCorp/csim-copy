@@ -91,7 +91,14 @@ public sealed record SurrenderView(
     decimal ResultingPosition,
     decimal Shortfall,
     decimal EstimatedPenalty,
-    bool UnlimitedBanking);
+    bool UnlimitedBanking)
+{
+    /// <summary>The bank amount the company has set, or null where banking is automatic.</summary>
+    public decimal? Bank { get; init; }
+
+    /// <summary>What the year end would bank: what is left, up to the cap and the bank amount.</summary>
+    public decimal Banked { get; init; }
+}
 
 /// <summary>A run the host is driving, for the waiting screen's list.</summary>
 public sealed record RunSummary(
@@ -129,6 +136,23 @@ public sealed record ProductView(string Key, int Vintage, bool IsOffset)
     public static ProductView Offset { get; } = new("Offset", 0, true);
 
     public static ProductView Allowance(int vintage) => new($"Vintage {vintage}", vintage, false);
+
+    /// <summary>The product a feed key names, or null for a key that names none.</summary>
+    public static ProductView? FromKey(string? key)
+    {
+        const string Prefix = "Vintage ";
+
+        if (key == Offset.Key)
+        {
+            return Offset;
+        }
+
+        return key is not null
+            && key.StartsWith(Prefix, StringComparison.Ordinal)
+            && int.TryParse(key.AsSpan(Prefix.Length), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int vintage)
+                ? Allowance(vintage)
+                : null;
+    }
 }
 
 public sealed record HoldingView(ProductView Product, decimal Available, decimal Escrowed)
@@ -277,7 +301,11 @@ public sealed record TradeRow(
     decimal Volume,
     string Buyer,
     string Seller,
-    bool IsMine);
+    bool IsMine)
+{
+    /// <summary>When in its year the trade went off, for the date the last trades are stamped with.</summary>
+    public TimeSpan AtYearOffset { get; init; }
+}
 
 public sealed record ProductBookView(
     ProductView Product,
@@ -298,6 +326,12 @@ public sealed record ProductBookView(
 
     /// <summary>The price of the product's latest deal in either market, exchange or OTC.</summary>
     public decimal? MarketLastTrade { get; init; }
+
+    /// <summary>How many orders the book has taken: those that traded and those still resting.</summary>
+    public int OrdersAccepted { get; init; }
+
+    /// <summary>The volume of every trade the book has made, not only the last few listed.</summary>
+    public decimal TotalVolume { get; init; }
 }
 
 /// <summary>One price level of the book: what is on offer at that price, added up.</summary>
@@ -386,6 +420,18 @@ public sealed record SystemInfoView(
     decimal GovernmentRevenue,
     IReadOnlyList<HoldingView> GovernmentReserve)
 {
+    /// <summary>The offsets the scenario hands out over the whole run; zero before the first year.</summary>
+    public decimal TotalOffsetsAvailable { get; init; }
+
+    /// <summary>Multiple of the year's average allowance price a tonne short costs; zero when the rule is off.</summary>
+    public decimal CarbonPenaltyMultiplier { get; init; }
+
+    /// <summary>How far an order without a price may move from the last trade; null when it is the band.</summary>
+    public decimal? MarketOrderVariationLimit { get; init; }
+
+    /// <summary>How far a year's emissions may land from the forecast, either way; zero when they do not vary.</summary>
+    public decimal EmissionVariationRange { get; init; }
+
     /// <summary>Whether the exchange is open to players in this exercise.</summary>
     public bool ExchangeAccess { get; init; } = true;
 
@@ -397,4 +443,10 @@ public sealed record SystemInfoView(
 
     /// <summary>Whether players may put their own units on AutoTrade in this exercise.</summary>
     public bool AiTradeAssistance { get; init; }
+
+    /// <summary>Whether no credit limit binds and borrowing is free in this exercise.</summary>
+    public bool UnlimitedBudget { get; init; }
+
+    /// <summary>Whether the year end banks what a company surrendering by hand has left, when it sets no bank amount.</summary>
+    public bool AutomaticBanking { get; init; } = true;
 }

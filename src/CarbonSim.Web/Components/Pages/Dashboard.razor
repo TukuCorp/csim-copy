@@ -140,8 +140,8 @@ else
                             bool bought = string.Equals(trade.Buyer, view.CompanyName, StringComparison.Ordinal);
                             <tr>
                                 <td>@trade.Year</td>
-                                <td>@trade.Channel</td>
-                                <td>@trade.Product</td>
+                                <td>@Display.Channel(trade.Channel, Strings)</td>
+                                <td>@Display.Product(trade.Product, Strings)</td>
                                 <td>@(bought ? Strings["Buy"] : Strings["Sell"])</td>
                                 <td>@Display.Price(trade.Price)</td>
                                 <td>@Display.Tonnes(trade.Volume)</td>

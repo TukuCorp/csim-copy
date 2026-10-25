@@ -70,9 +70,15 @@ public sealed class StubPlayerSession : IPlayerSession
         return Task.CompletedTask;
     }
 
-    public Task SetSurrenderAsync(Guid simulationId, decimal allowances, decimal offsets, CancellationToken cancellationToken = default)
+    public Task SetSurrenderAsync(Guid simulationId, decimal allowances, decimal offsets, decimal? bank, CancellationToken cancellationToken = default)
     {
-        Actions.Add(FormattableString.Invariant($"surrender:{allowances}:{offsets}"));
+        Actions.Add(FormattableString.Invariant($"surrender:{allowances}:{offsets}:{bank}"));
+        return Task.CompletedTask;
+    }
+
+    public Task ShutdownUnitAsync(Guid simulationId, int unitId, CancellationToken cancellationToken = default)
+    {
+        Actions.Add(FormattableString.Invariant($"shutdown:{unitId}"));
         return Task.CompletedTask;
     }
 

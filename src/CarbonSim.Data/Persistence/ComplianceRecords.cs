@@ -76,6 +76,9 @@ public sealed class SurrenderInstructionRecord
     public decimal Allowances { get; set; }
 
     public decimal Offsets { get; set; }
+
+    /// <summary>The most the company keeps of what is left; null leaves banking automatic.</summary>
+    public decimal? Bank { get; set; }
 }
 
 /// <summary>

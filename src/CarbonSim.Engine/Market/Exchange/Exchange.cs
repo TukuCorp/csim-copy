@@ -150,7 +150,7 @@ public sealed class Exchange
     }
 
     /// <summary>Money a company could spend, for callers working out what they can afford.</summary>
-    public decimal CashOf(Company company) => _simulation.Cash.Available(company) + company.OverdraftLimit;
+    public decimal CashOf(Company company) => _simulation.Cash.Available(company) + _simulation.Cash.CreditLimit(company);
 
     /// <summary>Instruments a company could offer, for callers working out what they can sell.</summary>
     public decimal HoldingsOf(Company company, Product product) => _simulation.Ledger.Available(company, product);

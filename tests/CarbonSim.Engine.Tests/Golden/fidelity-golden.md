@@ -17,7 +17,7 @@ draw shows up as a change here even when every envelope still holds.
 - Offsets surrendered year 1: 10,625,823 t (2.99% of the cap)
 - Penalties: 0 worth 0; market shortfall 0 t
 - Compliant company-years: 726 of 726
-- Bot cost of compliance per tonne: -68.64 to 108.80
+- Bot cost of compliance per tonne: -109.81 to 44.29
 - BotAction log: 5,801 actions, sha256 8c32fcae8649efa8e2c1df4b0b74885ee4c974bcd814a66bbf1a72da814e68d1
 
 | Year | Resting bids | Resting asks | Resting volume | Exchange fills | Exchange volume | Exchange average price | Auction average price | Units penalised | Penalty value |
@@ -47,7 +47,7 @@ draw shows up as a change here even when every envelope still holds.
 - Offsets surrendered year 1: 10,626,838 t (2.99% of the cap)
 - Penalties: 0 worth 0; market shortfall 0 t
 - Compliant company-years: 726 of 726
-- Bot cost of compliance per tonne: -78.30 to 115.76
+- Bot cost of compliance per tonne: -112.91 to 51.18
 - BotAction log: 5,871 actions, sha256 475ebf42118367d8f634bf4f6e557d73b4a9b91eb3554691b75d8925ba4e3435
 
 | Year | Resting bids | Resting asks | Resting volume | Exchange fills | Exchange volume | Exchange average price | Auction average price | Units penalised | Penalty value |

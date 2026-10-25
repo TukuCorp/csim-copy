@@ -117,8 +117,22 @@ public sealed class AbatementPortfolio
     }
 
     /// <summary>
+    /// Whether the unit may buy the project in a year: never bought, or, where the unit allows a
+    /// project to be bought again, every earlier one of it has run its life by then.
+    /// </summary>
+    public bool CanImplement(Unit unit, AbatementOption option, int year)
+    {
+        ArgumentNullException.ThrowIfNull(unit);
+
+        return !HasImplemented(unit, option)
+            || (unit.AllowReimplement
+                && For(unit).Where(project => ReferenceEquals(project.Option, option)).All(project => project.StatusIn(year) == AbatementStatus.Expired));
+    }
+
+    /// <summary>
     /// Commits the unit to a project from its own menu, paying the capital up front. There is
-    /// no way back: an implemented project cannot be cancelled, refunded or repeated.
+    /// no way back: an implemented project cannot be cancelled or refunded, and is repeated only
+    /// where the unit allows it once the earlier one has expired.
     /// </summary>
     public ImplementedAbatement Implement(Unit unit, AbatementOption option, int year)
     {
@@ -133,7 +147,7 @@ public sealed class AbatementPortfolio
                 nameof(option));
         }
 
-        if (HasImplemented(unit, option))
+        if (!CanImplement(unit, option, year))
         {
             throw new InvalidOperationException(
                 $"Abatement '{option.Code}' has already been implemented on unit '{unit.Name}' and cannot be undone.");
@@ -165,7 +179,10 @@ public sealed class AbatementPortfolio
         return project;
     }
 
-    /// <summary>Tonnes CO2e the unit removes in a year, additive across projects and capped at its emissions.</summary>
+    /// <summary>
+    /// Tonnes CO2e the unit removes in a year, additive across projects and capped at the unit's
+    /// maximum share of its emissions (all of them unless the unit says less).
+    /// </summary>
     public decimal ReductionsFor(Unit unit, int year)
     {
         ArgumentNullException.ThrowIfNull(unit);
@@ -177,9 +194,9 @@ public sealed class AbatementPortfolio
         }
 
         decimal claimed = For(unit).Sum(project => project.ReductionIn(year));
-        decimal emitted = _simulation.Allocation.BausEmissionsFor(unit, year);
+        decimal limit = _simulation.Allocation.BausEmissionsFor(unit, year) * unit.MaximumAbatementShare;
 
-        return claimed > emitted ? emitted : claimed;
+        return claimed > limit ? limit : claimed;
     }
 
     public decimal ReductionsFor(Company company, int year)
@@ -190,11 +207,19 @@ public sealed class AbatementPortfolio
         return company.Units.Sum(unit => ReductionsFor(unit, year));
     }
 
-    /// <summary>Takes a unit out of service for one year; it emits nothing in that year.</summary>
+    /// <summary>
+    /// Takes a unit out of service for one year: it emits nothing and earns nothing that year. It cannot
+    /// be undone, and a year the company has already settled is too late.
+    /// </summary>
     public void ShutdownForYear(Unit unit, int year)
     {
         ArgumentNullException.ThrowIfNull(unit);
         RequireYear(year);
+
+        if (_simulation.Compliance.For(unit.Company, year) is not null)
+        {
+            throw new InvalidOperationException($"Company '{unit.Company.Name}' has already settled year {year}; it is too late to shut '{unit.Name}' down for it.");
+        }
 
         if (!_shutdowns.Add((unit.Id, year)))
         {

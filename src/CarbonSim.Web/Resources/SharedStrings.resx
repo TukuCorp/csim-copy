@@ -55,7 +55,7 @@
   <data name="SimulationSettings" xml:space="preserve"><value>Simulation settings</value></data>
   <data name="ThereWillBeXYearsInTheSimulation" xml:space="preserve"><value>There will be {0} years in the simulation</value></data>
   <data name="ThereAreXAuctionsScheduledForEachYear" xml:space="preserve"><value>There are {0} allowance auctions scheduled for each year</value></data>
-  <data name="DurationOfYear_mins" xml:space="preserve"><value>A year lasts {0} minutes</value></data>
+  <data name="DurationOfYear_mins" xml:space="preserve"><value>Year length (minutes)</value></data>
   <data name="AuctionOpenDurationPercentage_X" xml:space="preserve"><value>Allowance auctions are open for {0}% of the year</value></data>
   <data name="SimulationProgress" xml:space="preserve"><value>Simulation progress</value></data>
   <data name="SectionProgress" xml:space="preserve"><value>Section progress</value></data>
@@ -271,7 +271,6 @@
   <data name="TotalAllowancesOnOffer" xml:space="preserve"><value>Allowances on offer</value></data>
   <data name="GovernmentReserve" xml:space="preserve"><value>Government reserve</value></data>
   <data name="Issued" xml:space="preserve"><value>Issued</value></data>
-  <data name="CalculatorHint" xml:space="preserve"><value>Price x volume = capital cost.</value></data>
   <data name="ComplianceCostCalculator" xml:space="preserve"><value>Compliance cost calculator</value></data>
   <data name="HumanCompanies" xml:space="preserve"><value>Human companies</value></data>
   <data name="AiCompanies" xml:space="preserve"><value>AI companies</value></data>
@@ -507,4 +506,82 @@
   <data name="TradesThisYear" xml:space="preserve"><value>Trades this year</value></data>
   <data name="PercentFilled" xml:space="preserve"><value>Filled</value></data>
   <data name="OnHand_X" xml:space="preserve"><value>{0} on hand</value></data>
+  <data name="AYearWillLastForXMinutes" xml:space="preserve"><value>A year lasts {0} minutes</value></data>
+  <data name="NumberOfYears" xml:space="preserve"><value>Number of years</value></data>
+  <data name="AuctionOpenDurationPercentage" xml:space="preserve"><value>Share of the year auctions are open</value></data>
+  <data name="IntervalTimeBetweenAuctions_mins" xml:space="preserve"><value>Time between auctions (minutes)</value></data>
+  <data name="AvailableOverdraft_X_Y" xml:space="preserve"><value>{0} at {1}</value></data>
+  <data name="AuctionOpenedAlert" xml:space="preserve"><value>Auction {0} of year {1} is open for bids.</value></data>
+  <data name="AuctionClosingSoonAlert" xml:space="preserve"><value>Auction {0} of year {1} closes in less than 30 seconds.</value></data>
+  <data name="CalculatorPenaltyCost" xml:space="preserve"><value>The same tonnes left uncovered, in penalties</value></data>
+  <data name="OrdersAccepted" xml:space="preserve"><value>Orders taken</value></data>
+  <data name="OfferState_Pending" xml:space="preserve"><value>Awaiting an answer</value></data>
+  <data name="OfferState_Accepted" xml:space="preserve"><value>Accepted</value></data>
+  <data name="OfferState_Rejected" xml:space="preserve"><value>Declined</value></data>
+  <data name="OfferState_Cancelled" xml:space="preserve"><value>Withdrawn</value></data>
+  <data name="AiMark" xml:space="preserve"><value>(AI)</value></data>
+  <data name="Tonnes" xml:space="preserve"><value>tonnes</value></data>
+  <data name="PerTonne" xml:space="preserve"><value>per tonne</value></data>
+  <data name="ProductClose_X" xml:space="preserve"><value>{0} close</value></data>
+  <data name="MaccBar_X" xml:space="preserve"><value>{0} {1} - {2} t at {3} per tonne</value></data>
+  <data name="ForecastEmissionsForAllEconomicSectors" xml:space="preserve"><value>Forecast emissions before abatement</value></data>
+  <data name="DifferenceBetweenForecastEmissionsAndEmissionsReduced" xml:space="preserve"><value>Forecast emissions after abatement</value></data>
+  <data name="VolumeToBeBanked_tCO2e" xml:space="preserve"><value>Allowances to bank (tCO2e)</value></data>
+  <data name="VolumeToBeBankedHint" xml:space="preserve"><value>Leave blank to bank everything left over, up to the banking limit. Whatever is left and not banked is forfeited.</value></data>
+  <data name="OffsetsIssued" xml:space="preserve"><value>Offsets issued</value></data>
+  <data name="TotalOffsetsAvailable" xml:space="preserve"><value>Offsets available over the whole simulation</value></data>
+  <data name="ShutDownForTheYear" xml:space="preserve"><value>Shut down for this year</value></data>
+  <data name="ShutDownForTheYearNote" xml:space="preserve"><value>A unit that is shut down emits nothing and earns no operating profit for the whole year. It cannot be undone.</value></data>
+  <data name="CarbonPenaltyMultiplier" xml:space="preserve"><value>Penalty as a multiple of the average allowance price</value></data>
+  <data name="MarketOrderVariationLimitPercent" xml:space="preserve"><value>Market order price limit</value></data>
+  <data name="EmissionVariationRange" xml:space="preserve"><value>Emission variation (either way)</value></data>
+  <data name="UnlimitedCredit" xml:space="preserve"><value>Unlimited</value></data>
+  <data name="SetSimulationClock" xml:space="preserve"><value>Set the clock</value></data>
+  <data name="SetClockMonth" xml:space="preserve"><value>Month</value></data>
+  <data name="SetClockDay" xml:space="preserve"><value>Day</value></data>
+  <data name="SetClockNeedsPause" xml:space="preserve"><value>Pause the clock to set it.</value></data>
+  <data name="AdminClockSet" xml:space="preserve"><value>The clock now stands at {0}.</value></data>
+  <data name="EndOfYearModifications" xml:space="preserve"><value>Changes to the years still to come</value></data>
+  <data name="EndOfYearModificationsHint" xml:space="preserve"><value>Applies to every year whose free allowances have not been handed out yet. A box left empty keeps what is in force; the auctions of those years are laid out again.</value></data>
+  <data name="NoYearsLeftToChange" xml:space="preserve"><value>Every year has had its allowances; there is no later year to change.</value></data>
+  <data name="FutureFreeAllocation" xml:space="preserve"><value>Free allowances</value></data>
+  <data name="FutureToAuction" xml:space="preserve"><value>To auction</value></data>
+  <data name="FutureOffsetSupply" xml:space="preserve"><value>Offsets handed out</value></data>
+  <data name="FutureCap_X" xml:space="preserve"><value>Cap from year {0}</value></data>
+  <data name="OffsetSupplyAdjustments" xml:space="preserve"><value>Offset supply (share of the plan)</value></data>
+  <data name="FutureYearsChanged" xml:space="preserve"><value>The years still to come have been changed.</value></data>
+  <data name="FutureYearsChangedLine" xml:space="preserve"><value>The years still to come have changed: from year {0} the cap is {1}, falling {2} a year, with {3} given free.</value></data>
+  <data name="TargetEmissionsReductionsAtEndOfSimulation" xml:space="preserve"><value>Cap reduction by the last year</value></data>
+  <data name="SetupTargetRate_X" xml:space="preserve"><value>which is {0} a year</value></data>
+  <data name="LinearCapReduction" xml:space="preserve"><value>Cap falls in a straight line</value></data>
+  <data name="FreeAllocationShareByYear" xml:space="preserve"><value>Free allocation share year by year</value></data>
+  <data name="SetupListHint" xml:space="preserve"><value>One percentage per year, separated by ";". Leave empty for the same share every year.</value></data>
+  <data name="ScheduleOfSalesByVintage" xml:space="preserve"><value>Share of later vintages sold each year</value></data>
+  <data name="SetupScheduleHint" xml:space="preserve"><value>Next year first, separated by ";" (for example 20; 10). Leave empty to sell only the forward share above.</value></data>
+  <data name="AutomaticAllowanceBanking" xml:space="preserve"><value>Bank unused allowances automatically</value></data>
+  <data name="UnlimitedBudget" xml:space="preserve"><value>Unlimited budget (no credit limit, no interest)</value></data>
+  <data name="CreditLimitFactor" xml:space="preserve"><value>Credit limit factor (times a year's operating profit)</value></data>
+  <data name="AddNewSector" xml:space="preserve"><value>Add sector</value></data>
+  <data name="VolumeToBeBankedManualHint" xml:space="preserve"><value>Only the amount entered here is banked; whatever is left and not banked is forfeited.</value></data>
+  <data name="AddNewSectorAbatement" xml:space="preserve"><value>Add or change a sector's abatement project</value></data>
+  <data name="EditAbatement" xml:space="preserve"><value>Project</value></data>
+  <data name="AddNewAbatement" xml:space="preserve"><value>New project</value></data>
+  <data name="NewAbatementSaved_X_Y" xml:space="preserve"><value>{0} saved for {1}; it applies to what is bought from now on.</value></data>
+  <data name="SetupScenarioFile" xml:space="preserve"><value>Scenario file</value></data>
+  <data name="Download" xml:space="preserve"><value>Download the setup</value></data>
+  <data name="Upload" xml:space="preserve"><value>Upload a scenario file</value></data>
+  <data name="SetupUploadTooLarge" xml:space="preserve"><value>That file is larger than a scenario file can be (1 MB).</value></data>
+  <data name="OwnerKind" xml:space="preserve"><value>Run by</value></data>
+  <data name="OwnerHuman" xml:space="preserve"><value>Player</value></data>
+  <data name="OwnerAi" xml:space="preserve"><value>AI</value></data>
+  <data name="AssignSector" xml:space="preserve"><value>Move to sector</value></data>
+  <data name="Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="AddCompany" xml:space="preserve"><value>Add company</value></data>
+  <data name="AddUnit" xml:space="preserve"><value>Add unit</value></data>
+  <data name="DeleteUnit" xml:space="preserve"><value>Delete unit</value></data>
+  <data name="MaximumQuantityOfAbatement" xml:space="preserve"><value>Most it may abate (% of emissions)</value></data>
+  <data name="AllowReimplement" xml:space="preserve"><value>May buy an expired project again</value></data>
+  <data name="UnitAbatementConfiguration" xml:space="preserve"><value>Own projects</value></data>
+  <data name="UnitAbatementConfigurationFor_X" xml:space="preserve"><value>Abatement projects of {0} alone</value></data>
+  <data name="UnitAbatementHint" xml:space="preserve"><value>Offered to this unit beside its sector's menu. The reduction is a share of the unit's baseline, written as a fraction (0.1 is 10%).</value></data>
 </root>

@@ -101,7 +101,10 @@ internal static class TestSimulation
         bool unlimitedBanking = false,
         bool pauseAfterAuction = false,
         TimeSpan? autoResumeAfterAuction = null,
-        decimal? cementFreeAllocationShare = null)
+        decimal? cementFreeAllocationShare = null,
+        Func<Parameters, Parameters>? rules = null,
+        decimal maximumAbatementShare = 1m,
+        bool allowReimplement = false)
     {
         decimal companyCapital = capital ?? CompanyCapital;
         decimal credit = overdraftLimit ?? 0m;
@@ -115,23 +118,26 @@ internal static class TestSimulation
         Company cementCompany = new(2, "Cong ty Xi mang Da Trang", cement, human, companyCapital, credit);
         Company aiPower = new(3, "AI Power 1", power, bot, companyCapital, credit);
 
-        AddUnit(evn, 1, "Phu My 1", PowerUnitBaseline);
-        AddUnit(evn, 2, "Phu My 2", PowerUnitBaseline);
-        AddUnit(aiPower, 3, "Song Xanh", PowerUnitBaseline);
-        AddUnit(cementCompany, 4, "Kien Giang", CementUnitBaseline);
+        AddUnit(evn, 1, "Phu My 1", PowerUnitBaseline, maximumAbatementShare, allowReimplement);
+        AddUnit(evn, 2, "Phu My 2", PowerUnitBaseline, maximumAbatementShare, allowReimplement);
+        AddUnit(aiPower, 3, "Song Xanh", PowerUnitBaseline, maximumAbatementShare, allowReimplement);
+        AddUnit(cementCompany, 4, "Kien Giang", CementUnitBaseline, maximumAbatementShare, allowReimplement);
 
+        Parameters parameters = Parameters(
+            years,
+            auctionDuration: auctionDuration,
+            governmentReserveToAuctionPercent: governmentReserveToAuctionPercent,
+            forwardVintageShare: forwardVintageShare,
+            automaticSurrender: automaticSurrender,
+            unlimitedBanking: unlimitedBanking,
+            pauseAfterAuction: pauseAfterAuction,
+            autoResumeAfterAuction: autoResumeAfterAuction);
+
+        // A test that needs a rule the named arguments do not cover changes it on a copy here.
         TradingSystem system = new(
             1,
             "Vietnam ETS",
-            Parameters(
-                years,
-                auctionDuration: auctionDuration,
-                governmentReserveToAuctionPercent: governmentReserveToAuctionPercent,
-                forwardVintageShare: forwardVintageShare,
-                automaticSurrender: automaticSurrender,
-                unlimitedBanking: unlimitedBanking,
-                pauseAfterAuction: pauseAfterAuction,
-                autoResumeAfterAuction: autoResumeAfterAuction),
+            rules?.Invoke(parameters) ?? parameters,
             [power, cement],
             [evn, cementCompany, aiPower]);
 
@@ -156,7 +162,7 @@ internal static class TestSimulation
 
     public const decimal ProfitPerTonne = 40m;
 
-    private static void AddUnit(Company company, int id, string name, decimal baselineEmissions)
+    private static void AddUnit(Company company, int id, string name, decimal baselineEmissions, decimal maximumAbatementShare, bool allowReimplement)
     {
         company.AddUnit(new Unit(
             id,
@@ -164,6 +170,8 @@ internal static class TestSimulation
             company,
             baselineEmissions,
             AbatementMenu.For(company.Sector, baselineEmissions),
-            baselineEmissions * ProfitPerTonne));
+            baselineEmissions * ProfitPerTonne,
+            maximumAbatementShare: maximumAbatementShare,
+            allowReimplement: allowReimplement));
     }
 }

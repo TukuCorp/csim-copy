@@ -1,3 +1,4 @@
+using CarbonSim.Engine.Allocation;
 using CarbonSim.Engine.Bots;
 using CarbonSim.Engine.Clock;
 using CarbonSim.Engine.Domain;
@@ -109,7 +110,7 @@ public sealed class SimulationRun
     public RunResult Start()
     {
         Clock.Start();
-        Simulation.Ledger.GrantFreeAllocation(Simulation.CurrentYear);
+        OpenYear();
 
         return Collect();
     }
@@ -118,9 +119,20 @@ public sealed class SimulationRun
     public RunResult BeginNextYear()
     {
         Clock.BeginNextYear();
-        Simulation.Ledger.GrantFreeAllocation(Simulation.CurrentYear);
+        OpenYear();
 
         return Collect();
+    }
+
+    /// <summary>
+    /// What every year begins with: its free allocation, and, where the exercise has a variation range,
+    /// the year's actual emissions drawn around the forecast, so the players trade on the obligation the
+    /// year end will measure.
+    /// </summary>
+    private void OpenYear()
+    {
+        Simulation.Ledger.GrantFreeAllocation(Simulation.CurrentYear);
+        Simulation.Allocation.ApplyEmissionVariation(Simulation.CurrentYear, Simulation.Units, Simulation.Rules.EmissionVariationRange, Simulation.Random);
     }
 
     /// <summary>Pauses the clock where it stands; the year does not move on.</summary>
@@ -315,6 +327,164 @@ public sealed class SimulationRun
         rules.OffsetUsageLimit = offsetUsageLimit ?? rules.OffsetUsageLimit;
         rules.BankingLimit = bankingLimit ?? rules.BankingLimit;
         rules.PenaltyPerTonne = penaltyPerTonne ?? rules.PenaltyPerTonne;
+        Simulation.RulesRevision++;
+
+        return Collect();
+    }
+
+    /// <summary>
+    /// The trainer's end-of-year modifications for the years not yet granted (K6): a new cap for the
+    /// first of them and a new yearly reduction from it, a new free share, a sector's growth band, and
+    /// the offset supply scaled. The plan of those years is worked out again, the government's reserve
+    /// follows the change in what each year has to auction, and those years' auctions are laid out
+    /// again; what the auctions before them already sold forward stays sold. Everything is checked
+    /// before anything moves, and the revision moves so the bots re-plan.
+    /// </summary>
+    public RunResult ChangeFutureYears(FutureYearChange change)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+
+        Parameters rules = Simulation.Rules;
+        AllocationPlan plan = Simulation.Allocation;
+
+        if (change.Cap is <= 0m)
+        {
+            throw new ArgumentOutOfRangeException(nameof(change), change.Cap, "A cap has to be greater than zero.");
+        }
+
+        if (change.AnnualCapReductionRate is < 0m or >= 1m)
+        {
+            throw new ArgumentOutOfRangeException(nameof(change), change.AnnualCapReductionRate, "The cap reduction is a share of the cap, at least 0 and below 1.");
+        }
+
+        if (change.FreeAllocationShare is < 0m or > 1m)
+        {
+            throw new ArgumentOutOfRangeException(nameof(change), change.FreeAllocationShare, "The free share is a share of the cap, between 0 and 1.");
+        }
+
+        if (change.OffsetSupplyFactor is < 0m)
+        {
+            throw new ArgumentOutOfRangeException(nameof(change), change.OffsetSupplyFactor, "The offset supply cannot be scaled below zero.");
+        }
+
+        foreach (SectorBausGrowth growth in change.Growth)
+        {
+            if (Simulation.Sectors.All(sector => sector.Name != growth.Sector) || growth.MinAnnualRate <= -1m || growth.MinAnnualRate > growth.MaxAnnualRate)
+            {
+                throw new ArgumentOutOfRangeException(nameof(change), growth.Sector, "A growth band needs a sector of this exercise and a minimum above -100% and no higher than its maximum.");
+            }
+        }
+
+        int fromYear = Simulation.CurrentYear + 1;
+
+        if (Simulation.State == SimulationState.GameEnded || fromYear > rules.Years)
+        {
+            throw new InvalidOperationException("Every year of the simulation has been granted; there is no later year to change.");
+        }
+
+        IReadOnlyList<int> later = [.. plan.Years.Where(year => year >= fromYear)];
+
+        if (change.Cap is not null || change.AnnualCapReductionRate is not null || change.FreeAllocationShare is not null)
+        {
+            // The new rules are tried on a copy first, so a change the auctions cannot honour moves nothing.
+            Parameters next = rules with { };
+            next.AnnualCapReductionRate = change.AnnualCapReductionRate ?? rules.AnnualCapReductionRate;
+
+            if (change.FreeAllocationShare is { } share)
+            {
+                next.FreeAllocationShareByYear = [.. plan.Years.Select(year => year < fromYear ? rules.FreeAllocationShareFor(year) : share)];
+            }
+
+            decimal fromCap = change.Cap ?? plan.CapForYear(fromYear);
+            Dictionary<int, decimal> volumes = later.ToDictionary(
+                year => year,
+                year =>
+                {
+                    decimal cap = AllocationPlan.CapOnPath(next, fromCap, fromYear, year);
+
+                    return cap - AllocationPlan.FreeCakeFor(Simulation, next, year, cap);
+                });
+            IReadOnlyList<AuctionSchedule.PlannedAuction> lots = Auctions.PlanFrom(fromYear, year => volumes[year]);
+            Dictionary<int, decimal> before = later.ToDictionary(year => year, plan.AuctionableVolumeForYear);
+
+            rules.AnnualCapReductionRate = next.AnnualCapReductionRate;
+            rules.FreeAllocationShareByYear = next.FreeAllocationShareByYear;
+            plan.LayOutYears(Simulation, fromYear, fromCap);
+
+            foreach (int year in later)
+            {
+                Simulation.Government.Reissue(year, plan.AuctionableVolumeForYear(year) - before[year]);
+            }
+
+            Auctions.Relay(fromYear, lots);
+        }
+
+        foreach (SectorBausGrowth growth in change.Growth)
+        {
+            rules.BausGrowthBySector = [.. rules.BausGrowthBySector.Select(band => band.Sector == growth.Sector ? growth : band)];
+
+            // Drawn in unit id order from the run's stream, as the plan's first draw was.
+            foreach (Unit unit in Simulation.Units.Where(unit => unit.Sector.Name == growth.Sector).OrderBy(unit => unit.Id))
+            {
+                plan.ChangeGrowth(unit, fromYear, Simulation.Random.NextDecimal(growth.MinAnnualRate, growth.MaxAnnualRate));
+            }
+        }
+
+        if (change.OffsetSupplyFactor is { } factor)
+        {
+            plan.ScaleOffsetSupply(fromYear, factor);
+        }
+
+        Simulation.RulesRevision++;
+
+        return Collect();
+    }
+
+    /// <summary>
+    /// The trainer's "Set Simulation Clock": a stopped clock moved to another point of the live year.
+    /// It stays stopped; the auction windows it was moved past close, and clear, when it next runs.
+    /// </summary>
+    public RunResult SetClock(TimeSpan elapsed)
+    {
+        Clock.SetElapsed(elapsed);
+
+        return Collect();
+    }
+
+    /// <summary>
+    /// The trainer's Add Abatement or Edit Abatement during the run: a project on a sector's menu, in
+    /// place of the one with its code or as a new one, sized for every unit of the sector. It applies
+    /// to what is bought from now on: a unit that has already bought the project keeps it on the terms
+    /// it was bought on. Every unit is sized before anything moves, and the revision moves so the bots
+    /// re-plan.
+    /// </summary>
+    public RunResult SetAbatementOption(string sectorName, AbatementMenu entry)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+
+        Sector sector = Simulation.FindSector(sectorName);
+        bool known = sector.AbatementMenu.Any(menu => menu.Code == entry.Code);
+        List<Unit> units = [.. Simulation.Units.Where(unit => ReferenceEquals(unit.Sector, sector))];
+
+        if (!known && units.Any(unit => unit.AbatementOptions.Any(option => option.Code == entry.Code)))
+        {
+            throw new ArgumentException($"A unit of sector '{sector.Name}' already has its own project '{entry.Code}'.", nameof(entry));
+        }
+
+        List<(Unit Unit, AbatementOption Option)> sized =
+        [
+            .. units
+                .Where(unit => !unit.AbatementOptions.Any(option => option.Code == entry.Code && Simulation.Abatements.HasImplemented(unit, option)))
+                .Select(unit => (unit, entry.ForBaseline(unit.BaselineEmissions))),
+        ];
+
+        sector.SetAbatementMenu(entry);
+
+        foreach ((Unit unit, AbatementOption option) in sized)
+        {
+            unit.SetAbatementOption(option);
+        }
+
         Simulation.RulesRevision++;
 
         return Collect();

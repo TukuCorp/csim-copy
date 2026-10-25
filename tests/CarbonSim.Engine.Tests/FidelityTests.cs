@@ -160,7 +160,7 @@ public sealed class FidelityTests
         Measured.OffsetsShareOfCapPercent.Should().BeInRange(2m, 3m);
     }
 
-    [Fact(Skip = "measured 2026-10-23 with full compliance and no penalties: bot cost of compliance runs from -68.64 to 108.80 per tonne (golden). The top is the price level, years 2-3 clearing at about 235-250 on the menus' 240 rung; the bottom is the scenario's deliberate allocation spread (lessons #5). Closing it is a re-authoring of the scenario's menus and allocation, not a bot fix.")]
+    [Fact(Skip = "measured 2026-10-24 with full compliance and no penalties, abatement capital scored over the project life: bot cost of compliance runs from -109.81 to 44.29 per tonne (golden). The top is short steel units buying at years 2-3 prices of about 235-250; the bottom is the 24 units on the generous allocation basis selling their surplus (lessons #5). Narrowing that basis costs compliance (1.3: 649 of 726; every fifth unit at 1.2-1.3: 568-726 of 726 with the year-1 price off its band), so closing it is a re-authoring of the scenario, not a bot fix.")]
     public void Envelope_six_the_bots_finish_within_forty_a_tonne_either_way()
     {
         // The lecture on the original: its bots finish the three-year Mexico scenario between +31

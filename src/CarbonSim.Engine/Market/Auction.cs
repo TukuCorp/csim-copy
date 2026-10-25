@@ -266,6 +266,39 @@ public sealed class Auction
         UnsoldVolume += volume;
     }
 
+    /// <summary>
+    /// The first half of laying the auction out again for a trainer's change to the years not yet
+    /// granted: every lot of <paramref name="fromVintage"/> or later goes back to the government's
+    /// reserve. Lots of earlier vintages, a reserve re-offered into it, stay as they are.
+    /// </summary>
+    internal void TakeBack(int fromVintage)
+    {
+        if (IsCleared || _bids.Count > 0)
+        {
+            throw new InvalidOperationException($"Auction {Sequence} of year {Year} has already taken bids.");
+        }
+
+        foreach (AuctionLot lot in _lots.Where(lot => lot.Vintage >= fromVintage))
+        {
+            _simulation.Government.Return(lot.Vintage, lot.Volume);
+        }
+
+        _lots.RemoveAll(lot => lot.Vintage >= fromVintage);
+        UnsoldVolume = OfferedVolume;
+    }
+
+    /// <summary>The second half: the new lots are offered out of the reserve.</summary>
+    internal void Offer(IReadOnlyList<AuctionLot> lots)
+    {
+        foreach (AuctionLot lot in lots)
+        {
+            _simulation.Government.Offer(lot.Vintage, lot.Volume);
+            _lots.Add(lot);
+        }
+
+        UnsoldVolume = OfferedVolume;
+    }
+
     private AuctionResult ClearLot(AuctionLot lot)
     {
         AuctionBid[] ranked = [.. _bids

@@ -25,7 +25,28 @@ else
                     <span class="company">@Strings["AdminConsole"]</span>
                     <span class="muted small">@Strings["AdminConsoleSubtitle"]</span>
                 </div>
+                @* The run's clock on every console page, as the original's header carries it: the
+                   date in the year and the time left while there is any, the state, and the way to
+                   the messages. *@
+                @if (Context.Snapshot.Run is { } run)
+                {
+                    <div class="topbar-identity" id="console-clock">
+                        <span class="company">@run.Name</span>
+                        <span class="muted small">
+                            <span class="pill">@Display.State(Strings, run.State)</span>
+                            @Strings["Year_X", run.Year] &middot; @Strings["Auction_X", run.Auction]
+                            @if (run.CountdownsApply)
+                            {
+                                @:&middot; @Display.VirtualDate(run.Parameters.YearLength - run.TimeLeftInYear, run.Parameters.YearLength) &middot; @Strings["AdminTimeLeftInYear"]: @Display.Duration(run.TimeLeftInYear)
+                            }
+                        </span>
+                    </div>
+                }
                 <div class="topbar-tools">
+                    @if (Context.Snapshot.Run is { } messagesRun)
+                    {
+                        <a class="tool" id="console-messages" href="@(AdminRoute.Run(messagesRun.Id) + "#admin-announcement")">@Strings["MessageLog"]</a>
+                    }
                     <span class="muted small">@Context.Snapshot.AccountName</span>
                     <LanguageSwitch />
                     <a class="button ghost" href="/">@Strings["Dashboard"]</a>

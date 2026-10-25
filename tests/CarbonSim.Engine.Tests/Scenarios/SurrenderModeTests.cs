@@ -39,7 +39,7 @@ public sealed class SurrenderModeTests
         run.Start();
         Company company = simulation.Companies.First(candidate => candidate.Owner.Kind == PlayerKind.Human);
         decimal held = simulation.Ledger.Available(company, Product.Allowance(1));
-        simulation.Compliance.SetSurrender(company, 1, allowances: held / 2m, offsets: 0m);
+        simulation.Compliance.SetSurrender(company, 1, allowances: held / 2m, offsets: 0m, bank: held / 4m);
 
         simulation.Rules.AutomaticSurrender.Should().BeFalse();
         simulation.Rules.UnlimitedBanking.Should().BeTrue();
@@ -51,5 +51,6 @@ public sealed class SurrenderModeTests
         restored.Rules.AutomaticSurrender.Should().BeFalse();
         restored.Rules.UnlimitedBanking.Should().BeTrue();
         restored.Compliance.InstructionFor(restored.FindCompany(company.Id), 1)!.Allowances.Should().Be(held / 2m);
+        restored.Compliance.InstructionFor(restored.FindCompany(company.Id), 1)!.Bank.Should().Be(held / 4m, "the bank amount the player set is part of the save");
     }
 }

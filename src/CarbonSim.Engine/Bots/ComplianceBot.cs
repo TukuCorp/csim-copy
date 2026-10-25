@@ -392,7 +392,7 @@ public sealed class ComplianceBot
             return;
         }
 
-        decimal affordable = simulation.Cash.Available(_company) + _company.OverdraftLimit;
+        decimal affordable = simulation.Cash.Available(_company) + simulation.Cash.CreditLimit(_company);
         // Tonnes are whole in this market, and a whole-tonne bid keeps the price times volume,
         // and so the cash set aside for it, exact to the cent. The need is rounded up, so a part
         // tonne short is bid for rather than left to the penalty; what cash allows is rounded down.
@@ -709,7 +709,7 @@ public sealed class ComplianceBot
             }
         }
 
-        return parameters.PenaltyPerTonne;
+        return simulation.Compliance.PenaltyRate(simulation.CurrentYear);
     }
 
     /// <summary>The abatement this bot could still build, cheapest net cost per tonne first.</summary>

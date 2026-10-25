@@ -6,8 +6,8 @@ namespace CarbonSim.Engine.Market;
 /// The year's auctions, laid out up front from the cap: each year's auctionable volume is
 /// divided into as many lots as there are auctions that year, and the leftover tonnes go to
 /// the year's last auction so nothing is lost to rounding. When forward sales are wanted, every
-/// auction of a year also offers a slice of the next year's vintage, as the original's first
-/// auction of a year already sells next year's allowances alongside the current ones.
+/// auction of a year also offers a slice of later vintages on the run's schedule of sales, as the
+/// original's first auction of a year already sells next year's allowances alongside the current ones.
 /// </summary>
 public sealed class AuctionSchedule
 {
@@ -66,37 +66,110 @@ public sealed class AuctionSchedule
 
         simulation.Government.IssueAll();
 
-        List<Auction> auctions = [];
-        Dictionary<int, decimal> soldForward = [];
+        List<Auction> auctions =
+        [
+            .. LayOut(simulation, 1, simulation.Allocation.AuctionableVolumeForYear, [])
+                .Select(planned => new Auction(simulation, planned.Year, planned.Sequence, planned.Lots)),
+        ];
 
-        foreach (int year in simulation.Allocation.Years)
+        return new AuctionSchedule(simulation, auctions);
+    }
+
+    /// <summary>
+    /// The lots every auction from <paramref name="fromYear"/> on offers: a year's own vintage, less
+    /// whatever earlier years already sold of it forward, and a slice of each later vintage on the run's
+    /// schedule of sales. Refused when a year would be left with less than nothing of its own vintage.
+    /// </summary>
+    private static List<PlannedAuction> LayOut(
+        Simulation simulation,
+        int fromYear,
+        Func<int, decimal> auctionable,
+        Dictionary<int, decimal> soldForward)
+    {
+        Parameters parameters = simulation.Rules;
+        IReadOnlyList<decimal> schedule = parameters.ForwardSchedule;
+        int years = simulation.Allocation.Years.Count;
+        List<PlannedAuction> planned = [];
+
+        for (int year = fromYear; year <= years; year++)
         {
-            decimal available = simulation.Allocation.AuctionableVolumeForYear(year) - soldForward.GetValueOrDefault(year);
-            decimal forward = 0m;
+            decimal available = auctionable(year) - soldForward.GetValueOrDefault(year);
 
-            if (forwardVintageShare > 0m && year < simulation.Allocation.Years.Count)
+            if (available < 0m)
             {
-                forward = Round(forwardVintageShare * simulation.Allocation.AuctionableVolumeForYear(year + 1));
-                soldForward[year + 1] = soldForward.GetValueOrDefault(year + 1) + forward;
+                throw new InvalidOperationException(
+                    $"Year {year} would have {-available} fewer allowances to auction than earlier auctions already offered forward.");
+            }
+
+            List<(int Vintage, decimal[] Slices)> forwards = [];
+
+            for (int ahead = 1; ahead <= schedule.Count && year + ahead <= years; ahead++)
+            {
+                if (schedule[ahead - 1] <= 0m)
+                {
+                    continue;
+                }
+
+                decimal forward = Round(schedule[ahead - 1] * auctionable(year + ahead));
+                soldForward[year + ahead] = soldForward.GetValueOrDefault(year + ahead) + forward;
+                forwards.Add((year + ahead, SplitEvenly(forward, parameters.AuctionsPerYear)));
             }
 
             decimal[] lots = SplitEvenly(available, parameters.AuctionsPerYear);
-            decimal[] forwardLots = SplitEvenly(forward, parameters.AuctionsPerYear);
 
             for (int sequence = 1; sequence <= parameters.AuctionsPerYear; sequence++)
             {
                 List<AuctionLot> onOffer = [new AuctionLot(year, lots[sequence - 1], false)];
 
-                if (forwardLots[sequence - 1] > 0m)
+                foreach ((int vintage, decimal[] slices) in forwards)
                 {
-                    onOffer.Add(new AuctionLot(year + 1, forwardLots[sequence - 1], true));
+                    if (slices[sequence - 1] > 0m)
+                    {
+                        onOffer.Add(new AuctionLot(vintage, slices[sequence - 1], true));
+                    }
                 }
 
-                auctions.Add(new Auction(simulation, year, sequence, onOffer));
+                planned.Add(new PlannedAuction(year, sequence, onOffer));
             }
         }
 
-        return new AuctionSchedule(simulation, auctions);
+        return planned;
+    }
+
+    /// <summary>
+    /// Works out the auctions of the years from <paramref name="fromYear"/> on for new auctionable
+    /// volumes, without moving anything: what the auctions before that year already offered of the
+    /// later vintages stays sold forward. Throws when the volumes cannot be honoured, so a caller can
+    /// check a change before it makes it.
+    /// </summary>
+    internal IReadOnlyList<PlannedAuction> PlanFrom(int fromYear, Func<int, decimal> auctionable)
+    {
+        Dictionary<int, decimal> offeredForward = _order
+            .Where(auction => auction.Year < fromYear)
+            .SelectMany(auction => auction.Lots)
+            .Where(lot => lot.Vintage >= fromYear)
+            .GroupBy(lot => lot.Vintage)
+            .ToDictionary(group => group.Key, group => group.Sum(lot => lot.Volume));
+
+        return LayOut(_simulation, fromYear, auctionable, offeredForward);
+    }
+
+    /// <summary>Puts the planned lots into the auctions of the years from <paramref name="fromYear"/> on.</summary>
+    internal void Relay(int fromYear, IReadOnlyList<PlannedAuction> planned)
+    {
+        ArgumentNullException.ThrowIfNull(planned);
+
+        // Everything comes back before anything goes out, so a smaller year never finds the reserve
+        // short while a later auction still holds the old lots.
+        foreach (PlannedAuction auction in planned)
+        {
+            ForSection(auction.Year, auction.Sequence).TakeBack(fromYear);
+        }
+
+        foreach (PlannedAuction auction in planned)
+        {
+            ForSection(auction.Year, auction.Sequence).Offer(auction.Lots);
+        }
     }
 
     /// <summary>
@@ -174,4 +247,7 @@ public sealed class AuctionSchedule
     }
 
     private static decimal Round(decimal value) => Math.Round(value, 0, MidpointRounding.AwayFromZero);
+
+    /// <summary>One auction's lots as the schedule lays them out, before anything is offered.</summary>
+    internal sealed record PlannedAuction(int Year, int Sequence, IReadOnlyList<AuctionLot> Lots);
 }

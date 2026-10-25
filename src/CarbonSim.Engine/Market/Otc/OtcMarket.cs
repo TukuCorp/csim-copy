@@ -81,6 +81,13 @@ public sealed class OtcMarket
             throw new ArgumentException($"Unit '{seller.Name}' cannot make an offer to itself.", nameof(buyer));
         }
 
+        // OTC is between people (overview video; glossary, OTC): a bot never answers an offer, so one
+        // addressed to it would only hold the seller's instruments until the halt cancelled it.
+        if (buyer.Company.Owner.Kind == PlayerKind.Ai)
+        {
+            throw new InvalidOperationException($"Unit '{buyer.Name}' is an AI unit, and OTC offers go to other players only.");
+        }
+
         if (price <= 0m)
         {
             throw new ArgumentOutOfRangeException(nameof(price), price, "An offer price must be greater than zero.");

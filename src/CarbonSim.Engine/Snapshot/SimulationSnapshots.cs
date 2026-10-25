@@ -77,7 +77,8 @@ public static class SimulationSnapshots
                     menu.AnnualNetRevenuePerTonne,
                     menu.ImplementationYears,
                     menu.LifetimeYears))],
-                sector.FreeAllocationShare))],
+                sector.FreeAllocationShare,
+                sector.EmissionVariationRange))],
             [.. simulation.Players.Select(player => new PlayerSnapshot(player.Id, player.Name, player.Kind))],
             [.. simulation.Companies.Select(company => new CompanySnapshot(
                 company.Id,
@@ -101,7 +102,11 @@ public static class SimulationSnapshots
                     option.AnnualReduction,
                     option.ImplementationYears,
                     option.LifetimeYears,
-                    option.AnnualNetRevenue))]))],
+                    option.AnnualNetRevenue))])
+            {
+                MaximumAbatementShare = unit.MaximumAbatementShare,
+                AllowReimplement = unit.AllowReimplement,
+            })],
             CaptureAllocation(simulation.Allocation, simulation.Units),
             CaptureAbatements(simulation.Abatements, simulation.Units, simulation.Allocation.Years),
             simulation.Ledger.ToSnapshot(),
@@ -160,7 +165,8 @@ public static class SimulationSnapshots
                     menu.AnnualNetRevenuePerTonne,
                     menu.ImplementationYears,
                     menu.LifetimeYears))],
-                sector.FreeAllocationShare);
+                sector.FreeAllocationShare,
+                sector.EmissionVariationRange);
 
             sectorList.Add(rebuilt);
             sectors[sector.Name] = rebuilt;
@@ -203,7 +209,15 @@ public static class SimulationSnapshots
                     option.AnnualNetRevenue)),
             ];
 
-            Unit rebuilt = new(unit.Id, unit.Name, company, unit.BaselineEmissions, options, unit.NormalOperatingProfit)
+            Unit rebuilt = new(
+                unit.Id,
+                unit.Name,
+                company,
+                unit.BaselineEmissions,
+                options,
+                unit.NormalOperatingProfit,
+                maximumAbatementShare: unit.MaximumAbatementShare,
+                allowReimplement: unit.AllowReimplement)
             {
                 AutoTrade = unit.AutoTrade,
             };
@@ -302,7 +316,15 @@ public static class SimulationSnapshots
             parameters.AiTradeAssistance,
             parameters.AiDifficulty,
             parameters.AutomaticSurrender,
-            parameters.UnlimitedBanking);
+            parameters.UnlimitedBanking,
+            parameters.CarbonPenaltyMultiplier,
+            parameters.MarketOrderVariationLimit,
+            [.. parameters.FreeAllocationShareByYear],
+            parameters.EmissionVariationRange,
+            parameters.LinearCapReduction,
+            [.. parameters.ForwardVintageShares],
+            parameters.AutomaticBanking,
+            parameters.UnlimitedBudget);
     }
 
     private static Parameters Rebuild(ParametersSnapshot snapshot)
@@ -340,6 +362,14 @@ public static class SimulationSnapshots
             AiDifficulty = snapshot.AiDifficulty,
             AutomaticSurrender = snapshot.AutomaticSurrender,
             UnlimitedBanking = snapshot.UnlimitedBanking,
+            CarbonPenaltyMultiplier = snapshot.CarbonPenaltyMultiplier,
+            MarketOrderVariationLimit = snapshot.MarketOrderVariationLimit,
+            FreeAllocationShareByYear = [.. snapshot.FreeAllocationShareByYear ?? []],
+            EmissionVariationRange = snapshot.EmissionVariationRange,
+            LinearCapReduction = snapshot.LinearCapReduction,
+            ForwardVintageShares = [.. snapshot.ForwardVintageShares ?? []],
+            AutomaticBanking = snapshot.AutomaticBanking,
+            UnlimitedBudget = snapshot.UnlimitedBudget,
         };
     }
 

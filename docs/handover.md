@@ -109,10 +109,12 @@ detail (configuration, tunnels, TLS, PostgreSQL, backup and restore, password re
 original was observed doing (the owner's decision; sources in reports/fidelity/audit-c-numbers.md,
 section 3). The seeded three-year run of scenarios/vietnam-2024.json holds all of them but the
 leaderboard spread: every company-year complies (726 of 726, no penalties), year 1 clears at 126.63
-(the original's demo 123.55) and prices rise to 250.38 by year 3. The spread runs from -68.64 to
-108.80 per tonne against the lecture's +/-40; it comes from the scenario's price level and its
-allocation spread rather than from the bots, so it is a skipped measurement until the scenario is
-re-authored. Nothing is hand-tuned to pass. The numbers live in
+(the original's demo 123.55) and prices rise to 250.38 by year 3. The spread runs from -109.81 to
+44.29 per tonne against the lecture's +/-40. Since 2026-10-24 abatement capital is scored over the
+project's life, as the original's demo shows, which brought the top down from 108.80; the bottom is
+the 24 generously allocated companies selling their surplus, and narrowing that allocation costs
+compliance (a sweep of the split is in activeContext.md, 2026-10-24), so it is a skipped measurement
+until the scenario is re-authored. Nothing is hand-tuned to pass. The numbers live in
 tests/CarbonSim.Engine.Tests/Golden/fidelity-golden.md, which the suite asserts on every run.
 
 **A crash loses the year in progress.** Runs are saved when created and at each year end. A reload
@@ -127,26 +129,43 @@ migration set is SQLite-only; PostgreSQL builds from the model.
 
 **One trading system per simulation**, as the snapshot and the registry both assume.
 
-**Admin setup covers the exercise, not the roster.** The setup screen edits the rules, the AI
-difficulty, each company's name, capital and credit limit, the sectors (with an optional free
-allocation share each) and their menus. Adding or deleting companies and units, a per-vintage
-schedule of sales and setup import/export still come from the scenario JSON (audit B #33, #35, #36,
-#40).
+**Admin setup covers the exercise and the roster.** The setup screen edits the rules (including
+the cap reduction as an end-of-simulation target, the linear cap path, the schedule of sales by
+vintage, automatic banking, the unlimited budget, a credit-limit factor and the four optional rules),
+the AI difficulty, the companies (add, delete, rename, move to another sector, player or AI owner,
+capital and credit limit), the units (add, delete, name, baseline, operating profit, a maximum
+abatement share, allow re-implement, and projects of their own beside the sector menu), the sectors
+(an optional free allocation share and emission variation range each, and a new sector) and their
+menus; the setup downloads as scenario JSON and an uploaded file fills it once `ScenarioLoader`
+accepts it (1 MB limit). The credit-limit factor multiplies a company's yearly operating profit, an
+assumption: the original names no base. The maximum abatement share is read as a cap on the tonnes a
+unit's projects may remove in a year, as a share of its emissions (`Unit.MaximumAbatementShare`,
+catalog `MaximumQuantityOfAbatement`, "(%)"), an assumption; a project that would take a unit past it
+is still sold. Bots never re-implement, whatever the switch. Renaming a sector does not rename its
+growth row or its companies' sector. Forward lots further out than next year get no AI demand (bots
+bid only on the current vintage).
 
-**Manual surrender covers the surrender, not the bank.** In a manual exercise a human company sets
-how many allowances and offsets it surrenders (`ComplianceRegister.SetSurrender`, one plan behind the
-year end and the screen's penalty preview), but what is left is still banked automatically up to the
-limit; the original's separate bank volume (`VolumeToBeBanked_tCO2e`) is not built.
+**Manual surrender covers the surrender and the bank.** In a manual exercise a human company sets
+how many allowances and offsets it surrenders and, optionally, the most it banks of what is left
+(`ComplianceRegister.SetSurrender(..., bank)`, one plan behind the year end and the screen's
+preview); blank banks automatically up to the limit, or nothing when the exercise turns automatic
+banking off (`Parameters.AutomaticBanking`), and the rest is forfeited. The bank amount is saved
+(migration `BankAmountAndOptionalRules`).
 
 **The trade history is per trade, not per order.** The dashboard lists the company's own trades with
 side and cost; the original's order-centric history (order type, partial fill, price limit, target
 volume) needs the exchange to keep closed orders, which it does not.
 
-**A mid-run change moves the collar, the compliance rules and the market switches only.** The
-trainer can move the collar, change the offset usage limit, banking limit and cash penalty
-(`SimulationRun.ChangeComplianceRules`), and open or close the exchange, the OTC market and the
-leaderboard inside a year (`SimulationRun.SetMarketAccess`); the cap, allocation and auction lots
-are fixed when an exercise is built.
+**A mid-run change cannot touch a year already granted or the roster.** The trainer can add a
+project to a sector's menu or change one (`SimulationRun.SetAbatementOption`: units that have not
+bought it see the new terms, a unit that has keeps its own; a unit's own projects are setup-only).
+The trainer can also
+move the collar, change the offset usage limit, banking limit and cash penalty
+(`SimulationRun.ChangeComplianceRules`), open or close the markets (`SimulationRun.SetMarketAccess`),
+set a stopped clock (`SimulationRun.SetClock`), and change the cap, its reduction, the free share, a
+sector's growth band and the offset supply of the years not yet granted
+(`SimulationRun.ChangeFutureYears`, which lays those years' auctions out again). A reserve re-offered
+into the first such auction goes back to the reserve when that year is laid out again.
 
 ## 6. Prioritised next steps
 

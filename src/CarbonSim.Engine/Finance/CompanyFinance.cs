@@ -24,18 +24,23 @@ public sealed class CompanyFinance
     {
         ArgumentNullException.ThrowIfNull(company);
 
-        decimal headroom = company.OverdraftLimit + Math.Min(company.Capital, 0m);
+        decimal headroom = _simulation.Cash.CreditLimit(company) + Math.Min(company.Capital, 0m);
 
         return headroom < 0m ? 0m : headroom;
     }
 
-    /// <summary>What the company's units earn in a year before abatement and compliance.</summary>
+    /// <summary>
+    /// What the company's units earn in a year before abatement and compliance. A unit shut down for
+    /// the year does not run, so it earns nothing that year.
+    /// </summary>
     public decimal NormalOperatingProfit(Company company, int year)
     {
         ArgumentNullException.ThrowIfNull(company);
         RequireYear(year);
 
-        return company.Units.Sum(unit => unit.NormalOperatingProfit);
+        return company.Units
+            .Where(unit => !_simulation.Abatements.IsShutDown(unit, year))
+            .Sum(unit => unit.NormalOperatingProfit);
     }
 
     /// <summary>What abatement projects pay or cost the company in a year, once they are operating.</summary>
@@ -103,7 +108,8 @@ public sealed class CompanyFinance
 
         foreach (Company company in _simulation.Companies)
         {
-            if (company.Capital < 0m && parameters.OverdraftInterestRate > 0m)
+            // An unlimited budget locks the interest rate at zero (catalog `UnlimitedBudget`).
+            if (company.Capital < 0m && parameters.OverdraftInterestRate > 0m && !parameters.UnlimitedBudget)
             {
                 decimal interest = -Math.Round(-company.Capital * parameters.OverdraftInterestRate, 2, MidpointRounding.AwayFromZero);
                 _simulation.Cash.Charge(company, -interest, CashCategory.Interest, $"Interest on borrowing in year {year}");

@@ -7,6 +7,7 @@ using CarbonSim.Engine.Domain;
 using CarbonSim.Engine.Market;
 using CarbonSim.Engine.Market.Exchange;
 using CarbonSim.Engine.Reporting;
+using CarbonSim.Engine.Run;
 using CarbonSim.Web.Player;
 using CarbonSim.Web.Simulations;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -248,6 +249,18 @@ public sealed class AdminSession : IAdminSession
             .ConfigureAwait(false);
     }
 
+    public async Task ChangeFutureYearsAsync(Guid simulationId, FutureYearChange change, CancellationToken cancellationToken = default)
+    {
+        await RequireAdministratorAsync().ConfigureAwait(false);
+        await _driver.ChangeFutureYearsAsync(simulationId, change, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task SetClockAsync(Guid simulationId, TimeSpan elapsed, CancellationToken cancellationToken = default)
+    {
+        await RequireAdministratorAsync().ConfigureAwait(false);
+        await _driver.SetClockAsync(simulationId, elapsed, cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task CancelAutoResumeAsync(Guid simulationId, CancellationToken cancellationToken = default)
     {
         await RequireAdministratorAsync().ConfigureAwait(false);
@@ -300,6 +313,16 @@ public sealed class AdminSession : IAdminSession
     {
         await RequireAdministratorAsync().ConfigureAwait(false);
         await _driver.AddAbatementAsync(simulationId, unitId, optionIndex, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task SetAbatementOptionAsync(
+        Guid simulationId,
+        string sector,
+        AbatementMenu option,
+        CancellationToken cancellationToken = default)
+    {
+        await RequireAdministratorAsync().ConfigureAwait(false);
+        await _driver.SetAbatementOptionAsync(simulationId, sector, option, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task ApplyShockAsync(
@@ -431,7 +454,10 @@ public sealed class AdminSession : IAdminSession
                 simulation.Units.Count(unit => string.Equals(unit.Sector.Name, sector.Name, StringComparison.Ordinal)),
                 simulation.Units
                     .Where(unit => string.Equals(unit.Sector.Name, sector.Name, StringComparison.Ordinal))
-                    .Sum(unit => simulation.Allocation.FreeAllocationFor(unit, year)))),
+                    .Sum(unit => simulation.Allocation.FreeAllocationFor(unit, year)))
+            {
+                AbatementMenu = [.. sector.AbatementMenu],
+            }),
         ];
 
         List<AdminCompanyView> companies = [];
@@ -480,7 +506,7 @@ public sealed class AdminSession : IAdminSession
                     option.ImplementationYears,
                     option.LifetimeYears,
                     option.AnnualNetRevenue,
-                    simulation.Abatements.HasImplemented(unit, option)));
+                    !simulation.Abatements.CanImplement(unit, option, simulation.CurrentYear)));
             }
 
             units.Add(new AdminUnitView(
@@ -593,7 +619,18 @@ public sealed class AdminSession : IAdminSession
             reserve,
             simulation.State == SimulationState.YearEnded && simulation.CurrentYear >= parameters.Years)
         {
+            TotalOffsetsAvailable = report.TotalOffsetsAvailable,
             RuleChanges = [.. run.RuleChanges],
+            FutureYears =
+            [
+                .. simulation.Allocation.Years.Where(each => each > simulation.CurrentYear).Select(each => new AdminFutureYearView(
+                    each,
+                    simulation.Allocation.CapForYear(each),
+                    parameters.FreeAllocationShareFor(each),
+                    simulation.Allocation.FreeAllocationForYear(each),
+                    simulation.Allocation.AuctionableVolumeForYear(each),
+                    simulation.Allocation.OffsetSupplyForYear(each))),
+            ],
             LeaderboardYears = leaderboardYears,
             LiveAuction = simulation.CurrentYear >= 1 ? LiveAuction(run.Auctions.ForSection(year, run.Clock.CurrentAuction), run.Clock.IsAuctionOpen) : null,
             LiveBooks = LiveBooks(run, year),

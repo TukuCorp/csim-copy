@@ -13,7 +13,7 @@ else
 {
     <section class="card wide" tabindex="0">
         <h2>@Strings["MarginalAbatementCostCurve_MACC"]</h2>
-        <EChart Option="@Charts.Macc(Opportunities(view), view.Position.Shortfall, Strings["Shortfall"])" Height="260px" Label="@Strings["MarginalAbatementCostCurve_MACC"]" />
+        <EChart Option="@Charts.Macc(Opportunities(view), view.Position.Shortfall, Strings)" Height="260px" Label="@Strings["MarginalAbatementCostCurve_MACC"]" />
     </section>
 
     <section class="card">
@@ -23,6 +23,30 @@ else
             <li>@Strings["Operating"]: @Count(view, "Operating")</li>
             <li>@Strings["InProfit"]: @Count(view, "InProfit")</li>
             <li>@Strings["Expired"]: @Count(view, "Expired")</li>
+        </ul>
+    </section>
+
+    <section class="card" id="shutdown-units">
+        <h2>@Strings["Shutdown"]</h2>
+        <p class="muted small">@Strings["ShutDownForTheYearNote"]</p>
+        <ul class="settings">
+            @foreach (UnitView unit in view.Units)
+            {
+                <li>
+                    @unit.Name:
+                    @if (unit.ShutDownThisYear)
+                    {
+                        <span class="pill pill-done">@Strings["Shutdown"]</span>
+                    }
+                    else
+                    {
+                        <button id="shutdown-@unit.Id" class="button ghost small-button" disabled="@(view.Year < 1 || view.State is "YearEnded" or "GameEnded")"
+                                @onclick="() => ShutdownAsync(unit)">
+                            @Strings["ShutDownForTheYear"]
+                        </button>
+                    }
+                </li>
+            }
         </ul>
     </section>
 
@@ -111,4 +135,7 @@ else
         Context.ActAsync(
             session => session.ImplementAbatementAsync(SimulationId, opportunity.UnitId, opportunity.Index),
             Strings["Implemented"]);
+
+    private Task ShutdownAsync(UnitView unit) =>
+        Context.ActAsync(session => session.ShutdownUnitAsync(SimulationId, unit.Id), Strings["Shutdown"]);
 }

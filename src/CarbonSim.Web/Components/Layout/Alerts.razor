@@ -1,13 +1,30 @@
 @inject IStringLocalizer<SharedStrings> Strings
 
-@* The original raises an alert over whatever screen is open when an auction ends or an offer
-   arrives; these are the same, shown under the top bar until the player dismisses them. Only what
-   happens while the screen is open is news: the first view a circuit sees sets the baseline. *@
+@* The original raises an alert over whatever screen is open when an auction opens, is about to
+   close or has ended, and when an offer arrives; these are the same, shown under the top bar until
+   the player dismisses them. Only what happens while the screen is open is news: the first view a
+   circuit sees sets the baseline. *@
 @if (View is { } view)
 {
+    @if (_opened is { } opened)
+    {
+        <p class="notice notice-status alert alert-auction-open" role="alert">
+            <a href="@RunRoute.Screen(view.SimulationId, "auction")">@Strings["AuctionOpenedAlert", opened.Auction, opened.Year]</a>
+            <button class="button ghost small-button" @onclick="() => _opened = null">@Strings["Dismiss"]</button>
+        </p>
+    }
+
+    @if (_closing is { } closing)
+    {
+        <p class="notice notice-status alert alert-auction-closing" role="alert">
+            <a href="@RunRoute.Screen(view.SimulationId, "auction")">@Strings["AuctionClosingSoonAlert", closing.Auction, closing.Year]</a>
+            <button class="button ghost small-button" @onclick="() => _closing = null">@Strings["Dismiss"]</button>
+        </p>
+    }
+
     @if (_auction is { } ended)
     {
-        <p class="notice notice-status alert" role="alert">
+        <div class="notice notice-status alert" role="alert">
             <span>
                 @Strings["AuctionClosedAlert", ended.Sequence, ended.Year, Display.Price(ended.ClearingPrice)]
                 @if (ended.MyBids.Sum(bid => bid.Awarded) is var won and > 0m)
@@ -15,8 +32,36 @@
                     @(" " + Strings["AuctionWonAlert", Display.Tonnes(won), Display.Money(ended.MyBids.Sum(bid => bid.Cost))])
                 }
             </span>
+            @if (ended.MyBids.Count > 0)
+            {
+                @* The original's modal lists each bid: what vintage, how much was asked and at what
+                   price, and what was won and paid for it. *@
+                <table class="grid">
+                    <thead>
+                        <tr>
+                            <th>@Strings["Vintage"]</th>
+                            <th>@Strings["YouBid"]</th>
+                            <th>@Strings["UnitBidPrice"]</th>
+                            <th>@Strings["MyWon"]</th>
+                            <th>@Strings["MyPaid"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (MyBidView bid in ended.MyBids)
+                        {
+                            <tr>
+                                <td>@Display.Product(ProductView.Allowance(bid.Vintage), Strings)</td>
+                                <td>@Display.Tonnes(bid.Volume)</td>
+                                <td>@Display.Price(bid.Price)</td>
+                                <td>@Display.Tonnes(bid.Awarded)</td>
+                                <td>@Display.Money(bid.Cost)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
             <button class="button ghost small-button" @onclick="() => _auction = null">@Strings["Dismiss"]</button>
-        </p>
+        </div>
     }
 
     @if (_newOffers > 0)
@@ -29,12 +74,19 @@
 }
 
 @code {
+    /// <summary>How close to its end an open auction draws the closing warning, as the original's does.</summary>
+    private static readonly TimeSpan ClosingSoon = TimeSpan.FromSeconds(30);
+
     [Parameter] public PlayerView? View { get; set; }
 
     private bool _baselined;
     private (int Year, int Sequence)? _seenAuction;
+    private (int Year, int Auction)? _seenOpen;
+    private (int Year, int Auction)? _seenClosing;
     private readonly HashSet<long> _seenOffers = [];
     private AuctionView? _auction;
+    private (int Year, int Auction)? _opened;
+    private (int Year, int Auction)? _closing;
     private int _newOffers;
 
     protected override void OnParametersSet()
@@ -47,6 +99,8 @@
         AuctionView? cleared = view.LastClearedAuction;
         (int Year, int Sequence)? key = cleared is null ? null : (cleared.Year, cleared.Sequence);
         long[] fresh = [.. view.OffersToAnswer.Select(offer => offer.Id).Where(id => !_seenOffers.Contains(id))];
+        (int Year, int Auction)? open = view.AuctionOpen ? (view.Year, view.Auction) : null;
+        (int Year, int Auction)? closing = view.AuctionOpen && view.TimeToAuctionClose <= ClosingSoon ? open : null;
 
         if (_baselined)
         {
@@ -55,11 +109,31 @@
                 _auction = cleared;
             }
 
+            if (open is not null && open != _seenOpen)
+            {
+                _opened = open;
+            }
+
+            if (closing is not null && closing != _seenClosing)
+            {
+                _closing = closing;
+                _opened = null;
+            }
+
             _newOffers += fresh.Length;
+        }
+
+        // A window that has shut has nothing left to announce or warn about.
+        if (open is null)
+        {
+            _opened = null;
+            _closing = null;
         }
 
         _baselined = true;
         _seenAuction = key;
+        _seenOpen = open ?? _seenOpen;
+        _seenClosing = closing ?? _seenClosing;
         _seenOffers.UnionWith(fresh);
     }
 }

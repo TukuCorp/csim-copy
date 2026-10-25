@@ -5,13 +5,13 @@
     <header class="topbar">
         <div class="topbar-identity">
             <span class="company">@view.CompanyName</span>
-            <span class="muted small">@view.SectorName &middot; @view.Units.Count @Strings["Units"]</span>
-            <span class="muted small virtual-date">@Strings["Year_X", view.Year] &middot; @Display.VirtualDate(view.System.YearLength - view.TimeLeftInYear, view.System.YearLength)</span>
+            <span class="muted small">@string.Join(", ", view.Units.Select(unit => unit.Name)) &middot; @view.SectorName</span>
+            <span class="muted small virtual-date">@Strings["Year_X", view.Year] &middot; @Display.VirtualDate(view.System.YearLength - view.TimeLeftInYear, view.System.YearLength) &middot; @Strings["Auction_X", view.Auction]</span>
         </div>
 
         <dl class="metrics">
             <div><dt>@Strings["Capital"]</dt><dd>@Display.Money(view.Finance.Capital)</dd></div>
-            <div><dt>@Strings["AvailableOverdraft"]</dt><dd>@Display.Money(view.Finance.AvailableOverdraft)</dd></div>
+            <div><dt>@Strings["AvailableOverdraft"]</dt><dd id="topbar-overdraft">@(view.System.UnlimitedBudget ? Strings["UnlimitedCredit"] : Strings["AvailableOverdraft_X_Y", Display.Money(view.Finance.AvailableOverdraft), Display.Percent(view.System.OverdraftInterestRate)])</dd></div>
             <div><dt>@Strings["CurrentPosition"]</dt><dd>@Display.Position(view.Position, Strings)</dd></div>
             <div><dt>@Strings["OverallMarginalCostOfCompliance"]</dt><dd>@Display.Signed(view.Compliance.OverallMarginalCost)</dd></div>
             <div><dt>@Strings["BestOffer"]</dt><dd>@Display.Price(Quote?.BestOffer)</dd></div>

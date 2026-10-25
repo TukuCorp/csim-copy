@@ -131,6 +131,25 @@ public sealed class ReportingTests
     }
 
     [Fact]
+    public void The_report_keeps_business_as_usual_emissions_apart_from_the_figure_net_of_abatement()
+    {
+        // The original reports forecast emissions and "forecast emissions less abatement" as two
+        // lines; the net one is what the obligation is measured on.
+        (Simulation simulation, SimulationClock clock, TestTimeProvider time) = Build();
+        Unit unit = simulation.FindUnit(1);
+        simulation.Abatements.Implement(unit, unit.AbatementOptions.Single(option => option.Code == "P1"), year: 1);
+        NextYear(clock, time);
+        simulation.Abatements.ShutdownForYear(simulation.FindUnit(4), 2);
+
+        SystemTotals totals = SystemReport.For(simulation, 2).ThisYear;
+        decimal businessAsUsual = simulation.Units.Sum(candidate => simulation.Allocation.BausEmissionsFor(candidate, 2));
+
+        totals.EmissionsReduced.Should().BePositive("the project operates from year 2");
+        totals.BusinessAsUsualEmissions.Should().Be(businessAsUsual, "a shut unit and an abated one still count at business as usual");
+        totals.ForecastEmissions.Should().BeLessThan(totals.BusinessAsUsualEmissions - totals.EmissionsReduced, "the shut unit emits nothing");
+    }
+
+    [Fact]
     public void Auction_volume_and_revenue_are_reported_for_the_year_they_cleared()
     {
         (Simulation simulation, _, _) = Build();
@@ -161,6 +180,26 @@ public sealed class ReportingTests
         score.CostOfCompliance.Should().Be(400_000m - 1_000_000m, "selling instruments offsets what compliance cost");
         score.MarginalCostOfCompliance.Should().Be(score.CostOfCompliance / score.Emissions);
         score.PenaltyCash.Should().Be(0m, "no reconciliation has run");
+    }
+
+    [Fact]
+    public void Abatement_capital_is_scored_over_the_project_life_from_the_year_it_was_bought()
+    {
+        // The original's demo: a 546k project moved its company's cost from 0 to 0.03 a tonne on
+        // about 1.18 Mt, which is the capital spread over the project's life, not charged at once.
+        (Simulation simulation, _, _) = Build();
+        Unit unit = simulation.FindUnit(1);
+        Company company = unit.Company;
+        decimal capitalBefore = company.Capital;
+        AbatementOption option = unit.AbatementOptions.Single(candidate => candidate.Code == "P1");
+        simulation.Abatements.Implement(unit, option, year: 1);
+        decimal yearly = option.UpfrontCost / option.LifetimeYears;
+
+        company.Capital.Should().Be(capitalBefore - option.UpfrontCost, "the money still leaves when the project is bought");
+        Scoring.ForYear(simulation, company, 1).CostOfCompliance.Should().Be(yearly);
+        Scoring.ForYear(simulation, company, 2).CostOfCompliance.Should().Be(yearly, "every year of the project's life carries its share");
+        Scoring.Overall(simulation, company).CostOfCompliance.Should().BeLessThan(
+            option.UpfrontCost, "a ten-year project in a three-year run is scored for three of its years");
     }
 
     [Fact]

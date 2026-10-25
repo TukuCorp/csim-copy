@@ -18,17 +18,65 @@ public sealed record Parameters
     /// <summary>Year-1 cap in tonnes CO2e; later years follow <see cref="AnnualCapReductionRate"/>.</summary>
     public required decimal Cap { get; init; }
 
-    /// <summary>Share the cap falls by each year (0.03 = -3%/yr).</summary>
-    public required decimal AnnualCapReductionRate { get; init; }
+    /// <summary>
+    /// Share the cap falls by each year (0.03 = -3%/yr). A trainer may change it for the years not yet
+    /// granted (SimulationRun.ChangeFutureYears), so it is settable by the run; the scenario loader
+    /// insists on it and Validate checks it.
+    /// </summary>
+    public decimal AnnualCapReductionRate { get; internal set; }
+
+    /// <summary>
+    /// The cap's path (audit B7): false, the default, takes <see cref="AnnualCapReductionRate"/> off what
+    /// is left each year; true takes that share of the first year's cap off every year, a straight line.
+    /// </summary>
+    public bool LinearCapReduction { get; init; }
+
+    /// <summary>
+    /// The yearly rate that brings the last year's cap to <paramref name="target"/> below the first
+    /// year's (catalog `TargetEmissionsReductionsAtEndOfSimulation`), on the path given. A one-year
+    /// simulation has no later year to reduce, so its rate is zero.
+    /// </summary>
+    public static decimal AnnualRateForTarget(decimal target, int years, bool linear)
+    {
+        if (target is < 0m or >= 1m)
+        {
+            throw new ArgumentOutOfRangeException(nameof(target), target, "A reduction target is a share of the first year's cap, at least 0 and below 1.");
+        }
+
+        if (years <= 1 || target == 0m)
+        {
+            return 0m;
+        }
+
+        // The geometric root is taken in floating point and rounded to six places, finer than any
+        // rate a trainer types or a screen shows.
+        return linear
+            ? Math.Round(target / (years - 1), 6, MidpointRounding.AwayFromZero)
+            : Math.Round(1m - (decimal)Math.Pow((double)(1m - target), 1d / (years - 1)), 6, MidpointRounding.AwayFromZero);
+    }
 
     /// <summary>Share of the cap handed out free, per sector, fixed for all years up front.</summary>
     public required decimal FreeAllocationShare { get; init; }
 
+    /// <summary>
+    /// The free share year by year, first year first (glossary, "Free Allowance Allocation % This
+    /// Year"), for an exercise that phases free allocation out. Empty means every year takes
+    /// <see cref="FreeAllocationShare"/>; when given it names one share for every year.
+    /// </summary>
+    public IReadOnlyList<decimal> FreeAllocationShareByYear { get; internal set; } = [];
+
+    /// <summary>The system's free share for one year: the schedule's, or the one share when there is none.</summary>
+    public decimal FreeAllocationShareFor(int year) =>
+        FreeAllocationShareByYear.Count >= year && year >= 1 ? FreeAllocationShareByYear[year - 1] : FreeAllocationShare;
+
     /// <summary>Number of virtual years in the simulation.</summary>
     public required int Years { get; init; }
 
-    /// <summary>Business-as-usual growth band per sector, keyed by sector name.</summary>
-    public required IReadOnlyList<SectorBausGrowth> BausGrowthBySector { get; init; }
+    /// <summary>
+    /// Business-as-usual growth band per sector, keyed by sector name. Settable by the run, like the
+    /// cap's rate, for a trainer's change to the years not yet granted; Validate insists on one band.
+    /// </summary>
+    public IReadOnlyList<SectorBausGrowth> BausGrowthBySector { get; internal set; } = [];
 
     // The offset limit, the banking limit and the cash penalty are the trainer's end-of-year
     // modifications (SimulationRun.ChangeComplianceRules), so like the collar they are settable by
@@ -45,6 +93,13 @@ public sealed record Parameters
 
     /// <summary>Allowances debited from the next year's allocation per tonne of uncovered obligation.</summary>
     public required decimal PenaltyAllowanceDebit { get; init; }
+
+    /// <summary>
+    /// The penalty multiplier tied to the market (catalog `CarbonPenaltyMultiplier`): above zero, a
+    /// tonne short costs this multiple of the year's average allowance price whenever that is more
+    /// than <see cref="PenaltyPerTonne"/>. Zero, the default, leaves the fixed rate as the whole rule.
+    /// </summary>
+    public decimal CarbonPenaltyMultiplier { get; init; }
 
     /// <summary>
     /// Lowest price an auction may clear at. The collar is the one part of the rules a live run may
@@ -78,6 +133,22 @@ public sealed record Parameters
     /// <summary>How far a trade may move from the last price before it is rejected (0.10 = +/-10%).</summary>
     public required decimal VolatilityBand { get; init; }
 
+    /// <summary>
+    /// How far from the last trade an order without a price may be filled (catalog
+    /// `MarketOrderVariationLimitPercent`); unset, market orders move as far as the band.
+    /// </summary>
+    public decimal? MarketOrderVariationLimit { get; init; }
+
+    /// <summary>The band a market or triggered stop order trades in: its own limit, or the volatility band.</summary>
+    public decimal MarketOrderBand => MarketOrderVariationLimit ?? VolatilityBand;
+
+    /// <summary>
+    /// How far a unit's emissions for a year may land from the forecast, either way (0.05 = +/-5%;
+    /// catalog `EmissionVariationRange`). Drawn from the run's seeded stream as each year begins; zero,
+    /// the default, draws nothing and every year emits its forecast.
+    /// </summary>
+    public decimal EmissionVariationRange { get; init; }
+
     /// <summary>Yearly interest charged on a negative balance (0.07 = 7%/yr).</summary>
     public required decimal OverdraftInterestRate { get; init; }
 
@@ -98,6 +169,16 @@ public sealed record Parameters
     /// sells forward, and a scenario that says nothing plays the calibrated run.
     /// </summary>
     public decimal ForwardVintageShare { get; init; } = DefaultForwardVintageShare;
+
+    /// <summary>
+    /// The schedule of sales by vintage (catalog `ScheduleOfSalesByVintage`): the share of each later
+    /// vintage a year's auctions sell between them, the next year's first. Empty, the default, leaves
+    /// <see cref="ForwardVintageShare"/> of the next vintage as the whole schedule.
+    /// </summary>
+    public IReadOnlyList<decimal> ForwardVintageShares { get; init; } = [];
+
+    /// <summary>The schedule the auctions are laid out on: <see cref="ForwardVintageShares"/>, or the one forward share.</summary>
+    public IReadOnlyList<decimal> ForwardSchedule => ForwardVintageShares.Count > 0 ? ForwardVintageShares : [ForwardVintageShare];
 
     /// <summary>
     /// Whether players may use the exchange at all - the spec's administrative switch "Exchange
@@ -151,6 +232,18 @@ public sealed record Parameters
     public bool UnlimitedBanking { get; init; }
 
     /// <summary>
+    /// Whether the year end banks what a company has left (catalog `AutomaticAllowanceBanking`). Off, a
+    /// company that surrenders by hand banks only the amount it set; AI companies always bank for themselves.
+    /// </summary>
+    public bool AutomaticBanking { get; init; } = true;
+
+    /// <summary>
+    /// The unlimited-budget switch (catalog `UnlimitedBudget`, "lock interest rate at 0%"): no company is
+    /// held to its credit limit and borrowing is charged no interest.
+    /// </summary>
+    public bool UnlimitedBudget { get; init; }
+
+    /// <summary>
     /// Returns one message per value that cannot be run, so an administrator sees every
     /// problem with a scenario in a single pass. Empty means the parameters are usable.
     /// </summary>
@@ -167,10 +260,26 @@ public sealed record Parameters
         {
             errors.Add(Message("annualCapReductionRate", "must be between 0 and 1", AnnualCapReductionRate));
         }
+        else if (LinearCapReduction && AnnualCapReductionRate * (Years - 1) > 1m)
+        {
+            errors.Add(Message("annualCapReductionRate", "would take a linear cap below zero before the last year", AnnualCapReductionRate));
+        }
 
         if (FreeAllocationShare is < 0m or > 1m)
         {
             errors.Add(Message("freeAllocationShare", "must be between 0 and 1", FreeAllocationShare));
+        }
+
+        if (FreeAllocationShareByYear.Count > 0 && FreeAllocationShareByYear.Count != Years)
+        {
+            errors.Add(string.Create(
+                CultureInfo.InvariantCulture,
+                $"freeAllocationShareByYear must give one share for each of the {Years} years (gave {FreeAllocationShareByYear.Count})."));
+        }
+
+        if (FreeAllocationShareByYear.Any(share => share is < 0m or > 1m))
+        {
+            errors.Add("freeAllocationShareByYear shares must each be between 0 and 1.");
         }
 
         if (Years < 1)
@@ -198,6 +307,11 @@ public sealed record Parameters
         if (PenaltyAllowanceDebit < 0m)
         {
             errors.Add(Message("penaltyAllowanceDebit", "must not be negative", PenaltyAllowanceDebit));
+        }
+
+        if (CarbonPenaltyMultiplier < 0m)
+        {
+            errors.Add(Message("carbonPenaltyMultiplier", "must not be negative", CarbonPenaltyMultiplier));
         }
 
         // The exchange anchors its volatility band on the floor, and a band around zero is empty.
@@ -239,6 +353,16 @@ public sealed record Parameters
             errors.Add(Message("volatilityBand", "must be greater than 0 and at most 1", VolatilityBand));
         }
 
+        if (MarketOrderVariationLimit is { } limit and (<= 0m or > 1m))
+        {
+            errors.Add(Message("marketOrderVariationLimit", "must be greater than 0 and at most 1", limit));
+        }
+
+        if (EmissionVariationRange is < 0m or >= 1m)
+        {
+            errors.Add(Message("emissionVariationRange", "must be at least 0 and below 1", EmissionVariationRange));
+        }
+
         if (OverdraftInterestRate is < 0m or > 1m)
         {
             errors.Add(Message("overdraftInterestRate", "must be between 0 and 1", OverdraftInterestRate));
@@ -260,6 +384,13 @@ public sealed record Parameters
         if (ForwardVintageShare is < 0m or > 1m)
         {
             errors.Add(Message("forwardVintageShare", "must be between 0 and 1", ForwardVintageShare));
+        }
+
+        // A vintage is sold forward once by each of the years before it, so the shares together may
+        // not sell more than the whole vintage.
+        if (ForwardVintageShares.Any(share => share is < 0m or > 1m) || ForwardVintageShares.Sum() > 1m)
+        {
+            errors.Add("forwardVintageShares must each be between 0 and 1 and add up to no more than 1.");
         }
 
         return errors;

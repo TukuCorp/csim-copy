@@ -11,6 +11,9 @@ namespace CarbonSim.Engine.Reporting;
 /// every compliance-related movement of its money — allowances and offsets it bought, abatement
 /// it paid for or earned from, penalties and fines, interest — less what it made selling
 /// instruments. Dividing that by what it emitted gives the figure the leaderboard ranks on.
+/// Abatement capital is scored over the project's life, a share in each year from the one it was
+/// bought in, as the original's demo shows: a 546k project moved its company's cost by 0.03 a tonne
+/// on about 1.18 Mt. The money itself still leaves the company when the project is bought.
 /// </summary>
 public static class Scoring
 {
@@ -19,7 +22,6 @@ public static class Scoring
         CashCategory.AuctionPurchase,
         CashCategory.SecondaryPurchase,
         CashCategory.OtcPurchase,
-        CashCategory.AbatementCapital,
         CashCategory.AbatementNetRevenue,
         CashCategory.InstrumentSale,
         CashCategory.Penalty,
@@ -36,7 +38,7 @@ public static class Scoring
         // The one module that answers where a company stands: its emissions here, its settlement below.
         Standing standing = new(simulation);
         decimal emissions = standing.Emissions(company, year);
-        decimal cost = -simulation.Cash.MovementsFor(company, year, CostCategories);
+        decimal cost = -simulation.Cash.MovementsFor(company, year, CostCategories) + CapitalCharge(simulation, company, year);
         CompanyCompliance? reconciliation = simulation.Compliance.For(company, year);
         decimal penalties = reconciliation?.PenaltyCash ?? 0m;
 
@@ -51,6 +53,13 @@ public static class Scoring
             reconciliation?.Shortfall ?? 0m,
             penalties);
     }
+
+    /// <summary>The year's share of the capital of every project the company has bought.</summary>
+    private static decimal CapitalCharge(Simulation simulation, Company company, int year) =>
+        company.Units
+            .SelectMany(simulation.Abatements.For)
+            .Where(project => year >= project.ImplementedIn && year < project.ImplementedIn + project.Option.LifetimeYears)
+            .Sum(project => project.Option.UpfrontCost / project.Option.LifetimeYears);
 
     /// <summary>The whole run for a company.</summary>
     public static CompanyScore Overall(Simulation simulation, Company company)

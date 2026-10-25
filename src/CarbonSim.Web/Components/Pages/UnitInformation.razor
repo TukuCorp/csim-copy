@@ -20,7 +20,7 @@ else
             <TemplateColumn Title="@Strings["EmissionReductions"]" Context="row">@Display.Tonnes(row.EmissionReductions)</TemplateColumn>
             <TemplateColumn Title="@Strings["NormalOperatingProfit"]" Context="row">@Display.Money(row.NormalOperatingProfit)</TemplateColumn>
             <TemplateColumn Title="@Strings["Abatement"]" Context="row">@row.ImplementedCount</TemplateColumn>
-            <TemplateColumn Title="@Strings["AutoTrade"]" Context="row">@(row.AutoTrade ? Strings["Implemented"] : Strings["None"])</TemplateColumn>
+            <TemplateColumn Title="@Strings["AutoTrade"]" Context="row">@(row.AutoTrade ? Strings["AdminOn"] : Strings["AdminOff"])</TemplateColumn>
             <TemplateColumn Title="@Strings["Shutdown"]" Context="row">@(row.ShutDownThisYear ? Strings["Shutdown"] : Strings["None"])</TemplateColumn>
         </QuickGrid>
     </section>

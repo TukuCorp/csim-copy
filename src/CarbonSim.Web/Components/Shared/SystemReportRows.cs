@@ -16,7 +16,8 @@ public sealed record SystemReportRow(string Label, string ThisYear, string ToDat
 /// </summary>
 public static class SystemReportRows
 {
-    public static IReadOnlyList<SystemReportRow> For(IStringLocalizer<SharedStrings> strings, SystemTotals now, SystemTotals all)
+    /// <param name="totalOffsetsAvailable">The offsets the scenario hands out over the whole run, one figure shown under To date.</param>
+    public static IReadOnlyList<SystemReportRow> For(IStringLocalizer<SharedStrings> strings, SystemTotals now, SystemTotals all, decimal totalOffsetsAvailable)
     {
         ArgumentNullException.ThrowIfNull(strings);
         ArgumentNullException.ThrowIfNull(now);
@@ -27,8 +28,11 @@ public static class SystemReportRows
             Tonnes(strings["Cap"], now.Cap, all.Cap),
             Tonnes(strings["FreeAllowancesThisYear"], now.FreeAllocation, all.FreeAllocation),
             Tonnes(strings["TotalAllowancesOnOffer"], now.AuctionableVolume, all.AuctionableVolume),
-            Tonnes(strings["ForecastEmissions"], now.ForecastEmissions, all.ForecastEmissions),
+            Tonnes(strings["ForecastEmissionsForAllEconomicSectors"], now.BusinessAsUsualEmissions, all.BusinessAsUsualEmissions),
+            Tonnes(strings["DifferenceBetweenForecastEmissionsAndEmissionsReduced"], now.ForecastEmissions, all.ForecastEmissions),
             Tonnes(strings["AllowancesSurrenderedToGovernment"], now.AllowancesSurrendered, all.AllowancesSurrendered),
+            Tonnes(strings["OffsetsIssued"], now.OffsetsIssued, all.OffsetsIssued),
+            new(strings["TotalOffsetsAvailable"], string.Empty, Display.Tonnes(totalOffsetsAvailable)),
             Tonnes(strings["OffsetsSurrenderedToGovernment"], now.OffsetsSurrendered, all.OffsetsSurrendered),
             Tonnes(strings["AllowancesBankedForTheNextYear"], now.Banked, all.Banked),
             Tonnes(strings["Forfeited"], now.Forfeited, all.Forfeited),

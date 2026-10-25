@@ -213,4 +213,81 @@ public sealed class ManualSurrenderTests
         planned.Shortfall.Should().Be(result.Shortfall);
         planned.EstimatedPenalty.Should().Be(result.PenaltyCash);
     }
+
+    // The player's own bank amount (glossary, Surrender and Banking: "a Player may choose" what to bank;
+    // catalog `VolumeToBeBanked`, `BankAmountSet`). Left unset, banking stays automatic up to the cap.
+
+    [Fact]
+    public void A_bank_amount_the_player_sets_is_banked_and_the_rest_is_forfeited()
+    {
+        (Simulation simulation, Company company) = Manual();
+        simulation.Ledger.Grant(company, Vintage1, 5_000_000m);
+
+        simulation.Compliance.SetSurrender(company, 1, allowances: 3_000_000m, offsets: 0m, bank: 1_000_000m);
+        CompanyCompliance result = simulation.Compliance.Reconcile(company, 1);
+
+        result.AllowancesSurrendered.Should().Be(3_000_000m);
+        result.Banked.Should().Be(1_000_000m);
+        result.Forfeited.Should().Be(1_000_000m, "2,000,000 were left after the surrender and only half was banked");
+        simulation.Ledger.Available(company, Vintage1).Should().Be(1_000_000m);
+    }
+
+    [Fact]
+    public void A_bank_amount_of_zero_forfeits_everything_left_after_the_surrender()
+    {
+        (Simulation simulation, Company company) = Manual();
+        simulation.Ledger.Grant(company, Vintage1, 5_000_000m);
+
+        simulation.Compliance.SetSurrender(company, 1, allowances: 3_000_000m, offsets: 0m, bank: 0m);
+        CompanyCompliance result = simulation.Compliance.Reconcile(company, 1);
+
+        result.Banked.Should().Be(0m);
+        result.Forfeited.Should().Be(2_000_000m);
+        simulation.Ledger.Available(company, Vintage1).Should().Be(0m);
+    }
+
+    [Fact]
+    public void A_bank_amount_above_the_banking_cap_banks_only_up_to_the_cap()
+    {
+        (Simulation simulation, Company company) = Manual();
+        simulation.Ledger.Grant(company, Vintage1, 5_000_000m);
+
+        simulation.Compliance.SetSurrender(company, 1, allowances: 0m, offsets: 0m, bank: 5_000_000m);
+        CompanyCompliance result = simulation.Compliance.Reconcile(company, 1);
+
+        result.Banked.Should().Be(Obligation, "the banking limit of 100% caps the bank at one year's obligation");
+        result.Forfeited.Should().Be(1_000_000m);
+    }
+
+    [Fact]
+    public void A_negative_bank_amount_or_one_above_the_holding_is_refused()
+    {
+        (Simulation simulation, Company company) = Manual();
+        simulation.Ledger.Grant(company, Vintage1, 2_000_000m);
+
+        Action negative = () => simulation.Compliance.SetSurrender(company, 1, 0m, 0m, bank: -1m);
+        Action tooMuch = () => simulation.Compliance.SetSurrender(company, 1, 0m, 0m, bank: 2_000_001m);
+
+        negative.Should().Throw<ArgumentOutOfRangeException>().WithMessage("*bank*");
+        tooMuch.Should().Throw<ArgumentOutOfRangeException>().WithMessage("*bank*");
+        simulation.Compliance.InstructionFor(company, 1).Should().BeNull();
+    }
+
+    [Fact]
+    public void The_plan_previews_the_bank_and_matches_the_year_end()
+    {
+        (Simulation simulation, Company company) = Manual();
+        simulation.Ledger.Grant(company, Vintage1, 5_000_000m);
+
+        SurrenderPlan automatic = simulation.Compliance.Plan(company, 1);
+        simulation.Compliance.SetSurrender(company, 1, allowances: 3_000_000m, offsets: 0m, bank: 1_500_000m);
+        SurrenderPlan planned = simulation.Compliance.Plan(company, 1);
+        CompanyCompliance result = simulation.Compliance.Reconcile(company, 1);
+
+        automatic.Bank.Should().BeNull("nothing set leaves banking automatic");
+        automatic.Banked.Should().Be(Obligation, "with nothing surrendered, 5,000,000 held are banked up to the cap");
+        planned.Bank.Should().Be(1_500_000m);
+        planned.Banked.Should().Be(result.Banked);
+        result.Banked.Should().Be(1_500_000m);
+    }
 }

@@ -1,6 +1,9 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using CarbonSim.Web.Components.Shared;
+using CarbonSim.Web.Resources;
+using Microsoft.Extensions.Localization;
 
 namespace CarbonSim.Web.Player;
 
@@ -39,9 +42,12 @@ public static class Charts
     public static string Macc(
         IReadOnlyList<AbatementOpportunityView> opportunities,
         decimal shortfall,
-        string shortfallLabel)
+        IStringLocalizer<SharedStrings> strings)
     {
         ArgumentNullException.ThrowIfNull(opportunities);
+        ArgumentNullException.ThrowIfNull(strings);
+
+        string shortfallLabel = strings["Shortfall"];
 
         List<AbatementOpportunityView> open = [.. opportunities.Where(opportunity => !opportunity.Implemented)];
         List<AbatementOpportunityView> ordered =
@@ -65,9 +71,7 @@ public static class Charts
 
             series.Add(new
             {
-                name = string.Create(
-                    CultureInfo.InvariantCulture,
-                    $"{option.Code} {option.Name} - {option.AnnualReduction:N0} t at {option.CostPerTonne:N0} per tonne"),
+                name = strings["MaccBar_X", option.Code, option.Name, Display.Tonnes(option.AnnualReduction), option.CostPerTonne.ToString("N0", CultureInfo.CurrentCulture)].Value,
                 type = "bar",
                 barWidth = width,
                 data = new object[] { new { value = new[] { middle, option.CostPerTonne } } },
@@ -108,12 +112,12 @@ public static class Charts
                 xAxis = new
                 {
                     type = "value",
-                    name = "tonnes",
+                    name = strings["Tonnes"].Value,
                     min = 0,
                     max = Math.Max(total, shortfall),
                     axisLabel = new { fontSize = 10 },
                 },
-                yAxis = new { type = "value", name = "per tonne", scale = true },
+                yAxis = new { type = "value", name = strings["PerTonne"].Value, scale = true },
                 series,
             },
             Options);
@@ -223,10 +227,12 @@ public static class Charts
     /// month's first, highest, lowest and last traded price, with the month's close as a line, so
     /// the price path inside a year can be read as it is in the original.
     /// </summary>
-    public static string Prices(IReadOnlyList<ProductBookView> books, int years, decimal floor, string floorLabel, Func<int, string> yearLabel)
+    public static string Prices(IReadOnlyList<ProductBookView> books, int years, decimal floor, IStringLocalizer<SharedStrings> strings)
     {
         ArgumentNullException.ThrowIfNull(books);
-        ArgumentNullException.ThrowIfNull(yearLabel);
+        ArgumentNullException.ThrowIfNull(strings);
+
+        string floorLabel = strings["AuctionFloorPrice"];
 
         DateTimeFormatInfo calendar = CultureInfo.CurrentCulture.DateTimeFormat;
         (int Year, int Month)[] periods =
@@ -237,7 +243,7 @@ public static class Charts
         string[] axis =
         [
             .. periods.Select(period => period.Month == 1
-                ? $"{yearLabel(period.Year)} {calendar.GetAbbreviatedMonthName(1)}"
+                ? $"{strings["Year_X", period.Year]} {calendar.GetAbbreviatedMonthName(1)}"
                 : calendar.GetAbbreviatedMonthName(period.Month)),
         ];
         List<object> series = [];
@@ -270,11 +276,13 @@ public static class Charts
                 }
             }
 
-            legend.Add(book.Label);
+            string label = Display.Product(book.Product, strings);
+
+            legend.Add(label);
 
             series.Add(new
             {
-                name = book.Label,
+                name = label,
                 type = "candlestick",
                 data = candles,
                 itemStyle = new
@@ -288,7 +296,7 @@ public static class Charts
 
             series.Add(new
             {
-                name = $"{book.Label} close",
+                name = strings["ProductClose_X", label].Value,
                 type = "line",
                 data = closes,
                 symbol = "none",
@@ -322,7 +330,7 @@ public static class Charts
                 tooltip = new { trigger = "axis", axisPointer = new { type = "cross" } },
                 legend = new { data = legend.ToArray(), top = 0, type = "scroll", textStyle = new { fontSize = 11 } },
                 xAxis = new { type = "category", data = axis },
-                yAxis = new { type = "value", scale = true, name = "per tonne" },
+                yAxis = new { type = "value", scale = true, name = strings["PerTonne"].Value },
                 series = series,
             },
             Options);

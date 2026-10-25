@@ -6,6 +6,8 @@ namespace CarbonSim.Engine.Domain;
 /// </summary>
 public sealed class Unit
 {
+    private readonly List<AbatementOption> _abatementOptions;
+
     public Unit(
         int id,
         string name,
@@ -14,7 +16,9 @@ public sealed class Unit
         IReadOnlyList<AbatementOption>? abatementOptions = null,
         decimal normalOperatingProfit = 0m,
         decimal allocationFactor = 1m,
-        decimal offsetSupplyShare = 0m)
+        decimal offsetSupplyShare = 0m,
+        decimal maximumAbatementShare = 1m,
+        bool allowReimplement = false)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
@@ -47,14 +51,24 @@ public sealed class Unit
                 "A unit's offset supply cannot be negative.");
         }
 
+        if (maximumAbatementShare is <= 0m or > 1m)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(maximumAbatementShare),
+                maximumAbatementShare,
+                "The most a unit may abate is a share of its emissions, above 0 and at most 1.");
+        }
+
         Id = id;
         Name = name.Trim();
         Company = company;
         BaselineEmissions = baselineEmissions;
-        AbatementOptions = abatementOptions ?? [];
+        _abatementOptions = [.. abatementOptions ?? []];
         NormalOperatingProfit = normalOperatingProfit;
         AllocationFactor = allocationFactor;
         OffsetSupplyShare = offsetSupplyShare;
+        MaximumAbatementShare = maximumAbatementShare;
+        AllowReimplement = allowReimplement;
     }
 
     public int Id { get; }
@@ -86,8 +100,25 @@ public sealed class Unit
     /// </summary>
     public decimal OffsetSupplyShare { get; }
 
-    /// <summary>Abatement projects this unit may implement, cheapest first is not guaranteed.</summary>
-    public IReadOnlyList<AbatementOption> AbatementOptions { get; }
+    /// <summary>
+    /// Abatement projects this unit may implement, cheapest first is not guaranteed. An implemented
+    /// project is known by its position here, so a project only ever replaces one at the same position.
+    /// </summary>
+    public IReadOnlyList<AbatementOption> AbatementOptions => _abatementOptions;
+
+    /// <summary>
+    /// The most of its emissions the unit's abatement may remove in a year, as a share (catalog
+    /// `MaximumQuantityOfAbatement`); one is everything it emits, the limit that always applied.
+    /// Assumption: the catalog gives only a name and "(%)", so it is read as a share of the unit's
+    /// emissions in a year rather than a count of projects.
+    /// </summary>
+    public decimal MaximumAbatementShare { get; }
+
+    /// <summary>
+    /// Whether a project that has run its life may be bought again (catalog `AllowReimplement`);
+    /// off, a project is bought once.
+    /// </summary>
+    public bool AllowReimplement { get; }
 
     /// <summary>
     /// Whether a bot trades this unit for its owner. Human players switch it on per unit to get
@@ -100,6 +131,21 @@ public sealed class Unit
     /// currency. Scenario data: the clone does not model the unit's physical output.
     /// </summary>
     public decimal NormalOperatingProfit { get; }
+
+    /// <summary>Puts a project on the menu: in place of the one with its code, or at the end.</summary>
+    internal void SetAbatementOption(AbatementOption option)
+    {
+        int index = _abatementOptions.FindIndex(existing => existing.Code == option.Code);
+
+        if (index < 0)
+        {
+            _abatementOptions.Add(option);
+        }
+        else
+        {
+            _abatementOptions[index] = option;
+        }
+    }
 
     public override string ToString() => Name;
 }

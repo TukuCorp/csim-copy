@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Resources;
 using CarbonSim.Engine.Market;
 using CarbonSim.Engine.Run;
 using CarbonSim.Web.Player;
@@ -12,6 +13,7 @@ public static class Display
 {
     private static CurrencyDisplay HostCurrency = CurrencyDisplay.UsdDefault;
     private static readonly AsyncLocal<CurrencyDisplay?> ScopedCurrency = new();
+    private static readonly ResourceManager Resources = new(typeof(SharedStrings).FullName!, typeof(SharedStrings).Assembly);
 
     /// <summary>
     /// The currency the screens show. The host sets it once from configuration; it is ambient the
@@ -82,6 +84,18 @@ public static class Display
         return new DateTime(2001, month, day).ToString(CultureInfo.CurrentCulture.DateTimeFormat.MonthDayPattern, CultureInfo.CurrentCulture);
     }
 
+    /// <summary>
+    /// The point in the year a virtual date stands for, the inverse of <see cref="VirtualDate"/>: the
+    /// first of a month opens its twelfth of the year, and the days share the month out evenly.
+    /// </summary>
+    public static TimeSpan ElapsedFor(int month, int day, TimeSpan yearLength)
+    {
+        int days = DateTime.DaysInMonth(2001, month);
+        double share = ((month - 1) + ((double)(Math.Clamp(day, 1, days) - 1) / days)) / 12d;
+
+        return TimeSpan.FromTicks((long)Math.Round(yearLength.Ticks * share));
+    }
+
     /// <summary>The virtual month (1 to 12) a point in the year falls in.</summary>
     public static int MonthOf(TimeSpan elapsed, TimeSpan yearLength) => (int)(YearShare(elapsed, yearLength) * 12) + 1;
 
@@ -130,6 +144,22 @@ public static class Display
     public static string Product(ProductView product, IStringLocalizer<SharedStrings> strings) =>
         product.IsOffset ? strings["Offset"] : $"{strings["Vintage"]} {product.Vintage}";
 
+    /// <summary>A product named by the key the feed carries ("Vintage 2", "Offset"), in the reader's language.</summary>
+    public static string Product(string key, IStringLocalizer<SharedStrings> strings) =>
+        ProductView.FromKey(key) is { } product ? Product(product, strings) : key;
+
+    /// <summary>The market a trade went through, named the way the menu names it.</summary>
+    public static string Channel(string channel, IStringLocalizer<SharedStrings> strings) =>
+        strings[channel switch
+        {
+            "Auction" => "AllowanceAuction",
+            "Otc" => "OtcMarket",
+            _ => "ExchangeMarket",
+        }];
+
+    /// <summary>Where an OTC offer stands, in the reader's language.</summary>
+    public static string OfferState(string state, IStringLocalizer<SharedStrings> strings) => strings[$"OfferState_{state}"];
+
     /// <summary>
     /// How a list names a unit: its own name once, the owner only where it says something the
     /// unit's name does not - a scenario usually names a one-unit company after the company
@@ -149,7 +179,13 @@ public static class Display
             ? unit
             : $"{unit} ({owner})";
 
-    private static string Mark(bool automated) => automated ? " (AI)" : string.Empty;
+    /// <summary>
+    /// The bot mark in the reader's language. A unit's label is built inside a view record, where no
+    /// localiser reaches, so the mark is read from the same resources the localiser reads, for the
+    /// same UI culture.
+    /// </summary>
+    private static string Mark(bool automated) =>
+        automated ? " " + Resources.GetString("AiMark", CultureInfo.CurrentUICulture) : string.Empty;
 
     private sealed class CurrencyScope(CurrencyDisplay? previous) : IDisposable
     {

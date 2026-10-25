@@ -40,8 +40,14 @@ public interface IPlayerSession
     /// <summary>Puts one of the company's units on AutoTrade or takes it off, where the exercise allows it.</summary>
     Task SetAutoTradeAsync(Guid simulationId, int unitId, bool enabled, CancellationToken cancellationToken = default);
 
-    /// <summary>Sets what the company surrenders for the live year, where surrender is manual.</summary>
-    Task SetSurrenderAsync(Guid simulationId, decimal allowances, decimal offsets, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Sets what the company surrenders for the live year, where surrender is manual, and the most it
+    /// banks of what is left; a null bank leaves banking automatic up to the cap.
+    /// </summary>
+    Task SetSurrenderAsync(Guid simulationId, decimal allowances, decimal offsets, decimal? bank, CancellationToken cancellationToken = default);
+
+    /// <summary>Takes one of the company's units out of service for the live year.</summary>
+    Task ShutdownUnitAsync(Guid simulationId, int unitId, CancellationToken cancellationToken = default);
 
     /// <summary>Withdraws one of the company's bids from the auction that is open.</summary>
     Task CancelBidAsync(Guid simulationId, int bidId, CancellationToken cancellationToken = default);

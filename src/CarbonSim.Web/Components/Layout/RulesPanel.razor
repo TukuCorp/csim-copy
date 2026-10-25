@@ -17,9 +17,29 @@
         }
     </ul>
     <p class="muted small">@Strings["OffsetPriceDiscount"]</p>
-    <p class="small"><strong>@Strings["ComplianceCostCalculator"]</strong>: @Strings["CalculatorHint"]</p>
+    @* The gear menu's calculator: a price and a volume give the capital cost, beside what the same
+       tonnes would cost in penalties left uncovered. It opens on the company's shortfall at the
+       last trade, the sum a player usually wants first. *@
+    <div class="calculator">
+        <p class="small"><strong>@Strings["ComplianceCostCalculator"]</strong></p>
+        <label for="calc-price">@Strings["Price"] (@Display.Currency.Code)<input id="calc-price" type="text" inputmode="decimal" @bind="_price" @bind:culture="CultureInfo.CurrentCulture" /></label>
+        <label for="calc-volume">@Strings["Volume"]<input id="calc-volume" type="text" inputmode="decimal" @bind="_volume" @bind:culture="CultureInfo.CurrentCulture" /></label>
+        <p class="small" id="calc-cost">@Strings["CapitalCost"]: @Display.Money(Display.PriceFromInput(_price ?? 0m) * (_volume ?? 0m))</p>
+        <p class="small muted" id="calc-penalty">@Strings["CalculatorPenaltyCost"]: @Display.Money(View.System.PenaltyPerTonne * (_volume ?? 0m))</p>
+    </div>
 </div>
 
 @code {
     [Parameter, EditorRequired] public PlayerView View { get; set; } = default!;
+
+    private decimal? _price;
+    private decimal? _volume;
+
+    protected override void OnParametersSet()
+    {
+        // Filled once; after that the boxes hold what the player typed, through every refresh.
+        ProductBookView? quote = View.Books.FirstOrDefault(book => book.Product.Vintage == View.Year) ?? View.Books.FirstOrDefault();
+        _price ??= Display.PriceInput(quote?.MarketLastTrade ?? quote?.LastTrade ?? View.System.AuctionFloorPrice);
+        _volume ??= View.Position.Shortfall;
+    }
 }

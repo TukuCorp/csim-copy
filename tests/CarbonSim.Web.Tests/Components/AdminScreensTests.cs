@@ -149,6 +149,19 @@ public sealed class AdminScreensTests : AdminScreenTestContext
     }
 
     [Fact]
+    public void The_surrender_screen_labels_the_penalty_column_as_the_cash_charged()
+    {
+        IRenderedComponent<AdminSurrender> page = RenderComponent<AdminSurrender>(parameters => parameters
+            .AddCascadingValue(Snapshot)
+            .Add(component => component.SimulationId, SimulationId));
+
+        string[] headers = [.. page.FindAll("th").Select(header => header.TextContent.Trim())];
+
+        headers.Should().Contain(Localizer(Services)["ValueOfGovtPenaltiesApplied"].Value);
+        headers.Should().NotContain(Localizer(Services)["PenaltyPerTonne"].Value, "the column holds the cash total, not a rate");
+    }
+
+    [Fact]
     public void Under_manual_surrender_the_trainer_sees_who_has_set_a_surrender()
     {
         AdminRunDetail detail = Snapshot.Run!;

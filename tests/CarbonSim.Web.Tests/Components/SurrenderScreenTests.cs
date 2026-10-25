@@ -55,7 +55,38 @@ public sealed class SurrenderScreenTests : ScreenTestContext
         page.Find("#surrender-offsets").Change("100,000");
         page.Find("#set-surrender").Click();
 
-        Session.Actions.Should().ContainSingle().Which.Should().Be("surrender:2500000:100000");
+        Session.Actions.Should().ContainSingle().Which.Should().Be("surrender:2500000:100000:", "a blank bank box leaves banking automatic");
+    }
+
+    [Fact]
+    public void Under_manual_surrender_the_player_sets_how_much_to_bank_and_sees_what_the_year_end_would_bank()
+    {
+        View = View with { Surrender = Automatic with { Manual = true, HasInstruction = true, Bank = 250_000m, Banked = 250_000m } };
+
+        IRenderedComponent<SurrenderAndBanking> page = Render();
+
+        page.Find("#surrender-banked").TextContent.Should().Contain("250,000");
+        page.Find("#surrender-bank").GetAttribute("value").Should().Be("250000");
+        page.Find("#surrender-bank").Change("500,000");
+        page.Find("#set-surrender").Click();
+
+        Session.Actions.Should().ContainSingle().Which.Should().Be("surrender:3000000:400000:500000");
+    }
+
+    [Theory]
+    [InlineData(true, "VolumeToBeBankedHint")]
+    [InlineData(false, "VolumeToBeBankedManualHint")]
+    public void The_bank_box_says_what_leaving_it_blank_does(bool automaticBanking, string hint)
+    {
+        View = View with
+        {
+            System = View.System with { AutomaticBanking = automaticBanking },
+            Surrender = Automatic with { Manual = true },
+        };
+
+        IRenderedComponent<SurrenderAndBanking> page = Render();
+
+        page.Markup.Should().Contain(Localizer(Services)[hint].Value);
     }
 
     [Theory]

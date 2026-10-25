@@ -60,12 +60,26 @@ public sealed class CashLedger
         return company.EscrowedCash;
     }
 
+    /// <summary>
+    /// A credit line no exercise reaches: what an unlimited budget lends. A figure rather than no limit
+    /// at all, so every sum a screen or a bot does with the limit stays an ordinary decimal.
+    /// </summary>
+    public const decimal UnlimitedCredit = 1_000_000_000_000_000m;
+
+    /// <summary>The most the company may be overdrawn by: its own limit, or no practical limit under an unlimited budget.</summary>
+    public decimal CreditLimit(Company company)
+    {
+        ArgumentNullException.ThrowIfNull(company);
+
+        return _simulation.Rules.UnlimitedBudget ? UnlimitedCredit : company.OverdraftLimit;
+    }
+
     /// <summary>True when the company could pay this without breaking its credit limit.</summary>
     public bool CanAfford(Company company, decimal amount)
     {
         ArgumentNullException.ThrowIfNull(company);
 
-        return Available(company) - amount >= -company.OverdraftLimit;
+        return Available(company) - amount >= -CreditLimit(company);
     }
 
     /// <summary>Money in, from any source.</summary>
@@ -86,7 +100,7 @@ public sealed class CashLedger
         {
             throw new InvalidOperationException(
                 $"Company '{company.Name}' cannot pay {amount}: it would go past its credit limit "
-                + $"({Available(company)} available against a limit of {company.OverdraftLimit}).");
+                + $"({Available(company)} available against a limit of {CreditLimit(company)}).");
         }
 
         company.AdjustCapital(-amount);
@@ -114,7 +128,7 @@ public sealed class CashLedger
         {
             throw new InvalidOperationException(
                 $"Company '{company.Name}' cannot set aside {amount}: it would go past its credit limit "
-                + $"({Available(company)} available against a limit of {company.OverdraftLimit}).");
+                + $"({Available(company)} available against a limit of {CreditLimit(company)}).");
         }
 
         company.AdjustEscrow(amount);

@@ -26,6 +26,7 @@ else
                     <div><dt>@Strings["ResultingLongShortPosition"]</dt><dd>@Display.Position(-plan.ResultingPosition, Strings)</dd></div>
                     <div><dt>@Strings["TotalToBeSurrendered"]</dt><dd>@Display.Tonnes(plan.Allowances + plan.Offsets)</dd></div>
                     <div><dt>@Strings["EstimatedPenalty"]</dt><dd id="surrender-estimated-penalty">@Display.Money(plan.EstimatedPenalty)</dd></div>
+                    <div><dt>@Strings["AllowancesBankedForTheNextYear"]</dt><dd id="surrender-banked">@Display.Tonnes(plan.Banked)</dd></div>
                 </dl>
                 @if (plan.Shortfall > 0m)
                 {
@@ -46,6 +47,11 @@ else
                         @Strings["OffsetsToBeSurrendered_tCO2e"]
                         <input id="surrender-offsets" type="text" inputmode="decimal" @bind="_offsets" @bind:culture="CultureInfo.CurrentCulture" />
                     </label>
+                    <label>
+                        @Strings["VolumeToBeBanked_tCO2e"]
+                        <input id="surrender-bank" type="text" inputmode="decimal" @bind="_bank" @bind:culture="CultureInfo.CurrentCulture" />
+                    </label>
+                    <p class="muted small">@Strings[view.System.AutomaticBanking ? "VolumeToBeBankedHint" : "VolumeToBeBankedManualHint"]</p>
                     <button id="set-surrender" class="button" @onclick="SetSurrenderAsync">@Strings["SurrenderAmountSet"]</button>
                 }
             </section>
@@ -110,6 +116,7 @@ else
 
     private decimal _allowances;
     private decimal _offsets;
+    private decimal? _bank;
     private bool _filled;
 
     protected override void OnParametersSet()
@@ -125,9 +132,10 @@ else
         _allowances = plan.HasInstruction
             ? plan.Allowances
             : Math.Min(plan.AllowancesAvailable, Math.Max(0m, plan.Obligation - _offsets));
+        _bank = plan.Bank;
         _filled = true;
     }
 
     private Task SetSurrenderAsync() =>
-        Context.ActAsync(session => session.SetSurrenderAsync(SimulationId, _allowances, _offsets), Strings["SurrenderAmountSet"]);
+        Context.ActAsync(session => session.SetSurrenderAsync(SimulationId, _allowances, _offsets, _bank), Strings["SurrenderAmountSet"]);
 }

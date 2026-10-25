@@ -2,6 +2,7 @@
 @inject IStringLocalizer<SharedStrings> Strings
 @inject IPlayerSession Session
 @inject PlayerViewOptions ViewOptions
+@inject NavigationManager Navigation
 @inject ILogger<Waiting> Log
 @implements IDisposable
 
@@ -53,7 +54,7 @@
                 <h3>@Strings["SimulationSettings"]</h3>
                 <ul class="settings">
                     <li>@Strings["ThereWillBeXYearsInTheSimulation", run.Years]</li>
-                    <li>@Strings["DurationOfYear_mins", run.YearLength.TotalMinutes.ToString("N0", CultureInfo.CurrentCulture)]</li>
+                    <li>@Strings["AYearWillLastForXMinutes", run.YearLength.TotalMinutes.ToString("N0", CultureInfo.CurrentCulture)]</li>
                     <li>@Strings["ThereAreXAuctionsScheduledForEachYear", run.AuctionsPerYear]</li>
                     <li>@Strings["AuctionOpenDurationPercentage_X", (run.TradingOpenShareOfYear * 100m).ToString("N0", CultureInfo.CurrentCulture)]</li>
                 </ul>
@@ -81,6 +82,9 @@
 
     private readonly CancellationTokenSource _stop = new();
 
+    /// <summary>The state the player's own run was in at the last look, to see it leave Pending.</summary>
+    private string? _myRunState;
+
     protected override async Task OnInitializedAsync()
     {
         await LoadAsync();
@@ -101,6 +105,18 @@
     {
         _runs = await Session.RunsAsync();
         Door = await Session.FrontDoorAsync();
+
+        // A player waiting for their own run goes in by themselves the moment the trainer begins it,
+        // as the original's waiting screen does; one who arrives while it is already under way
+        // chooses when to open it.
+        string? state = _runs.FirstOrDefault(run => run.Id == Door.RunId)?.State;
+
+        if (_myRunState == "Pending" && state is not null and not "Pending" && Door.RunId is { } mine)
+        {
+            Navigation.NavigateTo(RunRoute.Screen(mine, "dashboard"));
+        }
+
+        _myRunState = state;
     }
 
     /// <summary>

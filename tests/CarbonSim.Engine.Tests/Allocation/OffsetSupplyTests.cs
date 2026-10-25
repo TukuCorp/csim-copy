@@ -1,5 +1,6 @@
 using CarbonSim.Engine.Domain;
 using CarbonSim.Engine.Market;
+using CarbonSim.Engine.Reporting;
 using CarbonSim.Engine.Run;
 using CarbonSim.Engine.Scenarios;
 using FluentAssertions;
@@ -27,6 +28,21 @@ public sealed class OffsetSupplyTests
         simulation.Allocation.OffsetSupplyFor(provider, 1).Should().Be(20_000m, "a fifth of its 100,000 t");
         simulation.Ledger.Available(provider, Product.Offset).Should().Be(20_000m);
         simulation.Ledger.Available(plain, Product.Offset).Should().Be(0m, "a unit that names no supply gets none");
+    }
+
+    [Fact]
+    public void The_system_report_counts_the_offsets_issued_and_the_total_the_run_makes_available()
+    {
+        Simulation simulation = ScenarioLoader.LoadJson(Scenario, "offset-supply");
+        SimulationRun run = SimulationRun.Create(simulation, new TestTimeProvider());
+
+        run.Start();
+        SystemReport report = SystemReport.For(simulation, 1);
+
+        simulation.Allocation.OffsetSupplyForYear(1).Should().Be(20_000m, "one provider with a fifth of its 100,000 t");
+        report.ThisYear.OffsetsIssued.Should().Be(20_000m);
+        report.ToDate.OffsetsIssued.Should().Be(20_000m);
+        report.TotalOffsetsAvailable.Should().Be(40_000m, "two years of 20,000 t with no growth");
     }
 
     private const string Scenario = """

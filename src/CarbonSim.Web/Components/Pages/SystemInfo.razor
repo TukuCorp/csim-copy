@@ -31,6 +31,18 @@ else
                 <div><dt>@Strings["InterestRate"]</dt><dd>@Display.Percent(view.System.OverdraftInterestRate)</dd></div>
                 <div><dt>@Strings["GovernmentReserveToAuctionPercent"]</dt><dd>@Display.Percent(view.System.GovernmentReserveToAuctionPercent)</dd></div>
                 <div><dt>@Strings["ForwardVintageShare"]</dt><dd>@Display.Percent(view.System.ForwardVintageShare)</dd></div>
+                @if (view.System.CarbonPenaltyMultiplier > 0m)
+                {
+                    <div><dt>@Strings["CarbonPenaltyMultiplier"]</dt><dd>@Display.Number(view.System.CarbonPenaltyMultiplier)</dd></div>
+                }
+                @if (view.System.MarketOrderVariationLimit is { } marketLimit)
+                {
+                    <div><dt>@Strings["MarketOrderVariationLimitPercent"]</dt><dd>@Display.Percent(marketLimit)</dd></div>
+                }
+                @if (view.System.EmissionVariationRange > 0m)
+                {
+                    <div><dt>@Strings["EmissionVariationRange"]</dt><dd>@Display.Percent(view.System.EmissionVariationRange)</dd></div>
+                }
             </dl>
         </section>
 
@@ -46,7 +58,7 @@ else
 
         <section class="card wide" tabindex="0">
             <h2>@Strings["SystemReport"]</h2>
-            <QuickGrid Items="@SystemReportRows.For(Strings, view.System.ThisYear, view.System.ToDate).AsQueryable()" Class="grid">
+            <QuickGrid Items="@SystemReportRows.For(Strings, view.System.ThisYear, view.System.ToDate, view.System.TotalOffsetsAvailable).AsQueryable()" Class="grid">
                 <TemplateColumn Title="@Strings["Product"]" Context="row">@row.Label</TemplateColumn>
                 <TemplateColumn Title="@Strings["ThisYear"]" Context="row">@row.ThisYear</TemplateColumn>
                 <TemplateColumn Title="@Strings["ToDate"]" Context="row">@row.ToDate</TemplateColumn>

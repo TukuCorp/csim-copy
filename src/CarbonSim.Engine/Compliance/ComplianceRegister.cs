@@ -101,7 +101,8 @@ public sealed class ComplianceRegister
                     instruction.Company.Id,
                     instruction.Year,
                     instruction.Allowances,
-                    instruction.Offsets))]);
+                    instruction.Offsets,
+                    instruction.Bank))]);
     }
 
     /// <summary>
@@ -155,7 +156,8 @@ public sealed class ComplianceRegister
                 _simulation.FindCompany(instruction.CompanyId),
                 instruction.Year,
                 instruction.Allowances,
-                instruction.Offsets);
+                instruction.Offsets,
+                instruction.Bank);
         }
     }
 
@@ -171,9 +173,10 @@ public sealed class ComplianceRegister
     /// A human company's own surrender for a live year under manual surrender, replacing any it set
     /// before. Offsets are held to the usage limit and both volumes to what the company holds now;
     /// what it holds at the year end is checked again then, so a surrender it can no longer meet
-    /// surrenders what is there.
+    /// surrenders what is there. A bank amount is the most the company keeps of what is left (catalog
+    /// `VolumeToBeBanked`); the banking cap still applies, and null leaves banking automatic.
     /// </summary>
-    public SurrenderInstruction SetSurrender(Company company, int year, decimal allowances, decimal offsets)
+    public SurrenderInstruction SetSurrender(Company company, int year, decimal allowances, decimal offsets, decimal? bank = null)
     {
         ArgumentNullException.ThrowIfNull(company);
         RequireYear(year);
@@ -208,7 +211,15 @@ public sealed class ComplianceRegister
                 $"Offsets to surrender must be between 0 and {plan.OffsetsAvailable}: what the company holds, up to the usage limit of {new Standing(_simulation).OffsetLimit(company, year)}.");
         }
 
-        SurrenderInstruction instruction = new(company, year, allowances, offsets);
+        if (bank is { } kept && (kept < 0m || kept > plan.AllowancesAvailable))
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(bank),
+                bank,
+                $"Allowances to bank must be between 0 and the {plan.AllowancesAvailable} the company holds for year {year}.");
+        }
+
+        SurrenderInstruction instruction = new(company, year, allowances, offsets, bank);
         _instructions[(company.Id, year)] = instruction;
 
         return instruction;
@@ -260,7 +271,7 @@ public sealed class ComplianceRegister
                 $"Shortfall of {shortfall} tonnes in year {year}");
         }
 
-        (decimal banked, decimal forfeited) = Bank(company, year, obligation, parameters);
+        (decimal banked, decimal forfeited) = Bank(company, year, plan.Banked);
 
         CompanyCompliance result = new(
             year,
@@ -287,6 +298,27 @@ public sealed class ComplianceRegister
         RequireYear(year);
 
         return [.. _simulation.Companies.Select(company => Reconcile(company, year))];
+    }
+
+    /// <summary>
+    /// What a tonne short costs in a year: the fixed rate, or, under a penalty multiplier, that multiple
+    /// of the year's average allowance price on every channel when it is the larger. Assumption: the
+    /// fixed rate stays the floor, so a quiet or cheap market never makes a shortfall cheaper than the
+    /// exercise's stated penalty.
+    /// </summary>
+    public decimal PenaltyRate(int year)
+    {
+        Parameters parameters = _simulation.Rules;
+
+        if (parameters.CarbonPenaltyMultiplier <= 0m)
+        {
+            return parameters.PenaltyPerTonne;
+        }
+
+        decimal market = parameters.CarbonPenaltyMultiplier
+            * _simulation.Journal.AveragePrice(year, year, kind: ProductKind.Allowance);
+
+        return Math.Max(parameters.PenaltyPerTonne, Math.Round(market, 2, MidpointRounding.AwayFromZero));
     }
 
     /// <summary>Allowances a company still owes the regulator out of its allocation for a year.</summary>
@@ -326,6 +358,9 @@ public sealed class ComplianceRegister
     /// The one place the surrender is worked out: offsets first, never more than the usage limit,
     /// then allowances of the year's vintage and older, never more than the obligation. Automatic
     /// surrender covers as much as it can; a manual company covers what it set, as far as it holds it.
+    /// What is left is banked up to one year's obligation times the banking limit (all of it under the
+    /// override, or with no obligation to measure against), and no more than a bank amount the company set;
+    /// with automatic banking off, a manual company that set none banks nothing.
     /// </summary>
     private SurrenderPlan Plan(Company company, int year, Func<Product, decimal> balance)
     {
@@ -342,6 +377,13 @@ public sealed class ComplianceRegister
         decimal wanted = manual ? instruction?.Allowances ?? 0m : allowancesAvailable;
         decimal allowances = Math.Min(wanted, Math.Min(allowancesAvailable, Math.Max(0m, obligation - offsets)));
         decimal shortfall = Math.Max(0m, obligation - offsets - allowances);
+        Parameters parameters = _simulation.Rules;
+        decimal left = allowancesAvailable - allowances;
+        decimal cap = parameters.UnlimitedBanking || obligation <= 0m ? left : Round(obligation * parameters.BankingLimit);
+        decimal? bank = manual ? instruction?.Bank : null;
+        // With automatic banking off, a company that surrenders by hand banks only what it set.
+        decimal unset = manual && !parameters.AutomaticBanking ? 0m : left;
+        decimal banked = Math.Min(Math.Min(left, cap), bank ?? unset);
 
         return new SurrenderPlan(
             company,
@@ -354,7 +396,9 @@ public sealed class ComplianceRegister
             offsets,
             allowances,
             shortfall,
-            shortfall * _simulation.Rules.PenaltyPerTonne);
+            shortfall * PenaltyRate(year),
+            bank,
+            banked);
     }
 
     /// <summary>A human company surrenders by hand when the exercise says so; a bot never does.</summary>
@@ -392,11 +436,8 @@ public sealed class ComplianceRegister
         return (plan.Offsets, plan.Allowances);
     }
 
-    private (decimal Banked, decimal Forfeited) Bank(
-        Company company,
-        int year,
-        decimal obligation,
-        Parameters parameters)
+    /// <summary>Keeps what the plan banks of what is left after the surrender and forfeits the rest, latest vintage first.</summary>
+    private (decimal Banked, decimal Forfeited) Bank(Company company, int year, decimal planned)
     {
         decimal held = Standing
             .UsableVintages(year)
@@ -407,10 +448,7 @@ public sealed class ComplianceRegister
             return (0m, 0m);
         }
 
-        // The banking override keeps everything; so does a company with no emissions, which has no
-        // obligation to measure a banking cap against.
-        decimal cap = parameters.UnlimitedBanking || obligation <= 0m ? held : Round(obligation * parameters.BankingLimit);
-        decimal banked = Math.Min(held, cap);
+        decimal banked = Math.Min(held, planned);
         decimal forfeited = held - banked;
 
         if (forfeited <= 0m)

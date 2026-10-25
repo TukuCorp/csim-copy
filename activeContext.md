@@ -1861,3 +1861,321 @@ unchanged at about 88%. Overall about 80% to about 85%.
   volume, an order-centric trade history, adding and deleting companies and units, a schedule of sales
   by vintage, multiple trading systems, direct messages.
 
+
+## Toward 95% (2026-10-24)
+
+User goal: "Get me to 95% match with original carbonsim". Start: about 85% overall (estimate from the
+2026-10-23 second pass: rules ~91, player screens ~81, console ~80, numbers ~88). Same cadence as the
+earlier passes: re-count what is open, pick the highest gain per effort, build test-first, gate, docs,
+review, re-score. Nothing committed until the user asks.
+
+**Resume here after a session break.** Read this section only (not the whole file), then the two
+recount files below once they exist. Do not re-read the audits from scratch.
+
+- [x] Pending from the last pass: Data 21 green; Web had 2 red (AdminScreensTests: the console
+      reports' new price chart needs ICharts, which AdminScreenTestContext did not register). Fixed in
+      tests/CarbonSim.Web.Tests/Components/AdminFixture.cs; Admin+Console web tests 85/85 green
+- [x] Recount of the rules audit against today's code -> reports/fidelity/recount-a-rules.md
+      Result: 86.6% (89.8% impact-weighted), not the ~91% estimated earlier; 77 MATCH, 21 PARTIAL,
+      3 MISSING (B12, C6, K8), 6 UNDOC. Golden-safe, no-decision shortlist: C4 total offsets
+      available + offsets-issued row; G2 refuse OTC offers to bots; D2 player-set bank amount; D9 shut
+      a unit down for a year; K6 cap/free share/growth changes for years not yet granted; then D6, F5,
+      B5, B10 (about 91% with all nine). Also: SimulationClockService.cs:371-379 has
+      SetMarketAccessAsync's doc comment stacked above ChangeComplianceRulesAsync
+- [x] Recount of the screens audit against today's code -> reports/fidelity/recount-b-screens.md
+      Result: player steps 82.9% (84.5% weighted), console 72.0% (77.5% weighted), not ~81/~80.
+      Recounted overall (four areas equal): rules 86.6, player 82.9, console 72.0, numbers ~88 = ~82%.
+- [x] Numbers, E6 (leaderboard spread): rule J2 built instead of a scenario re-authoring.
+      Abatement capital is now scored over the project's life, a share a year from the year it was
+      bought (Scoring.CapitalCharge; test ReportingTests.Abatement_capital_is_scored_over_the_project_life_from_the_year_it_was_bought,
+      red then green). Source: audit A J2, demo [06:08], a 546k project moving cost by 0.03/t on 1.18 Mt.
+      Cash still leaves up front; bots do not read the score, so the bot-log fingerprints did not move.
+      Golden re-baselined deliberately: only the cost lines moved, Normal -68.64..108.80 -> -109.81..44.29,
+      Hard -78.30..115.76 -> -112.91..51.18. Skip text, handover and runbook updated (lesson 12).
+      E6 stays a measured skip. Sweep (a throwaway test with a scenario-path hook on FidelityRun,
+      both removed after; Engine suite after J2: 361 passed + 1 skipped (E6)):
+      | Allocation basis (mean-preserving) | Auction y1/y2/y3 | Compliant | MCC range |
+      |---|---|---|---|
+      | shipped, 24 units at 1.5 | 126.63/235.65/250.38 | 726 | -109.75..44.27 |
+      | 24 at 1.4 | 111.29/238.26/250.73 | 683 | -85.30..44.18 |
+      | 24 at 1.35 | 111.78/237.13/250.70 | 666 | -73.45..43.02 |
+      | 24 at 1.3 | 112.21/236.24/249.97 | 649 | -59.68..42.47 |
+      | 48 at 1.2 | 100.00/236.96/251.46 | 568 | -40.55..54.11 |
+      | 48 at 1.25 | 100.00/239.69/251.43 | 588 | -51.68..58.28 |
+      | 48 at 1.3 | 168.92/231.75/248.36 | 726 | -66.78..51.31 |
+      | 60 at 1.2 | 100.00/237.50/254.80 | 555 | -39.73..57.58 |
+      Top is short Steel at ~235-250 prices; bottom is the generous sellers. Every narrower split
+      loses compliance. Levers not swept (lesson 6): menus, offset supply per provider, BAU growth.
+- [x] Pick the batch from the two recounts (gain per effort, no owner decision, golden untouched
+      except the E6 pass). Run sequentially (one dotnet build at a time: memory), each batch by one
+      subagent with this list as its brief; tick here as each lands. Ids are the recount rows.
+  Batch A, screens (Web only, no migration):
+  - [x] Admin #27 auction window as share of year, gap between auctions, "number of years" label
+  - [x] Player #3 top bar: auction number, overdraft rate, unit name
+  - [x] Player #16 per-vintage table in the auction-ended alert; auction-opening and closing-soon alerts
+  - [x] Admin #22 console header on every console page (date, time left, state, messages link)
+  - [x] Player #2 waiting screen moves to the dashboard by itself when trading opens
+  - [x] Player #13 working calculator
+  - [x] Player #20 orders-accepted count, virtual-date time on recent trades, Total volume over all trades (Exchange.razor:83 sums the last 10)
+  - [x] Defects found by the recount: UnitInformation.razor:23 AutoTrade column says Implemented/None;
+        AdminSurrender.razor:31,52 "Penalty per tonne" holds the cash total; system report "Forecast
+        emissions" is net of abatement (Standing.cs:39); untranslated product keys, order/offer states,
+        chart axis titles and "(AI)" (PlayerSession.cs:664 and the OTC/orders/history tables);
+        SimulationClockService.cs:371-379 misplaced doc comment
+  - Batch A review (2026-10-24, subagent; each test written first and seen red, 23 Web + 1 Engine):
+    - #27 AdminSetup: years box labelled `NumberOfYears`; year length labelled `DurationOfYear_mins`
+      ("Year length (minutes)", no hard-coded "(min)"); the auction window is typed as
+      `AuctionOpenDurationPercentage` (share of the year) and the scenario's minutes follow it
+      (share x year / auctions), also when the year length or auction count changes; the gap
+      between auctions (`IntervalTimeBetweenAuctions_mins`) is shown read-only, because the clock's
+      sections are equal and the gap is derived. The Waiting sentence moved to `AYearWillLastForXMinutes`.
+      Tests: SetupScheduleTests (3)
+    - #3 TopBar: unit name(s) replace the unit count, "Auction n" beside year and date, overdraft as
+      `AvailableOverdraft_X_Y` (amount at rate). Tests: TopBarTests (2)
+    - #16 Alerts: the auction-ended alert lists each bid (vintage, bid, price, won, paid); new
+      auction-opened alert (link to the auction) and one closing-soon warning per auction at 30 s or
+      less; both drop when the window shuts. Tests: AlertsTests (3 new)
+    - #22 AdminLayout header on every console page: run name, state pill, year and auction, date and
+      time left while counting, and a Messages link to the Controls page's announcement card.
+      Tests: ConsoleHeaderTests (3)
+    - #2 Waiting: a player whose own run goes from Pending to anything else is taken to its dashboard;
+      one arriving on a run already under way stays (chooses Open). Tests: WaitingRefreshTests (2 new)
+    - #13 RulesPanel calculator: price and volume give capital cost and the same tonnes in penalties;
+      opens on the shortfall at the last trade. Tests: CalculatorTests (2)
+    - #20 Exchange Trade Activity: `OrdersAccepted` (distinct order ids in the book's trades plus its
+      resting orders; assumption, commented: an order withdrawn before trading is not counted, since
+      the book keeps no record of it), Total volume over every trade in the book (was the last 10),
+      each last trade stamped with its virtual date (TradeRow.AtYearOffset). No engine change.
+      Tests: TradeActivityTests, TradeActivityHostTests
+    - Defects: AutoTrade column reads On/Off; surrender column header is `ValueOfGovtPenaltiesApplied`;
+      system report and CSV now show "Forecast emissions before abatement" (new engine figure
+      `SystemTotals.BusinessAsUsualEmissions`, init-only, no migration) and "after abatement" (the old
+      net figure, relabelled); product keys, order side/kind, OTC offer state, trade channel, chart
+      axis titles, series names, MACC hover and the "(AI)" mark (`AiMark`, read via ResourceManager
+      in Display) all go through the resources; doc comment moved onto SetMarketAccessAsync.
+      Tests: ScreenLabelsTests (7), AdminScreensTests.The_surrender_screen_labels_the_penalty_column_as_the_cash_charged,
+      ReportingTests.The_report_keeps_business_as_usual_emissions_apart_from_the_figure_net_of_abatement
+    - Screen figures that moved (lesson 9): system report row "Forecast emissions" (net) is now
+      "Forecast emissions after abatement" with the same number, plus a new gross row above it;
+      Trade Activity "Total volume" goes from the last-10 sum to the all-trades sum; the top bar's
+      "Power · 1 Units" line now reads "unit name · sector"; trade history channel reads "Exchange
+      market" / "OTC market" / "Allowance auction" instead of the enum name. Not checked live.
+    - Left out (not in this bullet): "cost" and "t/yr" in the console abatement picker
+      (AdminRun.razor:201) and "h m s" in Display.Duration still bypass the resources.
+    - Gate after the last code edit: `dotnet build CarbonSim.sln` 0 warnings 0 errors; `dotnet format
+      --verify-no-changes` clean; Web 303 passed, 1 skipped (LoadFullTests, skipped by design), 0
+      failed; Data 21/21; Engine 362 passed, 1 skipped (E6, skipped before this batch), 0 failed
+  Batch B, rules (engine, persistence, screens):
+  - [x] C4 total offsets available and an offsets-issued row in the system report
+  - [x] G2 OTC offers to an AI unit refused; bots left out of the OTC counterparty list
+  - [x] D2 + admin #29 player-set bank amount under manual surrender
+  - [x] D9 temporary shutdown for one year from the Abatement screen, operating profit removed that year
+  - [x] D6 optional penalty tied to the market price (default off)
+  - [x] F5 market-order variation limit (default = the band)
+  - [x] B5 optional free-allocation share per year
+  - [x] B10 emission variation range, seeded (default zero)
+  - Batch B state at resume (2026-10-24, after a session break): engine and persistence for all
+    eight landed and green (build 0 warnings; Engine 394 passed + 1 skipped; Data 23/23). Present:
+    SystemReport.TotalOffsetsAvailable and SystemTotals.OffsetsIssued (C4); OtcMarket refuses an
+    offer to an AI unit (G2); a Bank amount on the surrender instruction (D2); shutdown already in
+    the engine with TemporaryShutdownTests (D9); Parameters.CarbonPenaltyMultiplier (D6),
+    MarketOrderVariationLimit (F5), FreeAllocationShareByYear (B5), EmissionVariationRange (B10),
+    read from the scenario file; migration 20261024001015_BankAmountAndOptionalRules.
+    Open, Web only: C4 rows in the system report and CSV; G2 AI units left out of the OTC
+    counterparty picker; D2 bank box on Surrender and Banking; D9 shutdown control on the Abatement
+    screen; the four optional rules shown on System Info when set.
+  - Batch B review (2026-10-24, main session; each web test written first and seen red):
+    - D2: bank box (`VolumeToBeBanked_tCO2e`) on Surrender and Banking under manual surrender, blank =
+      automatic; the plan's "would bank" figure shown (`#surrender-banked`). IPlayerSession.SetSurrenderAsync
+      and SimulationRegistry.SetMySurrenderAsync carry the bank; SurrenderView gains Bank and Banked
+      (init-only). Admin #29's automatic-banking switch is not built, so #29 stays partial.
+    - D9: Abatement screen "Temporarily shut down" card, one button per own unit for the live year
+      (disabled before year 1 and after the year ends); SimulationRegistry.ShutdownMyUnitAsync refuses
+      another company's unit; the engine refuses a settled year.
+    - G2: AI units dropped from the OTC counterparty list (PlayerSession.BuildCounterparties).
+    - C4: "Offsets issued" (this year / to date) and "Offsets available over the whole simulation"
+      (one figure, To date column) in the system report, System info, console Reports and the CSV.
+    - D6/F5/B5/B10 on System info: the multiplier, market-order limit and emission variation listed
+      only when set; the free-share line reads this year's share from a schedule. Setup screen does not
+      edit them (Batch C).
+    - Tests: PlayerRuleVerbsTests (4, host level), ShutdownScreenTests (2), SurrenderScreenTests (+1,
+      one expectation now carries the blank bank), ScreenLabelsTests (+2).
+    - Docs: trainer runbook section 5 (Abatement, OTC, Surrender, System info), tester guide section 4
+      (three checks), handover limitations (manual surrender now covers the bank; the four
+      scenario-only rules).
+    - Gate after the last code edit: build 0 warnings 0 errors; `dotnet format --verify-no-changes`
+      clean; Web 312 passed + 1 skipped (LoadFullTests, by design); Data 23/23; Engine 394 passed + 1
+      skipped (E6). Engine untouched this session, golden unchanged. Not checked live in a browser.
+    - Re-score (recount method: full 1, partial 0.5): rules 87.5 -> 92.0 / 101 = 91.1% (J2 and the
+      eight Batch B rows, all PARTIAL to MATCH); player screens 29 -> 31.5 / 35 = 90.0% (#2, #3, #13,
+      #16, #20 from Batch A); console 29.5 -> 30.5 / 41 = 74.4% (#22, #27); numbers ~88% (E6 still
+      skipped). Overall, four areas equal: about 86% (was ~82% at the recount). The console is now the
+      drag; Batch C is console setup depth.
+  Route to 95% (re-planned 2026-10-24 after Batch B; user: "Proceed all the way to target 95%").
+  Score after Batch B: rules 92.0/101, player 31.5/35, console 30.5/41, numbers ~88 (E6 open) = ~86%.
+  Four areas equal, so 95% needs a sum of 380. Every no-decision item below gives about rules 96,
+  player 96-97, console 88-92; 95% overall also needs E6 to pass (numbers ~100). Decisions taken under
+  "proceed all the way" and recorded as assumptions in code and docs: intensity targets, AI
+  distribution in a sector, OTC "best bid", a read-only server health page, currency per exercise.
+  Still left out (they change game meaning or need large rework): multiple trading systems (player
+  #33, admin #21, #31, rules C6, K8), J1 scoring basis, B3 allocation method, translations editor (#39).
+  Run sequentially, one subagent per batch (one dotnet build at a time: memory), each red then green,
+  gate after the last edit, tick here, review lines under the batch.
+  Batch C1, console setup depth (engine + data + web):
+  - [x] K6 + admin #12 cap, cap-reduction rate, free share, growth and offset supply changed for years not yet granted (year-end modifications)
+  - [x] Admin #32 cap reduction entered as an end-of-simulation target (converted to the annual rate); B7 linear cap path option (default geometric)
+  - [x] Admin #28 unlimited-budget switch and credit-limit factor
+  - [x] Admin #29 automatic-banking switch (off: banking only what the player sets)
+  - [x] Admin #33 + E10 schedule of sales by vintage, forward vintages beyond year+1 (default = today's schedule)
+  - [x] Admin #34 sector emission variation range and creating a sector; setup edits the four Batch B rules
+  - [x] Admin #7 set the simulation clock (virtual date within the year)
+  - Batch C1 review (2026-10-24, subagent; engine and screen tests written first and seen red; 38 Engine,
+    1 Data and 16 Web tests new):
+    - K6 + #12: `SimulationRun.ChangeFutureYears(FutureYearChange)` (new record: Cap for the first year
+      not yet granted, AnnualCapReductionRate, FreeAllocationShare, Growth bands per sector,
+      OffsetSupplyFactor; null or empty keeps). Years from CurrentYear+1 only; the new rules are tried on
+      a copy and `AuctionSchedule.PlanFrom` first, so a change the auctions cannot honour (a year left
+      with less than earlier auctions already sold forward) throws and nothing moves. Then
+      `AllocationPlan.LayOutYears` (the constructor's own loop, now shared), `GovernmentAccount.Reissue`
+      by the change in each year's auctionable volume, and `AuctionSchedule.Relay` (every lot of those
+      vintages back to the reserve, then the new lots offered; lots of earlier vintages stay). Growth:
+      a new rate drawn per unit in id order, later BAU re-grown by the ratio so a shock already set on
+      a later year stays; offsets scaled. `Parameters.AnnualCapReductionRate`, `FreeAllocationShareByYear`
+      and `BausGrowthBySector` became run-settable (no longer `required`; the loader and Validate still
+      insist). Everything moved was already persisted (plan, reserve, lots, parameters). Host:
+      `SimulationClockService.ChangeFutureYearsAsync` (Messages line `FutureYearsChangedLine`, parameters
+      push); console card "Changes to the years still to come" (`EndOfYearModifications`) with a table
+      of the later years (`AdminRunDetail.FutureYears`) and empty boxes that send only what was typed.
+      Tests: FutureYearModificationTests (11), FutureYearConsoleTests (1), FutureYearsScreenTests (3)
+    - #32 + B7: `Parameters.LinearCapReduction` (default false = geometric, the old path); Validate refuses
+      a linear rate that crosses zero; `Parameters.AnnualRateForTarget(target, years, linear)`; setup box
+      `TargetEmissionsReductionsAtEndOfSimulation` with the rate shown beside it (`SetupTargetRate_X`)
+      and the straight-line checkbox. Tests: CapPathTests (6), SetupDepthTests (1)
+    - #28: `Parameters.UnlimitedBudget` (catalog: "lock interest rate at 0%"): `CashLedger.CreditLimit`
+      returns `UnlimitedCredit` (10^15, a figure so every sum stays a decimal) and no interest is
+      charged; the four readers of `company.OverdraftLimit` now read `CreditLimit`. The top bar reads
+      `UnlimitedCredit`. `CreditLimitFactor` is a setup helper, not a rule: factor x the company's
+      units' normal operating profit (assumption commented in AdminSetup.razor: the original names no
+      base). Tests: UnlimitedBudgetTests (2), TopBarTests (+1), SetupDepthTests (1)
+    - #29: `Parameters.AutomaticBanking` (default true); off, a manual company that sets no bank amount
+      banks nothing (ComplianceRegister.Plan); AI companies unchanged; setup checkbox
+      `AutomaticAllowanceBanking`; the Surrender screen's hint switches to `VolumeToBeBankedManualHint`.
+      Tests: AutomaticBankingTests (4), SurrenderScreenTests (+2)
+    - #33 + E10: `Parameters.ForwardVintageShares` (share of year+1, year+2, ...; empty means
+      `[ForwardVintageShare]`, so the default schedule is today's, lot for lot); Validate: each 0..1,
+      sum at most 1. Setup box `ScheduleOfSalesByVintage` ("20; 10"). Bots still bid only on the current
+      vintage, so later vintages get no AI demand (the golden-moving half of E10 is not done).
+      Tests: SalesScheduleTests (3), SetupDepthTests (1)
+    - #34: `Sector.EmissionVariationRange` (null = the system's; drawn per unit in id order only where
+      the unit's range is above zero, so no ranges anywhere still draws nothing); scenario sector field;
+      setup: a per-sector box, "Add sector" (`AddNewSector`: share 0, 0% growth band, no projects), and
+      boxes for `carbonPenaltyMultiplier`, `marketOrderVariationLimit`, `freeAllocationShareByYear`
+      ("90; 85; 80") and `emissionVariationRange` (DraftParameters now carries them, so a console draft
+      no longer drops them). Tests: SectorEmissionVariationTests (3), SetupSettingsTests (3),
+      SetupDepthTests (3)
+    - #7: `SimulationClock.SetElapsed` / `SimulationRun.SetClock`: only Paused, PausedAfterAuction or a
+      TradingHalted year with time left (lesson 2); not before the close of an auction already cleared;
+      windows moved past open, close and clear on the next run; notice markers wound back when moved
+      before an unclosed window. Console: month and day (`Display.ElapsedFor`, the inverse of
+      VirtualDate) under the run controls; a running clock shows `SetClockNeedsPause` instead.
+      Tests: SetClockTests (6), FutureYearConsoleTests (1), FutureYearsScreenTests (2)
+    - Persistence: migration `20261024044119_SetupDepthAndFutureYears` (Parameters: LinearCapReduction,
+      ForwardVintageShares, AutomaticBanking defaulting to true for saved runs, UnlimitedBudget; Sectors:
+      EmissionVariationRange). RoundTripTests +1, and the no-options test checks the four defaults.
+    - Resources: 29 new keys in SharedStrings.resx and SharedStrings.vi.resx.
+    - Red/green notes: the host verbs (FutureYearConsoleTests), the draft round trip and the top bar
+      were implemented before their first run, so those passed at once; every engine test and every
+      screen test was seen red first.
+    - Screen figures that moved (lesson 9): none with the defaults. Only when a switch is used: the top
+      bar overdraft reads "Unlimited" under an unlimited budget; the Surrender bank hint changes with
+      automatic banking off. New controls: two console blocks (set the clock, later years), nine setup
+      fields, a credit-factor row and Add sector. Not checked live in a browser; no Playwright run.
+    - Left out: bots bidding on forward lots (moves the golden; E10 stays partial on demand); a reserve
+      re-offered into the first relaid auction goes back to the reserve; a growth change does not
+      re-derive offsets from the new BAU; renaming a sector on setup still does not rename its growth
+      row or its companies (pre-existing). The golden did not move in this batch (its diff against HEAD
+      is the earlier J2 re-baseline).
+    - Gate after the last code edit: `dotnet build CarbonSim.sln` 0 warnings 0 errors; `dotnet format
+      --verify-no-changes` clean (exit 0); Engine 432 passed + 1 skipped (E6); Data 24/24; Web 328
+      passed + 1 skipped (LoadFullTests, by design), 0 failed.
+  Batch C2, roster and setup data:
+  - [x] Admin #36 add and delete companies and units, move a company to another sector
+  - [x] Admin #35 abatement per unit, maximum quantity %, allow re-implement
+  - [x] Admin #11 add or edit an abatement option during a run
+  - [x] Admin #40 download and upload the setup as scenario JSON
+  - Batch C2 review (2026-10-24, subagent; 9 Engine, 1 Data and 9 Web tests new):
+    - #36 (Web only, draft level): the setup's Companies table gains a sector select (`AssignSector`),
+      an owner select (`OwnerKind`: Player / AI, writes "human" / "ai") and `Delete`; `AddCompany`
+      adds one in the first sector, run by a player, with the first company's capital and credit. A new
+      Units card lists every company's units (name, baseline, operating profit editable) with
+      `DeleteUnit` and `AddUnit` (company chosen, name typed). ScenarioLoader still validates the
+      whole draft on create (a company with no unit is refused there). Tests: SetupRosterTests (2)
+    - #35: `Unit.MaximumAbatementShare` (default 1) and `Unit.AllowReimplement` (default false), and
+      projects of the unit's own (`UnitFile.AbatementOptions`, sized like the sector menu, appended
+      after it; a code repeating a sector code is refused). Assumption, commented on the property: the
+      catalog's `MaximumQuantityOfAbatement` "(%)" is read as a cap on a year's reductions as a share
+      of the unit's emissions (AbatementPortfolio.ReductionsFor, which already capped at 100%); a project
+      past the cap is still sold. `AbatementPortfolio.CanImplement`: never bought, or re-implement on and
+      every earlier one Expired in that year; Implement refuses otherwise; the player Abatement screen
+      and the console picker read it. Bots still read HasImplemented, so they never re-implement.
+      Setup: per-unit `MaximumQuantityOfAbatement` box (empty = 100%), `AllowReimplement` checkbox and an
+      `UnitAbatementConfiguration` toggle with the unit's own option table. Tests: UnitAbatementTests (6),
+      SetupRosterTests (1)
+    - #11: `SimulationRun.SetAbatementOption(sector, AbatementMenu)`: replaces the sector menu entry with
+      that code or appends it; every unit of the sector that has not bought it gets the project sized to
+      its baseline (in place, so an implemented project's index still points at its own terms); a unit
+      that bought it keeps the old terms; a new code clashing with a unit's own project is refused before
+      anything moves; RulesRevision moves. Host: `SimulationClockService.SetAbatementOptionAsync` (+ a
+      parameters push), `IAdminSession.SetAbatementOptionAsync` (admin only). Console card
+      `AddNewSectorAbatement` on the Controls page: sector, project (`EditAbatement`, or `AddNewAbatement`),
+      terms prefilled, reduction in per cent. Persisted with the run's state (sector menu and per-unit
+      options were already stored), so the next save keeps it; like the other console verbs it does not
+      save at once. Tests: AbatementDuringRunTests (3), AbatementConsoleTests (1), AbatementEditScreenTests (3)
+    - #40: `Download` sends the draft on screen as scenario.json through a small `wwwroot/js/download.js`
+      (`carbonsimDownload`, loaded in App.razor); `Upload` is an InputFile read up to 1 MB and passed to
+      `ScenarioDraft.Import`, which runs ScenarioLoader.LoadJson first and only then replaces the draft;
+      every loader error is listed and the screen stays as it was. No new endpoint (the page is already
+      admin-only and the unsaved draft lives in the circuit). DraftUnit now carries the three unit
+      settings, so a download builds the run the shipped file builds. Tests: SetupRosterTests (2: the
+      download loads through ScenarioLoader to the same rules, sectors and units and parses back to the
+      same draft; a broken upload lists its errors, a good one fills the screen)
+    - Persistence: migration `20261024051250_UnitAbatementSettings` (Units: MaximumAbatementShare
+      defaulting to 1 for saved runs, AllowReimplement). RoundTripTests +1 (unit settings and a project
+      added mid-run); UnitSnapshot gains two init-only properties.
+    - Resources: 21 new keys in SharedStrings.resx and SharedStrings.vi.resx.
+    - Red/green notes: every engine test was seen red (compile) first. The Data, host and screen tests
+      were first run after the implementation and passed at once; each was then bite-proved by mutating
+      the code under it (mapper fields dropped; owner kind, download name, loader validation, percent
+      divisor and the per-unit replace each broken), all 7 went red, and the code was restored.
+    - Screen figures that moved (lesson 9): none with the defaults (share 1, re-implement off, no own
+      projects). The Abatement screen's and console picker's Implemented flag now reads CanImplement,
+      which is HasImplemented unless re-implement is on. New controls: a scenario-file card, sector and
+      owner selects, delete and add on companies, a Units card, and the console's abatement edit card.
+      Not checked live in a browser; no Playwright run.
+    - Left out: a unit's own projects cannot be added mid-run (sector menus only); bots do not
+      re-implement; a project past the maximum share is sold rather than refused; renaming a sector still
+      does not rename its growth row or its companies (pre-existing). The golden did not move (file last
+      written before this batch).
+    - Gate after the last code edit: `dotnet build CarbonSim.sln` 0 warnings 0 errors; `dotnet format
+      CarbonSim.sln --verify-no-changes` exit 0; Engine 441 passed + 1 skipped (E6); Data 25/25; Web 337
+      passed + 1 skipped (LoadFullTests, by design), 0 failed.
+  Batch D, larger player screens:
+  - [ ] Player #6/#11 one abatement timeline for dashboard and Abatement page, plus the Comparison bar
+  - [ ] Player #7 order-centric trade history (engine keeps closed orders)
+  - [ ] Player #32 split the Controls page into the console's separate functions (fines, messages, shocks...)
+  - [ ] Player #19 OTC best bid (assumption: highest price among open offers for the product) and auction low/cleared/high/average per product
+  Batch E, remaining rules:
+  - [ ] A5 offset carry-over limit (default unlimited)
+  - [ ] E12 government reserve withheld from the schedule (default 0)
+  - [ ] F3 a non-partial order rests until a counterparty can fill it whole
+  - [ ] G3 one offer to several partners; the others see it Missed once taken
+  - [ ] A8 minimum lot one tonne, bots rounding (moves the golden; keep only if every held envelope still holds)
+  Batch F, numbers: E6 leaderboard spread inside -40..+40 with the other envelopes held; levers not
+  yet swept: abatement menus, offset supply per provider, BAU growth (lesson 6)
+  Batch G, decisions taken as assumptions:
+  - [ ] B12 + admin #32 intensity targets (assumption: an optional per-sector tCO2e per unit of output benchmark sets free allocation)
+  - [ ] Admin #30 AI distribution within a sector (assumption: share of a sector's companies run by bots, and their difficulty)
+  - [ ] Admin #25 server page: health, version, database size, recent log lines (read-only, admin only)
+  - [ ] Admin #38 currency per exercise (code and symbol) instead of host-wide
+- [ ] Build test-first; gate (build 0 warnings, format clean, each test project green after the last
+      edit); docs (runbook, tester guide, handover); review and re-score here

@@ -72,6 +72,14 @@ public static class SimulationMapper
             AiDifficulty = parameters.AiDifficulty,
             AutomaticSurrender = parameters.AutomaticSurrender,
             UnlimitedBanking = parameters.UnlimitedBanking,
+            CarbonPenaltyMultiplier = parameters.CarbonPenaltyMultiplier,
+            MarketOrderVariationLimit = parameters.MarketOrderVariationLimit,
+            FreeAllocationShareByYear = parameters.FreeAllocationShareByYear is { Count: > 0 } shares ? [.. shares] : null,
+            EmissionVariationRange = parameters.EmissionVariationRange,
+            LinearCapReduction = parameters.LinearCapReduction,
+            ForwardVintageShares = parameters.ForwardVintageShares is { Count: > 0 } forward ? [.. forward] : null,
+            AutomaticBanking = parameters.AutomaticBanking,
+            UnlimitedBudget = parameters.UnlimitedBudget,
                     OverdraftInterestRate = parameters.OverdraftInterestRate,
                 },
             ],
@@ -97,6 +105,7 @@ public static class SimulationMapper
                         Name = sector.Name,
                         EmissionShare = sector.EmissionShare,
                         FreeAllocationShare = sector.FreeAllocationShare,
+                        EmissionVariationRange = sector.EmissionVariationRange,
                     }),
             ],
             AbatementMenu =
@@ -155,6 +164,8 @@ public static class SimulationMapper
                         BaselineEmissions = unit.BaselineEmissions,
                         NormalOperatingProfit = unit.NormalOperatingProfit,
                         AutoTrade = unit.AutoTrade,
+                        MaximumAbatementShare = unit.MaximumAbatementShare,
+                        AllowReimplement = unit.AllowReimplement,
                     }),
             ],
             AbatementOptions =
@@ -356,6 +367,7 @@ public static class SimulationMapper
                         Year = instruction.Year,
                         Allowances = instruction.Allowances,
                         Offsets = instruction.Offsets,
+                        Bank = instruction.Bank,
                     }),
             ],
             JournalTrades =
@@ -705,7 +717,15 @@ public static class SimulationMapper
                     parameters.AiTradeAssistance,
                     parameters.AiDifficulty,
                     parameters.AutomaticSurrender,
-                    parameters.UnlimitedBanking)),
+                    parameters.UnlimitedBanking,
+                    parameters.CarbonPenaltyMultiplier,
+                    parameters.MarketOrderVariationLimit,
+                    parameters.FreeAllocationShareByYear ?? [],
+                    parameters.EmissionVariationRange,
+                    parameters.LinearCapReduction,
+                    parameters.ForwardVintageShares ?? [],
+                    parameters.AutomaticBanking,
+                    parameters.UnlimitedBudget)),
             [
                 .. run.Sectors
                     .OrderBy(sector => sector.Name, StringComparer.Ordinal)
@@ -724,7 +744,8 @@ public static class SimulationMapper
                                     entry.ImplementationYears,
                                     entry.LifetimeYears)),
                         ],
-                        sector.FreeAllocationShare)),
+                        sector.FreeAllocationShare,
+                        sector.EmissionVariationRange)),
             ],
             [
                 .. run.Players
@@ -764,7 +785,11 @@ public static class SimulationMapper
                                     option.ImplementationYears,
                                     option.LifetimeYears,
                                     option.AnnualNetRevenue)),
-                        ])),
+                        ])
+                    {
+                        MaximumAbatementShare = unit.MaximumAbatementShare,
+                        AllowReimplement = unit.AllowReimplement,
+                    }),
             ],
             new AllocationPlanSnapshot(
                 [
@@ -872,7 +897,8 @@ public static class SimulationMapper
                             instruction.CompanyId,
                             instruction.Year,
                             instruction.Allowances,
-                            instruction.Offsets)),
+                            instruction.Offsets,
+                            instruction.Bank)),
                 ]),
             new MarketJournalSnapshot(
                 [

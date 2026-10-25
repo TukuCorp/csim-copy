@@ -13,11 +13,12 @@ namespace CarbonSim.Engine.Reporting;
 /// </summary>
 public sealed class SystemReport
 {
-    private SystemReport(int year, SystemTotals thisYear, SystemTotals toDate)
+    private SystemReport(int year, SystemTotals thisYear, SystemTotals toDate, decimal totalOffsetsAvailable)
     {
         Year = year;
         ThisYear = thisYear;
         ToDate = toDate;
+        TotalOffsetsAvailable = totalOffsetsAvailable;
     }
 
     public int Year { get; }
@@ -25,6 +26,12 @@ public sealed class SystemReport
     public SystemTotals ThisYear { get; }
 
     public SystemTotals ToDate { get; }
+
+    /// <summary>
+    /// The offsets the scenario hands out over the whole run (catalog `TotalOffsetsAvailable`), the
+    /// system-level supply beside the year's allocation; what the trainer disburses by hand is extra.
+    /// </summary>
+    public decimal TotalOffsetsAvailable { get; }
 
     public static SystemReport For(Simulation simulation, int year)
     {
@@ -34,7 +41,8 @@ public sealed class SystemReport
         return new SystemReport(
             year,
             Totals(simulation, year, year),
-            Totals(simulation, 1, year));
+            Totals(simulation, 1, year),
+            simulation.Allocation.Years.Sum(simulation.Allocation.OffsetSupplyForYear));
     }
 
     private static SystemTotals Totals(Simulation simulation, int from, int to)
@@ -43,6 +51,7 @@ public sealed class SystemReport
         MarketJournal journal = simulation.Journal;
 
         decimal forecastEmissions = 0m;
+        decimal businessAsUsual = 0m;
         decimal allowancesSurrendered = 0m;
         decimal offsetsSurrendered = 0m;
         decimal banked = 0m;
@@ -53,15 +62,18 @@ public sealed class SystemReport
         decimal emissionsReduced = 0m;
         decimal cap = 0m;
         decimal freeAllocation = 0m;
+        decimal offsetsIssued = 0m;
 
         for (int year = from; year <= to; year++)
         {
             cap += simulation.Allocation.CapForYear(year);
             freeAllocation += simulation.Allocation.FreeAllocationForYear(year);
+            offsetsIssued += simulation.Allocation.OffsetSupplyForYear(year);
 
             foreach (Company company in simulation.Companies)
             {
                 forecastEmissions += standing.Emissions(company, year);
+                businessAsUsual += simulation.Allocation.BausEmissionsFor(company, year);
             }
 
             foreach (CompanyCompliance result in simulation.Compliance.Results.Where(result => result.Year == year))
@@ -120,7 +132,11 @@ public sealed class SystemReport
             penaltyValue,
             fineValue,
             cap,
-            freeAllocation);
+            freeAllocation)
+        {
+            BusinessAsUsualEmissions = businessAsUsual,
+            OffsetsIssued = offsetsIssued,
+        };
     }
 
     private static void RequireYear(Simulation simulation, int year)
@@ -160,6 +176,15 @@ public sealed record SystemTotals(
     decimal Cap,
     decimal FreeAllocation)
 {
+    /// <summary>
+    /// What the fleet would emit with no abatement and no unit shut, beside
+    /// <see cref="ForecastEmissions"/>, which is net of both and is what obligations are measured on.
+    /// </summary>
+    public decimal BusinessAsUsualEmissions { get; init; }
+
+    /// <summary>Offsets the scenario's supply put into the players' hands with each year's allocation.</summary>
+    public decimal OffsetsIssued { get; init; }
+
     /// <summary>What the cap leaves for the auctions, which is what the year's bidders can buy.</summary>
     public decimal AuctionableVolume => Cap - FreeAllocation;
 

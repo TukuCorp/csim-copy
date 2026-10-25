@@ -57,7 +57,7 @@ public sealed record ComplianceRegisterSnapshot(
     IReadOnlyList<SurrenderInstructionSnapshot>? Instructions = null);
 
 /// <summary>A surrender a human company set for a year under manual surrender.</summary>
-public sealed record SurrenderInstructionSnapshot(int CompanyId, int Year, decimal Allowances, decimal Offsets);
+public sealed record SurrenderInstructionSnapshot(int CompanyId, int Year, decimal Allowances, decimal Offsets, decimal? Bank = null);
 
 /// <summary>One company's obligations and outcomes for one compliance year.</summary>
 public sealed record CompanyComplianceSnapshot(

@@ -1,11 +1,13 @@
 @page "/admin/setup"
 @layout AdminLayout
 @using CarbonSim.Engine.Bots
+@using CarbonSim.Engine.Domain
 @using CarbonSim.Engine.Scenarios
 @inject IStringLocalizer<SharedStrings> Strings
 @inject IAdminSession Session
 @inject AdminContext Context
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
 
 <PageTitle>@Strings["AdminSetup"]</PageTitle>
 <h1>@Strings["AdminSetup"]</h1>
@@ -36,6 +38,16 @@ else
         </section>
 
         <section class="card wide" tabindex="0">
+            @* The setup as a scenario file: downloaded as it stands on the screen, or a file uploaded to
+               fill the screen. An uploaded file is read by the engine's loader before it replaces anything. *@
+            <h2>@Strings["SetupScenarioFile"]</h2>
+            <div class="segments">
+                <button class="button ghost small-button" id="setup-download" @onclick="DownloadAsync">@Strings["Download"]</button>
+                <label for="setup-upload">@Strings["Upload"]<InputFile id="setup-upload" accept=".json,application/json" OnChange="UploadAsync" /></label>
+            </div>
+        </section>
+
+        <section class="card wide" tabindex="0">
             <h2>@Strings["AdminParameters"]</h2>
             <dl class="metrics">
                 @* Every field carries an id its label points at, and the shares are written as the
@@ -47,15 +59,35 @@ else
                 <div>
                     <dt><label for="setup-reduction">@Strings["AnnualCapReductionRate"]</label></dt>
                     <dd>
-                        <input id="setup-reduction" type="text" inputmode="decimal" value="@Percent(Draft.Parameters.AnnualCapReductionRate)" @onchange="e => SetPercent(e.Value?.ToString(), v => Draft.Parameters.AnnualCapReductionRate = v)" />
+                        <input id="setup-reduction" type="text" inputmode="decimal" value="@Percent(Draft.Parameters.AnnualCapReductionRate)" @onchange="e => SetPercent(e.Value?.ToString(), SetRate)" />
                         <span class="muted small hint">@Strings["SetupPercentHint"]</span>
                     </dd>
+                </div>
+                @* The original asks for the reduction the last year should reach; the engine runs on a
+                   yearly rate, so the target is turned into the rate shown beside it, on the chosen path. *@
+                <div>
+                    <dt><label for="setup-reduction-target">@Strings["TargetEmissionsReductionsAtEndOfSimulation"]</label></dt>
+                    <dd>
+                        <input id="setup-reduction-target" type="text" inputmode="decimal" value="@Percent(ReductionTarget())" @onchange="e => SetPercent(e.Value?.ToString(), SetReductionTarget)" />
+                        <span class="muted small hint" id="setup-reduction-target-rate">@Strings["SetupTargetRate_X", Percent(Draft.Parameters.AnnualCapReductionRate)]</span>
+                    </dd>
+                </div>
+                <div>
+                    <dt><label for="setup-linear-cap">@Strings["LinearCapReduction"]</label></dt>
+                    <dd><input id="setup-linear-cap" type="checkbox" checked="@(Draft.Parameters.LinearCapReduction ?? false)" @onchange="e => SetLinear(e.Value is true)" /></dd>
                 </div>
                 <div>
                     <dt><label for="setup-free">@Strings["FreeAllocationShare"]</label></dt>
                     <dd>
                         <input id="setup-free" type="text" inputmode="decimal" value="@Percent(Draft.Parameters.FreeAllocationShare)" @onchange="e => SetPercent(e.Value?.ToString(), v => Draft.Parameters.FreeAllocationShare = v)" />
                         <span class="muted small hint">@Strings["SetupPercentHint"]</span>
+                    </dd>
+                </div>
+                <div>
+                    <dt><label for="setup-free-by-year">@Strings["FreeAllocationShareByYear"]</label></dt>
+                    <dd>
+                        <input id="setup-free-by-year" type="text" value="@Percents(Draft.Parameters.FreeAllocationShareByYear)" @onchange="e => Draft.Parameters.FreeAllocationShareByYear = ParsePercents(e.Value?.ToString())" />
+                        <span class="muted small hint">@Strings["SetupListHint"]</span>
                     </dd>
                 </div>
                 <div>
@@ -70,6 +102,13 @@ else
                     <dd>
                         <input id="setup-forward-vintage" type="text" inputmode="decimal" value="@Percent(Draft.Parameters.ForwardVintageShare)" @onchange="e => SetPercent(e.Value?.ToString(), v => Draft.Parameters.ForwardVintageShare = v)" />
                         <span class="muted small hint">@Strings["SetupPercentHint"]</span>
+                    </dd>
+                </div>
+                <div>
+                    <dt><label for="setup-forward-schedule">@Strings["ScheduleOfSalesByVintage"]</label></dt>
+                    <dd>
+                        <input id="setup-forward-schedule" type="text" value="@Percents(Draft.Parameters.ForwardVintageShares)" @onchange="e => Draft.Parameters.ForwardVintageShares = ParsePercents(e.Value?.ToString())" />
+                        <span class="muted small hint">@Strings["SetupScheduleHint"]</span>
                     </dd>
                 </div>
                 <div>
@@ -105,6 +144,14 @@ else
                     <dd><input id="setup-unlimited-banking" type="checkbox" checked="@(Draft.Parameters.UnlimitedBanking ?? false)" @onchange="e => Draft.Parameters.UnlimitedBanking = e.Value is true" /></dd>
                 </div>
                 <div>
+                    <dt><label for="setup-automatic-banking">@Strings["AutomaticAllowanceBanking"]</label></dt>
+                    <dd><input id="setup-automatic-banking" type="checkbox" checked="@(Draft.Parameters.AutomaticBanking ?? true)" @onchange="e => Draft.Parameters.AutomaticBanking = e.Value is true" /></dd>
+                </div>
+                <div>
+                    <dt><label for="setup-unlimited-budget">@Strings["UnlimitedBudget"]</label></dt>
+                    <dd><input id="setup-unlimited-budget" type="checkbox" checked="@(Draft.Parameters.UnlimitedBudget ?? false)" @onchange="e => Draft.Parameters.UnlimitedBudget = e.Value is true" /></dd>
+                </div>
+                <div>
                     <dt><label for="setup-ai-difficulty">@Strings["AIDifficulty"]</label></dt>
                     <dd>
                         <select id="setup-ai-difficulty" value="@Difficulty(Draft.Parameters.AiDifficulty)" @onchange="e => Draft.Parameters.AiDifficulty = e.Value?.ToString()">
@@ -115,7 +162,7 @@ else
                         </select>
                     </dd>
                 </div>
-                <div><dt><label for="setup-years">@Strings["Year"]</label></dt><dd><input id="setup-years" type="text" inputmode="decimal" @bind="Draft.Parameters.Years" @bind:culture="CultureInfo.CurrentCulture" /></dd></div>
+                <div><dt><label for="setup-years">@Strings["NumberOfYears"]</label></dt><dd><input id="setup-years" type="text" inputmode="decimal" @bind="Draft.Parameters.Years" @bind:culture="CultureInfo.CurrentCulture" /></dd></div>
                 <div>
                     <dt><label for="setup-offset-limit">@Strings["OffsetUsageLimit"]</label></dt>
                     <dd>
@@ -131,16 +178,41 @@ else
                     </dd>
                 </div>
                 <div><dt><label for="setup-penalty">@Strings["PenaltyPerTonne"]</label></dt><dd><input id="setup-penalty" type="text" inputmode="decimal" @bind="Draft.Parameters.PenaltyPerTonne" @bind:culture="CultureInfo.CurrentCulture" /></dd></div>
+                <div><dt><label for="setup-penalty-multiplier">@Strings["CarbonPenaltyMultiplier"]</label></dt><dd><input id="setup-penalty-multiplier" type="text" inputmode="decimal" @bind="Draft.Parameters.CarbonPenaltyMultiplier" @bind:culture="CultureInfo.CurrentCulture" /></dd></div>
                 <div><dt><label for="setup-penalty-debit">@Strings["PenaltyAllowanceDebit"]</label></dt><dd><input id="setup-penalty-debit" type="text" inputmode="decimal" @bind="Draft.Parameters.PenaltyAllowanceDebit" @bind:culture="CultureInfo.CurrentCulture" /></dd></div>
                 <div><dt><label for="setup-floor">@Strings["AuctionFloorPrice"]</label></dt><dd><input id="setup-floor" type="text" inputmode="decimal" @bind="Draft.Parameters.AuctionFloorPrice" @bind:culture="CultureInfo.CurrentCulture" /></dd></div>
                 <div><dt><label for="setup-ceiling">@Strings["AuctionCeilingPrice"]</label></dt><dd><input id="setup-ceiling" type="text" inputmode="decimal" @bind="Draft.Parameters.AuctionCeilingPrice" @bind:culture="CultureInfo.CurrentCulture" /></dd></div>
-                <div><dt><label for="setup-auctions">@Strings["AuctionsPerYear"]</label></dt><dd><input id="setup-auctions" type="text" inputmode="decimal" @bind="Draft.Parameters.AuctionsPerYear" @bind:culture="CultureInfo.CurrentCulture" /></dd></div>
-                <div><dt><label for="setup-year-length">@Strings["YearLength"] (min)</label></dt><dd><input id="setup-year-length" type="text" inputmode="decimal" @bind="Draft.Parameters.YearLengthMinutes" @bind:culture="CultureInfo.CurrentCulture" /></dd></div>
-                <div><dt><label for="setup-auction-length">@Strings["AuctionDuration"] (min)</label></dt><dd><input id="setup-auction-length" type="text" inputmode="decimal" @bind="Draft.Parameters.AuctionDurationMinutes" @bind:culture="CultureInfo.CurrentCulture" /></dd></div>
+                <div><dt><label for="setup-auctions">@Strings["AuctionsPerYear"]</label></dt><dd><input id="setup-auctions" type="text" inputmode="decimal" @bind="Draft.Parameters.AuctionsPerYear" @bind:culture="CultureInfo.CurrentCulture" @bind:after="FitAuctionWindow" /></dd></div>
+                <div><dt><label for="setup-year-length">@Strings["DurationOfYear_mins"]</label></dt><dd><input id="setup-year-length" type="text" inputmode="decimal" @bind="Draft.Parameters.YearLengthMinutes" @bind:culture="CultureInfo.CurrentCulture" @bind:after="FitAuctionWindow" /></dd></div>
+                @* The original sets the auction window as a share of the year; the scenario file keeps it
+                   in minutes, so the share is what the trainer types and the minutes follow it. The gap
+                   between auctions is what the year's equal sections leave after each window. *@
+                <div>
+                    <dt><label for="setup-auction-share">@Strings["AuctionOpenDurationPercentage"]</label></dt>
+                    <dd>
+                        <input id="setup-auction-share" type="text" inputmode="decimal" value="@Percent(_auctionShare)" @onchange="e => SetPercent(e.Value?.ToString(), SetAuctionShare)" />
+                        <span class="muted small hint">@Strings["SetupPercentHint"]</span>
+                    </dd>
+                </div>
+                <div><dt>@Strings["IntervalTimeBetweenAuctions_mins"]</dt><dd id="setup-auction-gap">@AuctionGap()</dd></div>
                 <div>
                     <dt><label for="setup-volatility">@Strings["VolatilityBand"]</label></dt>
                     <dd>
                         <input id="setup-volatility" type="text" inputmode="decimal" value="@Percent(Draft.Parameters.VolatilityBand)" @onchange="e => SetPercent(e.Value?.ToString(), v => Draft.Parameters.VolatilityBand = v)" />
+                        <span class="muted small hint">@Strings["SetupPercentHint"]</span>
+                    </dd>
+                </div>
+                <div>
+                    <dt><label for="setup-market-order-limit">@Strings["MarketOrderVariationLimitPercent"]</label></dt>
+                    <dd>
+                        <input id="setup-market-order-limit" type="text" inputmode="decimal" placeholder="@Percent(Draft.Parameters.VolatilityBand)" value="@Percent(Draft.Parameters.MarketOrderVariationLimit)" @onchange="e => SetOptionalPercent(e.Value?.ToString(), v => Draft.Parameters.MarketOrderVariationLimit = v)" />
+                        <span class="muted small hint">@Strings["SetupPercentHint"]</span>
+                    </dd>
+                </div>
+                <div>
+                    <dt><label for="setup-emission-variation">@Strings["EmissionVariationRange"]</label></dt>
+                    <dd>
+                        <input id="setup-emission-variation" type="text" inputmode="decimal" value="@Percent(Draft.Parameters.EmissionVariationRange)" @onchange="e => SetOptionalPercent(e.Value?.ToString(), v => Draft.Parameters.EmissionVariationRange = v)" />
                         <span class="muted small hint">@Strings["SetupPercentHint"]</span>
                     </dd>
                 </div>
@@ -161,13 +233,19 @@ else
                 <label for="setup-all-credit">@Strings["CreditLimit"]<input id="setup-all-credit" type="text" inputmode="decimal" @bind="_allCredit" @bind:culture="CultureInfo.CurrentCulture" /></label>
                 <button class="button ghost small-button" id="setup-apply-to-all" @onclick="ApplyToAllCompanies">@Strings["AdminApplyToAll"]</button>
             </div>
+            <div class="segments">
+                <label for="setup-credit-factor">@Strings["CreditLimitFactor"]<input id="setup-credit-factor" type="text" inputmode="decimal" @bind="_creditFactor" @bind:culture="CultureInfo.CurrentCulture" /></label>
+                <button class="button ghost small-button" id="setup-apply-credit-factor" @onclick="ApplyCreditFactor">@Strings["AdminApplyToAll"]</button>
+            </div>
             <table class="grid">
                 <thead>
                     <tr>
                         <th>@Strings["AdminCompanyName"]</th>
                         <th>@Strings["Sector"]</th>
+                        <th>@Strings["OwnerKind"]</th>
                         <th>@Strings["Capital"]</th>
                         <th>@Strings["CreditLimit"]</th>
+                        <th></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -178,13 +256,134 @@ else
 
                         <tr>
                             <td><label class="sr-only" for="@(companyId + "-name")">@Strings["AdminCompanyName"]</label><input id="@(companyId + "-name")" type="text" @bind="company.Name" /></td>
-                            <td>@company.Sector</td>
+                            <td>
+                                <label class="sr-only" for="@(companyId + "-sector")">@Strings["AssignSector"]</label>
+                                <select id="@(companyId + "-sector")" value="@company.Sector" @onchange="e => company.Sector = e.Value?.ToString()">
+                                    @foreach (DraftSector sector in Draft.Sectors)
+                                    {
+                                        <option value="@sector.Name">@sector.Name</option>
+                                    }
+                                </select>
+                            </td>
+                            <td>
+                                <label class="sr-only" for="@(companyId + "-owner")">@Strings["OwnerKind"]</label>
+                                <select id="@(companyId + "-owner")" value="@company.OwnerKind" @onchange="e => company.OwnerKind = e.Value?.ToString()">
+                                    <option value="human">@Strings["OwnerHuman"]</option>
+                                    <option value="ai">@Strings["OwnerAi"]</option>
+                                </select>
+                            </td>
                             <td><label class="sr-only" for="@(companyId + "-capital")">@Strings["Capital"]</label><input id="@(companyId + "-capital")" type="text" inputmode="decimal" @bind="company.Capital" @bind:culture="CultureInfo.CurrentCulture" /></td>
                             <td><label class="sr-only" for="@(companyId + "-credit")">@Strings["CreditLimit"]</label><input id="@(companyId + "-credit")" type="text" inputmode="decimal" @bind="company.OverdraftLimit" @bind:culture="CultureInfo.CurrentCulture" /></td>
+                            <td><button class="button ghost small-button" id="@(companyId + "-delete")" @onclick="() => Draft.Companies.Remove(company)">@Strings["Delete"]</button></td>
                         </tr>
                     }
                 </tbody>
             </table>
+            @* A new company starts in the first sector, run by a person, with the first company's
+               finances; the trainer moves it, hands it to the AI and gives it units below. *@
+            <div class="segments">
+                <label for="setup-new-company-name">@Strings["AdminCompanyName"]<input id="setup-new-company-name" type="text" @bind="_newCompanyName" /></label>
+                <button class="button ghost small-button" id="setup-add-company" disabled="@string.IsNullOrWhiteSpace(_newCompanyName)" @onclick="AddCompany">@Strings["AddCompany"]</button>
+            </div>
+        </section>
+
+        <section class="card wide" tabindex="0">
+            <h2>@Strings["Units"]</h2>
+            <table class="grid">
+                <thead>
+                    <tr>
+                        <th>@Strings["Company"]</th>
+                        <th>@Strings["UnitName"]</th>
+                        <th>@Strings["BaselineEmissions"]</th>
+                        <th>@Strings["NormalOperatingProfit"]</th>
+                        <th>@Strings["MaximumQuantityOfAbatement"]</th>
+                        <th>@Strings["AllowReimplement"]</th>
+                        <th></th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (int c = 0; c < Draft.Companies.Count; c++)
+                    {
+                        DraftCompany company = Draft.Companies[c];
+
+                        for (int u = 0; u < company.Units.Count; u++)
+                        {
+                            DraftUnit unit = company.Units[u];
+                            string unitId = $"setup-unit-{c}-{u}";
+
+                            <tr>
+                                <td>@company.Name</td>
+                                <td><label class="sr-only" for="@(unitId + "-name")">@Strings["UnitName"]</label><input id="@(unitId + "-name")" type="text" @bind="unit.Name" /></td>
+                                <td><label class="sr-only" for="@(unitId + "-baseline")">@Strings["BaselineEmissions"]</label><input id="@(unitId + "-baseline")" type="text" inputmode="decimal" @bind="unit.BaselineEmissions" @bind:culture="CultureInfo.CurrentCulture" /></td>
+                                <td><label class="sr-only" for="@(unitId + "-profit")">@Strings["NormalOperatingProfit"]</label><input id="@(unitId + "-profit")" type="text" inputmode="decimal" @bind="unit.NormalOperatingProfit" @bind:culture="CultureInfo.CurrentCulture" /></td>
+                                <td><label class="sr-only" for="@(unitId + "-max-abatement")">@Strings["MaximumQuantityOfAbatement"]</label><input id="@(unitId + "-max-abatement")" type="text" inputmode="decimal" placeholder="100%" value="@Percent(unit.MaximumAbatementShare)" @onchange="e => SetOptionalPercent(e.Value?.ToString(), v => unit.MaximumAbatementShare = v)" /></td>
+                                <td><label class="sr-only" for="@(unitId + "-reimplement")">@Strings["AllowReimplement"]</label><input id="@(unitId + "-reimplement")" type="checkbox" checked="@(unit.AllowReimplement ?? false)" @onchange="e => unit.AllowReimplement = e.Value is true" /></td>
+                                <td><button class="button ghost small-button" id="@(unitId + "-abatement")" @onclick="() => ToggleUnitAbatement(unit)">@Strings["UnitAbatementConfiguration"] (@(unit.AbatementOptions?.Count ?? 0))</button></td>
+                                <td><button class="button ghost small-button" id="@(unitId + "-delete")" @onclick="() => company.Units.Remove(unit)">@Strings["DeleteUnit"]</button></td>
+                            </tr>
+
+                            if (_openUnit == unit)
+                            {
+                                List<DraftAbatementOption> own = unit.AbatementOptions ?? [];
+
+                                <tr>
+                                    <td colspan="8">
+                                        <h3>@Strings["UnitAbatementConfigurationFor_X", unit.Name ?? string.Empty]</h3>
+                                        <p class="muted small">@Strings["UnitAbatementHint"]</p>
+                                        <table class="grid">
+                                            <thead>
+                                                <tr>
+                                                    <th>@Strings["AdminAbatementCode"]</th>
+                                                    <th>@Strings["AdminAbatementName"]</th>
+                                                    <th>@Strings["AdminReductionShare"]</th>
+                                                    <th>@Strings["AdminUpfrontPerTonne"]</th>
+                                                    <th>@Strings["AdminNetRevenuePerTonne"]</th>
+                                                    <th>@Strings["AdminImplementationYears"]</th>
+                                                    <th>@Strings["AdminLifetimeYears"]</th>
+                                                    <th></th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @for (int o = 0; o < own.Count; o++)
+                                                {
+                                                    DraftAbatementOption option = own[o];
+                                                    string optionId = $"{unitId}-abatement-{o}";
+
+                                                    <tr>
+                                                        <td><label class="sr-only" for="@(optionId + "-code")">@Strings["AdminAbatementCode"]</label><input id="@(optionId + "-code")" type="text" @bind="option.Code" /></td>
+                                                        <td><label class="sr-only" for="@(optionId + "-name")">@Strings["AdminAbatementName"]</label><input id="@(optionId + "-name")" type="text" @bind="option.Name" /></td>
+                                                        <td><label class="sr-only" for="@(optionId + "-reduction")">@Strings["AdminReductionShare"]</label><input id="@(optionId + "-reduction")" type="text" inputmode="decimal" @bind="option.AnnualReductionShare" @bind:culture="CultureInfo.CurrentCulture" /></td>
+                                                        <td><label class="sr-only" for="@(optionId + "-upfront")">@Strings["AdminUpfrontPerTonne"]</label><input id="@(optionId + "-upfront")" type="text" inputmode="decimal" @bind="option.UpfrontCostPerTonne" @bind:culture="CultureInfo.CurrentCulture" /></td>
+                                                        <td><label class="sr-only" for="@(optionId + "-revenue")">@Strings["AdminNetRevenuePerTonne"]</label><input id="@(optionId + "-revenue")" type="text" inputmode="decimal" @bind="option.AnnualNetRevenuePerTonne" @bind:culture="CultureInfo.CurrentCulture" /></td>
+                                                        <td><label class="sr-only" for="@(optionId + "-implementation")">@Strings["AdminImplementationYears"]</label><input id="@(optionId + "-implementation")" type="text" inputmode="decimal" @bind="option.ImplementationYears" @bind:culture="CultureInfo.CurrentCulture" /></td>
+                                                        <td><label class="sr-only" for="@(optionId + "-lifetime")">@Strings["AdminLifetimeYears"]</label><input id="@(optionId + "-lifetime")" type="text" inputmode="decimal" @bind="option.LifetimeYears" @bind:culture="CultureInfo.CurrentCulture" /></td>
+                                                        <td><button class="button ghost small-button" @onclick="() => RemoveUnitOption(unit, option)">@Strings["AdminRemove"]</button></td>
+                                                    </tr>
+                                                }
+                                            </tbody>
+                                        </table>
+                                        <button class="button ghost small-button" id="@(unitId + "-add-option")" @onclick="() => (unit.AbatementOptions ??= []).Add(new DraftAbatementOption())">@Strings["AdminAddOption"]</button>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    }
+                </tbody>
+            </table>
+            <div class="segments">
+                <label for="setup-new-unit-company">
+                    @Strings["Company"]
+                    <select id="setup-new-unit-company" @bind="_newUnitCompany">
+                        @for (int c = 0; c < Draft.Companies.Count; c++)
+                        {
+                            <option value="@c">@Draft.Companies[c].Name</option>
+                        }
+                    </select>
+                </label>
+                <label for="setup-new-unit-name">@Strings["UnitName"]<input id="setup-new-unit-name" type="text" @bind="_newUnitName" /></label>
+                <button class="button ghost small-button" id="setup-add-unit" disabled="@(string.IsNullOrWhiteSpace(_newUnitName) || Draft.Companies.Count == 0)" @onclick="AddUnit">@Strings["AddUnit"]</button>
+            </div>
         </section>
 
         <section class="card wide" tabindex="0">
@@ -195,11 +394,13 @@ else
                 string sectorNameId = $"setup-sector-{s}-name";
                 string sectorShareId = $"setup-sector-{s}-share";
                 string sectorFreeShareId = $"setup-sector-{s}-free-share";
+                string sectorVariationId = $"setup-sector-{s}-variation";
 
                 <fieldset class="card">
                     <label for="@sectorNameId">@Strings["AdminSectorName"]<input id="@sectorNameId" type="text" @bind="sector.Name" /></label>
                     <label for="@sectorShareId">@Strings["AdminEmissionShare"]<input id="@sectorShareId" type="text" inputmode="decimal" step="0.01" @bind="sector.EmissionShare" @bind:culture="CultureInfo.CurrentCulture" /></label>
                     <label for="@sectorFreeShareId">@Strings["FreeAllowanceSectorAllocation"]<input id="@sectorFreeShareId" type="text" inputmode="decimal" placeholder="@Percent(Draft.Parameters.FreeAllocationShare)" value="@Percent(sector.FreeAllocationShare)" @onchange="e => SetOptionalPercent(e.Value?.ToString(), v => sector.FreeAllocationShare = v)" /></label>
+                    <label for="@sectorVariationId">@Strings["EmissionVariationRange"]<input id="@sectorVariationId" type="text" inputmode="decimal" placeholder="@Percent(Draft.Parameters.EmissionVariationRange ?? 0m)" value="@Percent(sector.EmissionVariationRange)" @onchange="e => SetOptionalPercent(e.Value?.ToString(), v => sector.EmissionVariationRange = v)" /></label>
 
                     <table class="grid">
                         <thead>
@@ -237,6 +438,15 @@ else
                     <button class="button ghost small-button" @onclick="() => sector.AbatementOptions.Add(new DraftAbatementOption())">@Strings["AdminAddOption"]</button>
                 </fieldset>
             }
+        </section>
+
+        <section class="card wide" tabindex="0">
+            @* A new sector starts with no share of the cap and no projects: the trainer gives it a share
+               (the shares must still add up to 100%) and at least one abatement option before creating. *@
+            <div class="segments">
+                <label for="setup-new-sector-name">@Strings["AdminSectorName"]<input id="setup-new-sector-name" type="text" @bind="_newSectorName" /></label>
+                <button class="button ghost small-button" id="setup-add-sector" disabled="@string.IsNullOrWhiteSpace(_newSectorName)" @onclick="AddSector">@Strings["AddNewSector"]</button>
+            </div>
         </section>
 
         <section class="card wide" tabindex="0">
@@ -279,6 +489,17 @@ else
     private string _pin = string.Empty;
     private decimal? _allCapital;
     private decimal? _allCredit;
+    private decimal? _auctionShare;
+    private decimal? _reductionTarget;
+    private decimal? _creditFactor;
+    private string _newSectorName = string.Empty;
+    private string _newCompanyName = string.Empty;
+    private string _newUnitName = string.Empty;
+    private int _newUnitCompany;
+    private DraftUnit? _openUnit;
+
+    // A scenario file is a few hundred kilobytes; a megabyte leaves room and refuses anything that is not one.
+    private const long MaximumScenarioBytes = 1024 * 1024;
 
     private ScenarioDraft? Draft => _draft;
 
@@ -288,7 +509,13 @@ else
         _registrationOpen = Context.Snapshot.Registration.Open;
         _pin = Context.Snapshot.Registration.Pin;
         _draft = await Session.SetupDraftAsync();
+        _auctionShare = AuctionShareOf(_draft);
     }
+
+    private static decimal? AuctionShareOf(ScenarioDraft? draft) =>
+        draft?.Parameters is { YearLengthMinutes: { } year and > 0m, AuctionsPerYear: { } auctions and > 0, AuctionDurationMinutes: { } window }
+            ? window * auctions / year
+            : null;
 
     /// <summary>
     /// A share written the way the rest of the console writes it: three hundredths reads as "3%" and
@@ -324,6 +551,212 @@ else
 
         SetPercent(text, set);
     }
+
+    /// <summary>A list of shares written as the percentages a trainer types, "90; 85; 80".</summary>
+    private static string Percents(IReadOnlyList<decimal>? shares) =>
+        shares is null ? string.Empty : string.Join("; ", shares.Select(share => (share * 100m).ToString("0.###", CultureInfo.CurrentCulture)));
+
+    /// <summary>
+    /// Reads a list of percentages back into shares. The separator is a semicolon, so a decimal comma
+    /// reads as one number; an empty box, or one that does not read, leaves the setting unset.
+    /// </summary>
+    private static List<decimal>? ParsePercents(string? text)
+    {
+        List<decimal> shares = [];
+
+        foreach (string part in (text ?? string.Empty).Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (!decimal.TryParse(part.TrimEnd('%').Trim(), NumberStyles.Number, CultureInfo.CurrentCulture, out decimal percent))
+            {
+                return null;
+            }
+
+            shares.Add(percent / 100m);
+        }
+
+        return shares.Count > 0 ? shares : null;
+    }
+
+    /// <summary>The reduction by the last year the yearly rate reaches, on the path chosen.</summary>
+    private decimal? ReductionTarget()
+    {
+        if (Draft?.Parameters is not { AnnualCapReductionRate: { } rate, Years: { } years and > 1 } parameters)
+        {
+            return null;
+        }
+
+        return _reductionTarget ?? (parameters.LinearCapReduction == true
+            ? rate * (years - 1)
+            : 1m - (decimal)Math.Pow((double)(1m - rate), years - 1));
+    }
+
+    /// <summary>A rate typed directly replaces any target, which then follows the rate.</summary>
+    private void SetRate(decimal? rate)
+    {
+        _reductionTarget = null;
+        Draft!.Parameters.AnnualCapReductionRate = rate;
+    }
+
+    private void SetReductionTarget(decimal? target)
+    {
+        _reductionTarget = target;
+        FitRateToTarget();
+    }
+
+    private void SetLinear(bool linear)
+    {
+        Draft!.Parameters.LinearCapReduction = linear;
+        FitRateToTarget();
+    }
+
+    /// <summary>Works the yearly rate out from the target the trainer typed, when they typed one.</summary>
+    private void FitRateToTarget()
+    {
+        if (Draft?.Parameters is { Years: { } years } parameters && _reductionTarget is { } target and >= 0m and < 1m)
+        {
+            parameters.AnnualCapReductionRate = Parameters.AnnualRateForTarget(target, years, parameters.LinearCapReduction == true);
+        }
+    }
+
+    /// <summary>
+    /// Gives every company a credit limit of the factor times what its units earn in a normal year.
+    /// Assumption: the original's `CreditLimitFactor` names no base; a year's operating profit is
+    /// the figure a lender would size a credit line on, so it is the base here.
+    /// </summary>
+    private void ApplyCreditFactor()
+    {
+        if (_creditFactor is not { } factor || factor < 0m)
+        {
+            return;
+        }
+
+        foreach (DraftCompany company in Draft?.Companies ?? [])
+        {
+            company.OverdraftLimit = factor * company.Units.Sum(unit => unit.NormalOperatingProfit ?? 0m);
+        }
+    }
+
+    /// <summary>Adds a sector with no share yet, and a growth band for it, so the draft still covers every sector.</summary>
+    private void AddSector()
+    {
+        string name = _newSectorName.Trim();
+
+        if (Draft is null || name.Length == 0 || Draft.Sectors.Any(sector => sector.Name == name))
+        {
+            return;
+        }
+
+        Draft.Sectors.Add(new DraftSector { Name = name, EmissionShare = 0m });
+        Draft.Parameters.BausGrowthBySector.Add(new DraftGrowth { Sector = name, MinAnnualRate = 0m, MaxAnnualRate = 0m });
+        _newSectorName = string.Empty;
+    }
+
+    /// <summary>Adds a company in the first sector, run by a person, with the first company's finances.</summary>
+    private void AddCompany()
+    {
+        string name = _newCompanyName.Trim();
+
+        if (Draft is null || name.Length == 0)
+        {
+            return;
+        }
+
+        DraftCompany? first = Draft.Companies.FirstOrDefault();
+        Draft.Companies.Add(new DraftCompany
+        {
+            Name = name,
+            Sector = Draft.Sectors.FirstOrDefault()?.Name,
+            OwnerKind = "human",
+            Capital = first?.Capital,
+            OverdraftLimit = first?.OverdraftLimit ?? 0m,
+        });
+        _newCompanyName = string.Empty;
+    }
+
+    /// <summary>Adds a unit to the chosen company; its emissions and profit are typed in the row it arrives in.</summary>
+    private void AddUnit()
+    {
+        string name = _newUnitName.Trim();
+
+        if (Draft is null || name.Length == 0 || _newUnitCompany < 0 || _newUnitCompany >= Draft.Companies.Count)
+        {
+            return;
+        }
+
+        Draft.Companies[_newUnitCompany].Units.Add(new DraftUnit { Name = name });
+        _newUnitName = string.Empty;
+    }
+
+    private void ToggleUnitAbatement(DraftUnit unit) => _openUnit = _openUnit == unit ? null : unit;
+
+    /// <summary>Takes a project off a unit's own menu; a unit with none left goes back to its sector menu only.</summary>
+    private static void RemoveUnitOption(DraftUnit unit, DraftAbatementOption option)
+    {
+        unit.AbatementOptions?.Remove(option);
+
+        if (unit.AbatementOptions is { Count: 0 })
+        {
+            unit.AbatementOptions = null;
+        }
+    }
+
+    private async Task DownloadAsync()
+    {
+        if (_draft is not null)
+        {
+            await JS.InvokeVoidAsync("carbonsimDownload", "scenario.json", _draft.ToJson());
+        }
+    }
+
+    /// <summary>
+    /// Fills the setup from an uploaded scenario file. The file is untrusted: it is read only up to a
+    /// size a scenario could have, and the engine's loader must accept it before it replaces the draft;
+    /// otherwise its problems are listed and the setup stays as it was.
+    /// </summary>
+    private async Task UploadAsync(InputFileChangeEventArgs e)
+    {
+        _errors = [];
+
+        try
+        {
+            using StreamReader reader = new(e.File.OpenReadStream(MaximumScenarioBytes));
+            ScenarioDraft draft = ScenarioDraft.Import(await reader.ReadToEndAsync(), e.File.Name);
+
+            _draft = draft;
+            _openUnit = null;
+            _auctionShare = AuctionShareOf(draft);
+            _reductionTarget = null;
+        }
+        catch (ScenarioLoadException exception)
+        {
+            _errors = [.. exception.Errors];
+        }
+        catch (IOException exception)
+        {
+            _errors = [Strings["SetupUploadTooLarge"], exception.Message];
+        }
+    }
+
+    private void SetAuctionShare(decimal? share)
+    {
+        _auctionShare = share;
+        FitAuctionWindow();
+    }
+
+    /// <summary>Sizes each auction window so the auctions together are open for the share the trainer set.</summary>
+    private void FitAuctionWindow()
+    {
+        if (Draft?.Parameters is { YearLengthMinutes: { } year and > 0m, AuctionsPerYear: { } auctions and > 0 } parameters && _auctionShare is { } share)
+        {
+            parameters.AuctionDurationMinutes = share * year / auctions;
+        }
+    }
+
+    /// <summary>The minutes between one auction closing and the next opening.</summary>
+    private string AuctionGap() =>
+        Draft?.Parameters is { YearLengthMinutes: { } year and > 0m, AuctionsPerYear: { } auctions and > 0, AuctionDurationMinutes: { } window }
+            ? ((year / auctions) - window).ToString("0.##", CultureInfo.CurrentCulture)
+            : "-";
 
     /// <summary>The level the select shows: a scenario that never names one plays at Normal.</summary>
     private static string Difficulty(string? named) =>

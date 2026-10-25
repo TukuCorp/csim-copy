@@ -1,3 +1,6 @@
+using CarbonSim.Engine.Domain;
+using CarbonSim.Engine.Run;
+
 namespace CarbonSim.Web.Admin;
 
 /// <summary>
@@ -48,6 +51,12 @@ public interface IAdminSession
     /// <summary>The end-of-year system modifications: offset usage limit, banking limit and cash penalty; null leaves one as it is.</summary>
     Task ChangeComplianceRulesAsync(Guid simulationId, decimal? offsetUsageLimit, decimal? bankingLimit, decimal? penaltyPerTonne, CancellationToken cancellationToken = default);
 
+    /// <summary>The end-of-year modifications for the years not yet granted: cap, reduction, free share, growth, offset supply.</summary>
+    Task ChangeFutureYearsAsync(Guid simulationId, FutureYearChange change, CancellationToken cancellationToken = default);
+
+    /// <summary>Moves a stopped clock to another point of the live year.</summary>
+    Task SetClockAsync(Guid simulationId, TimeSpan elapsed, CancellationToken cancellationToken = default);
+
     /// <summary>Calls off a pause after an auction that would resume itself.</summary>
     Task CancelAutoResumeAsync(Guid simulationId, CancellationToken cancellationToken = default);
 
@@ -61,6 +70,9 @@ public interface IAdminSession
     Task DisburseOffsetsAsync(Guid simulationId, int companyId, decimal volume, CancellationToken cancellationToken = default);
 
     Task AddAbatementAsync(Guid simulationId, int unitId, int optionIndex, CancellationToken cancellationToken = default);
+
+    /// <summary>Adds a project to a sector's menu, or changes the one with its code, for what is bought from now on.</summary>
+    Task SetAbatementOptionAsync(Guid simulationId, string sector, AbatementMenu option, CancellationToken cancellationToken = default);
 
     Task ApplyShockAsync(Guid simulationId, int unitId, int year, decimal deltaTonnes, CancellationToken cancellationToken = default);
 

@@ -157,6 +157,21 @@ public sealed class OtcMarketTests
     }
 
     [Fact]
+    public void An_offer_to_an_ai_unit_is_refused_and_nothing_is_set_aside()
+    {
+        // OTC is between people: a bot never answers, so an offer to one would only hang until the halt.
+        (Simulation simulation, OtcMarket otc) = Build();
+        Company seller = simulation.FindCompany(1);
+
+        Action toBot = () => otc.Send(simulation.FindUnit(1), simulation.FindUnit(3), Vintage1, price: 105m, volume: 200m);
+
+        toBot.Should().Throw<InvalidOperationException>().WithMessage("*AI*");
+        otc.Offers.Should().BeEmpty();
+        simulation.Ledger.Escrowed(seller, Vintage1).Should().Be(0m);
+        simulation.Ledger.Available(seller, Vintage1).Should().Be(1_000_000m);
+    }
+
+    [Fact]
     public void Both_sides_of_an_offer_can_see_it_while_it_is_pending()
     {
         (Simulation simulation, OtcMarket otc) = Build();

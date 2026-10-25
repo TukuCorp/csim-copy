@@ -1,5 +1,7 @@
 @page "/admin/run/{SimulationId:guid}"
 @layout AdminLayout
+@using CarbonSim.Engine.Domain
+@using CarbonSim.Engine.Run
 @using CarbonSim.Web.Simulations
 @inject IStringLocalizer<SharedStrings> Strings
 @inject AdminContext Context
@@ -78,6 +80,34 @@ else
                 <p class="notice notice-status" id="admin-year-over">@Strings["AdminYearOver"]</p>
             }
 
+            @* The clock is set only where the trainer could resume it (lesson 2): a running clock is
+               paused first, and a year that has used its time is closed rather than moved. *@
+            <div class="segments" id="admin-clock">
+                <strong>@Strings["SetSimulationClock"]</strong>
+                @if (run.CanResume)
+                {
+                    <label for="clock-month">
+                        @Strings["SetClockMonth"]
+                        <select id="clock-month" @bind="_clockMonth">
+                            @for (int month = 1; month <= 12; month++)
+                            {
+                                <option value="@month">@CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(month)</option>
+                            }
+                        </select>
+                    </label>
+                    <label for="clock-day">@Strings["SetClockDay"]<input id="clock-day" type="text" inputmode="decimal" @bind="_clockDay" @bind:culture="CultureInfo.CurrentCulture" /></label>
+                    <button class="button ghost small-button" id="admin-set-clock" @onclick="() => SetClockAsync(run)">@Strings["SetSimulationClock"]</button>
+                }
+                else if (run.State == "Running")
+                {
+                    <span class="muted small" id="admin-clock-hint">@Strings["SetClockNeedsPause"]</span>
+                }
+            </div>
+            @if (_clockNotice is { } clock)
+            {
+                <p class="notice @(clock.IsError ? "notice-error" : "notice-status")" role="status">@clock.Text</p>
+            }
+
             <label>
                 @Strings["AdminHaltWarn"]
                 <input id="admin-halt-warn" type="text" inputmode="decimal" min="0" @bind="_warnSeconds" @bind:culture="CultureInfo.CurrentCulture" />
@@ -122,7 +152,7 @@ else
             </p>
         </section>
 
-        <section class="card">
+        <section class="card" id="admin-announcement">
             <h2>@Strings["AdminAnnouncement"]</h2>
             <label for="announce-to">
                 @Strings["AdminAnnounceTo"]
@@ -209,6 +239,43 @@ else
             }
         </section>
 
+        @* A sector's project added or changed while the run is under way: the terms apply to what is
+           bought from now on, and a unit that has already bought the project keeps its own. *@
+        <section class="card" id="admin-abatement-edit">
+            <h2>@Strings["AddNewSectorAbatement"]</h2>
+            <label for="edit-abatement-sector">
+                @Strings["Sector"]
+                <select id="edit-abatement-sector" value="@_editSector" @onchange="e => ChooseEditSector(run, e.Value?.ToString())">
+                    @foreach (AdminSectorView sector in run.Sectors)
+                    {
+                        <option value="@sector.Name">@sector.Name</option>
+                    }
+                </select>
+            </label>
+            <label for="edit-abatement-option">
+                @Strings["EditAbatement"]
+                <select id="edit-abatement-option" value="@_editCode" @onchange="e => ChooseEditOption(run, e.Value?.ToString())">
+                    <option value="">@Strings["AddNewAbatement"]</option>
+                    @foreach (AbatementMenu option in MenuFor(run))
+                    {
+                        <option value="@option.Code">@option.Code @option.Name</option>
+                    }
+                </select>
+            </label>
+            <label for="edit-abatement-code">@Strings["AdminAbatementCode"]<input id="edit-abatement-code" type="text" disabled="@(_editCode.Length > 0)" @bind="_editForm.Code" /></label>
+            <label for="edit-abatement-name">@Strings["AdminAbatementName"]<input id="edit-abatement-name" type="text" @bind="_editForm.Name" /></label>
+            <label for="edit-abatement-reduction">@Strings["AdminReductionShare"] (%)<input id="edit-abatement-reduction" type="text" inputmode="decimal" @bind="_editForm.ReductionPercent" @bind:culture="CultureInfo.CurrentCulture" /></label>
+            <label for="edit-abatement-upfront">@Strings["AdminUpfrontPerTonne"]<input id="edit-abatement-upfront" type="text" inputmode="decimal" @bind="_editForm.UpfrontCostPerTonne" @bind:culture="CultureInfo.CurrentCulture" /></label>
+            <label for="edit-abatement-revenue">@Strings["AdminNetRevenuePerTonne"]<input id="edit-abatement-revenue" type="text" inputmode="decimal" @bind="_editForm.AnnualNetRevenuePerTonne" @bind:culture="CultureInfo.CurrentCulture" /></label>
+            <label for="edit-abatement-implementation">@Strings["AdminImplementationYears"]<input id="edit-abatement-implementation" type="text" inputmode="decimal" @bind="_editForm.ImplementationYears" @bind:culture="CultureInfo.CurrentCulture" /></label>
+            <label for="edit-abatement-lifetime">@Strings["AdminLifetimeYears"]<input id="edit-abatement-lifetime" type="text" inputmode="decimal" @bind="_editForm.LifetimeYears" @bind:culture="CultureInfo.CurrentCulture" /></label>
+            <button class="button" id="admin-save-abatement" @onclick="SaveAbatementOptionAsync">@Strings["AdminSave"]</button>
+            @if (_editNotice is { } edit)
+            {
+                <p class="notice @(edit.IsError ? "notice-error" : "notice-status")" role="status">@edit.Text</p>
+            }
+        </section>
+
         <section class="card">
             <h2>@Strings["AdminShock"]</h2>
             <label for="shock-unit">
@@ -248,6 +315,80 @@ else
             @if (_complianceNotice is { } compliance)
             {
                 <p class="notice @(compliance.IsError ? "notice-error" : "notice-status")" role="status">@compliance.Text</p>
+            }
+        </section>
+
+        <section class="card wide" tabindex="0" id="admin-future-modifications">
+            <h2>@Strings["EndOfYearModifications"]</h2>
+            <p class="muted small">@Strings["EndOfYearModificationsHint"]</p>
+            @if (run.FutureYears.Count == 0)
+            {
+                <p class="muted" id="admin-future-none">@Strings["NoYearsLeftToChange"]</p>
+            }
+            else
+            {
+                <table class="grid" id="admin-future-years">
+                    <thead>
+                        <tr>
+                            <th>@Strings["Year"]</th>
+                            <th>@Strings["Cap"]</th>
+                            <th>@Strings["FreeAllocationShare"]</th>
+                            <th>@Strings["FutureFreeAllocation"]</th>
+                            <th>@Strings["FutureToAuction"]</th>
+                            <th>@Strings["FutureOffsetSupply"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (AdminFutureYearView future in run.FutureYears)
+                        {
+                            <tr>
+                                <td>@future.Year</td>
+                                <td>@Display.Tonnes(future.Cap)</td>
+                                <td>@Display.Percent(future.FreeAllocationShare)</td>
+                                <td>@Display.Tonnes(future.FreeAllocation)</td>
+                                <td>@Display.Tonnes(future.Auctionable)</td>
+                                <td>@Display.Tonnes(future.OffsetSupply)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+
+                @* Every box starts empty, showing what is in force: a box left empty changes nothing, so
+                   a trainer moving the cap does not redraw the growth paths by accident. *@
+                <div class="segments">
+                    <label for="future-cap">@Strings["FutureCap_X", run.FutureYears[0].Year]<input id="future-cap" type="text" inputmode="decimal" placeholder="@Display.Tonnes(run.FutureYears[0].Cap)" @bind="_futureCap" @bind:culture="CultureInfo.CurrentCulture" /></label>
+                    <label for="future-rate">@Strings["AnnualCapReductionRate"] (%)<input id="future-rate" type="text" inputmode="decimal" placeholder="@Display.Percent2(run.Parameters.AnnualCapReductionRate)" @bind="_futureRatePercent" @bind:culture="CultureInfo.CurrentCulture" /></label>
+                    <label for="future-free-share">@Strings["FreeAllocationShare"] (%)<input id="future-free-share" type="text" inputmode="decimal" placeholder="@Display.Percent(run.FutureYears[0].FreeAllocationShare)" @bind="_futureFreePercent" @bind:culture="CultureInfo.CurrentCulture" /></label>
+                    <label for="future-offset-factor">@Strings["OffsetSupplyAdjustments"] (%)<input id="future-offset-factor" type="text" inputmode="decimal" placeholder="100" @bind="_futureOffsetPercent" @bind:culture="CultureInfo.CurrentCulture" /></label>
+                </div>
+                <table class="grid">
+                    <thead>
+                        <tr>
+                            <th>@Strings["Sector"]</th>
+                            <th>@Strings["AdminMinimumRate"] (%)</th>
+                            <th>@Strings["AdminMaximumRate"] (%)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (int g = 0; g < _futureGrowth.Count; g++)
+                        {
+                            FutureGrowth growth = _futureGrowth[g];
+                            string minId = $"future-growth-{g}-min";
+                            string maxId = $"future-growth-{g}-max";
+
+                            <tr>
+                                <td>@growth.Sector</td>
+                                <td><label class="sr-only" for="@minId">@Strings["AdminMinimumRate"]</label><input id="@minId" type="text" inputmode="decimal" placeholder="@Display.Percent(growth.CurrentMin)" @bind="growth.MinPercent" @bind:culture="CultureInfo.CurrentCulture" /></td>
+                                <td><label class="sr-only" for="@maxId">@Strings["AdminMaximumRate"]</label><input id="@maxId" type="text" inputmode="decimal" placeholder="@Display.Percent(growth.CurrentMax)" @bind="growth.MaxPercent" @bind:culture="CultureInfo.CurrentCulture" /></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                <button class="button" id="admin-change-future-years" @onclick="ChangeFutureYearsAsync">@Strings["AdminApply"]</button>
+            }
+            @if (_futureNotice is { } futureNotice)
+            {
+                <p class="notice @(futureNotice.IsError ? "notice-error" : "notice-status")" role="status">@futureNotice.Text</p>
             }
         </section>
 
@@ -366,6 +507,23 @@ else
     private int _shockUnitId;
     private int _shockYear = 1;
     private decimal _shockTonnes;
+    private ConsoleNotice? _futureNotice;
+    private decimal? _futureCap;
+    private decimal? _futureRatePercent;
+    private decimal? _futureFreePercent;
+    private decimal? _futureOffsetPercent;
+    private List<FutureGrowth> _futureGrowth = [];
+    private ConsoleNotice? _clockNotice;
+    private int _clockMonth = 1;
+    private int _clockDay = 1;
+
+    private ConsoleNotice? _editNotice;
+    private string _editSector = string.Empty;
+    private string _editCode = string.Empty;
+    private AbatementForm _editForm = new();
+
+    private IReadOnlyList<AbatementMenu> MenuFor(AdminRunDetail run) =>
+        run.Sectors.FirstOrDefault(sector => sector.Name == _editSector)?.AbatementMenu ?? [];
 
     private IReadOnlyList<AdminAbatementOptionView> OptionsFor(AdminRunDetail run) =>
         run.Units.FirstOrDefault(unit => unit.Id == _abatementUnitId)?.Opportunities ?? [];
@@ -386,10 +544,21 @@ else
         _shockUnitId = Selected(_shockUnitId, run.Units.Select(unit => unit.Id));
         _offsetUnitId = Selected(_offsetUnitId, run.Units.Select(unit => unit.Id));
 
+        if (run.Sectors.Count > 0 && run.Sectors.All(sector => sector.Name != _editSector))
+        {
+            _editSector = run.Sectors[0].Name;
+        }
+
         if (_floor <= 0m)
         {
             _floor = run.Parameters.AuctionFloorPrice;
             _ceiling = run.Parameters.AuctionCeilingPrice;
+        }
+
+        // One growth row per sector, kept across refreshes so what the trainer typed stays put.
+        if (_futureGrowth.Count != run.Parameters.BausGrowth.Count)
+        {
+            _futureGrowth = [.. run.Parameters.BausGrowth.Select(growth => new FutureGrowth(growth.Sector, growth.MinAnnualRate, growth.MaxAnnualRate))];
         }
 
         // The modifications open on the rules in force, in per cent as the trainer reads them.
@@ -526,6 +695,41 @@ else
             notice => _abatementNotice = notice);
     }
 
+    private void ChooseEditSector(AdminRunDetail run, string? sector)
+    {
+        _editSector = sector ?? string.Empty;
+        ChooseEditOption(run, string.Empty);
+    }
+
+    /// <summary>A project chosen fills the form with its terms; the empty choice starts a new one.</summary>
+    private void ChooseEditOption(AdminRunDetail run, string? code)
+    {
+        _editCode = code ?? string.Empty;
+        _editForm = MenuFor(run).FirstOrDefault(option => option.Code == _editCode) is { } option
+            ? AbatementForm.From(option)
+            : new AbatementForm();
+    }
+
+    private Task SaveAbatementOptionAsync()
+    {
+        AbatementMenu option;
+
+        try
+        {
+            option = _editForm.ToMenu();
+        }
+        catch (ArgumentException exception)
+        {
+            _editNotice = new ConsoleNotice(exception.Message, IsError: true);
+            return Task.CompletedTask;
+        }
+
+        return ActAsync(
+            session => session.SetAbatementOptionAsync(SimulationId, _editSector, option),
+            Strings["NewAbatementSaved_X_Y", $"{option.Code} {option.Name}", _editSector],
+            notice => _editNotice = notice);
+    }
+
     private Task ApplyShockAsync()
     {
         if (Run is not { } run || _shockUnitId <= 0)
@@ -546,6 +750,40 @@ else
             session => session.ChangeComplianceRulesAsync(SimulationId, _offsetLimitPercent / 100m, _bankingLimitPercent / 100m, _penalty),
             Strings["SystemModificationsApplied"],
             notice => _complianceNotice = notice);
+
+    /// <summary>The modifications for the years not yet granted; only the boxes the trainer filled in are sent.</summary>
+    private Task ChangeFutureYearsAsync()
+    {
+        FutureYearChange change = new()
+        {
+            Cap = _futureCap,
+            AnnualCapReductionRate = _futureRatePercent / 100m,
+            FreeAllocationShare = _futureFreePercent / 100m,
+            OffsetSupplyFactor = _futureOffsetPercent / 100m,
+            Growth =
+            [
+                .. _futureGrowth
+                    .Where(growth => growth.MinPercent is not null && growth.MaxPercent is not null)
+                    .Select(growth => new SectorBausGrowth(growth.Sector, growth.MinPercent!.Value / 100m, growth.MaxPercent!.Value / 100m)),
+            ],
+        };
+
+        return ActAsync(
+            session => session.ChangeFutureYearsAsync(SimulationId, change),
+            Strings["FutureYearsChanged"],
+            notice => _futureNotice = notice);
+    }
+
+    /// <summary>Moves the stopped clock to the virtual date chosen.</summary>
+    private Task SetClockAsync(AdminRunDetail run)
+    {
+        TimeSpan elapsed = Display.ElapsedFor(_clockMonth, _clockDay, run.Parameters.YearLength);
+
+        return ActAsync(
+            session => session.SetClockAsync(SimulationId, elapsed),
+            Strings["AdminClockSet", Display.VirtualDate(elapsed, run.Parameters.YearLength)],
+            notice => _clockNotice = notice);
+    }
 
     private Task CancelAutoResumeAsync() =>
         Context.ActAsync(session => session.CancelAutoResumeAsync(SimulationId), Strings["CancelUnpause"]);
@@ -572,6 +810,60 @@ else
             : new ConsoleNotice(success, IsError: false));
     }
 
+    /// <summary>The Edit Abatement form: a sector's project as the trainer types it, the reduction as a percentage.</summary>
+    private sealed class AbatementForm
+    {
+        public string? Code { get; set; }
+
+        public string? Name { get; set; }
+
+        public decimal? ReductionPercent { get; set; }
+
+        public decimal? UpfrontCostPerTonne { get; set; }
+
+        public decimal? AnnualNetRevenuePerTonne { get; set; }
+
+        public decimal? ImplementationYears { get; set; }
+
+        public int? LifetimeYears { get; set; }
+
+        // Dividing by a one written with trailing zeros drops the zeros a percentage picks up, so 0.05 reads 5.
+        public static AbatementForm From(AbatementMenu option) => new()
+        {
+            Code = option.Code,
+            Name = option.Name,
+            ReductionPercent = option.AnnualReductionShare * 100m / 1.0000000000000000000000000000m,
+            UpfrontCostPerTonne = option.UpfrontCostPerTonne,
+            AnnualNetRevenuePerTonne = option.AnnualNetRevenuePerTonne,
+            ImplementationYears = option.ImplementationYears,
+            LifetimeYears = option.LifetimeYears,
+        };
+
+        /// <summary>The project as the engine takes it; a field left empty is refused there with the rest.</summary>
+        public AbatementMenu ToMenu() => new(
+            Code ?? string.Empty,
+            Name ?? string.Empty,
+            (ReductionPercent ?? 0m) / 100m,
+            UpfrontCostPerTonne ?? -1m,
+            AnnualNetRevenuePerTonne ?? 0m,
+            ImplementationYears ?? -1m,
+            LifetimeYears ?? 0);
+    }
+
     /// <summary>What a console form has to say for itself.</summary>
     private sealed record ConsoleNotice(string Text, bool IsError);
+
+    /// <summary>One sector's row in the growth modification: the band in force, and what the trainer typed.</summary>
+    private sealed class FutureGrowth(string sector, decimal currentMin, decimal currentMax)
+    {
+        public string Sector { get; } = sector;
+
+        public decimal CurrentMin { get; } = currentMin;
+
+        public decimal CurrentMax { get; } = currentMax;
+
+        public decimal? MinPercent { get; set; }
+
+        public decimal? MaxPercent { get; set; }
+    }
 }
