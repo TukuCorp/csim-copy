@@ -2179,3 +2179,14 @@ recount files below once they exist. Do not re-read the audits from scratch.
   - [ ] Admin #38 currency per exercise (code and symbol) instead of host-wide
 - [ ] Build test-first; gate (build 0 warnings, format clean, each test project green after the last
       edit); docs (runbook, tester guide, handover); review and re-score here
+
+## Explainer page and strategy test (2026-11-02)
+
+- [x] Published a plain-English explainer: reports/carbonsim-explainer.html, built by reports/strategy-lab/build_explainer.py
+- [x] Strategy test on the copy, outside the solution: reports/strategy-lab/ (23 plans x 4 firm types x 3 seeds = 276 games, plus a crowd test)
+
+Review: full suite run the same day: Engine 441 + 1 skipped, Data 25, Web 337 + 1 skipped. Short firms: two cheapest
+projects in year 1 plus buying three years of need in year 1 scores 25.33 per tonne against 41.22 for plain play,
+but stocking up loses once 34 firms copy it (55.15 against 44.75) and 80 copying leaves about half non-compliant.
+Bots score 39.37 but spend 87.27 in cash, because the board spreads project capital over its life. No engine code
+changed. Scripted single-company runs on placeholder menus; not run on the original or with people.
