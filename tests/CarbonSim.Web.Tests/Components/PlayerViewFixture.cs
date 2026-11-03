@@ -45,7 +45,6 @@ internal static class PlayerViewFixture
             250_000m,
             Books(vintage1, vintage2),
             [vintage1, vintage2, ProductView.Offset],
-            new AuctionPriceSummaryView(100m, 120m, 110m, 115m, 110m),
             [new CounterpartyView(99, "Red River Unit 1", "Red River Power", "Power", Automated: true)],
             [Offer(7, mine: false)],
             [Offer(6, mine: true)],

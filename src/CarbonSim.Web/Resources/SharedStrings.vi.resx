@@ -592,4 +592,8 @@
   <data name="OrderState_PartiallyFilled" xml:space="preserve"><value>Đã khớp một phần, vẫn đang chờ</value></data>
   <data name="OrderState_Filled" xml:space="preserve"><value>Đã khớp hết</value></data>
   <data name="OrderState_Cancelled" xml:space="preserve"><value>Đã hủy</value></data>
+  <data name="OtcHighestOpenOffer" xml:space="preserve"><value>Chào giá cao nhất đang mở</value></data>
+  <data name="AuctionLowest" xml:space="preserve"><value>Giá thấp nhất</value></data>
+  <data name="AuctionLastCleared" xml:space="preserve"><value>Giá gần nhất</value></data>
+  <data name="AuctionHighest" xml:space="preserve"><value>Giá cao nhất</value></data>
 </root>

@@ -44,6 +44,18 @@
       "expect_output": "Passed!"
     },
     {
+      "id": "market-summary-engine",
+      "claim": "the engine gives a vintage's auction low, cleared, high and average, and the OTC best bid as the highest open offer for the product",
+      "run": "dotnet test tests/CarbonSim.Engine.Tests --nologo -v q --filter FullyQualifiedName~MarketSummaryTests",
+      "expect_output": "Passed!.*Passed:\\s+3"
+    },
+    {
+      "id": "market-summary-screen",
+      "claim": "the exchange strip shows those figures per product through the real host",
+      "run": "dotnet test tests/CarbonSim.Web.Tests --nologo -v q --filter \"FullyQualifiedName~MarketSummaryHost|FullyQualifiedName~ExchangeSummary\"",
+      "expect_output": "Passed!"
+    },
+    {
       "id": "golden-unchanged",
       "claim": "the fidelity golden has not moved from main, and the fidelity suite still passes against it",
       "run": "git diff --exit-code origin/main -- tests/CarbonSim.Engine.Tests/Golden && dotnet test tests/CarbonSim.Engine.Tests --nologo -v q --filter FullyQualifiedName~FidelityTests",

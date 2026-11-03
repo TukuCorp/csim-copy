@@ -37,7 +37,6 @@ public sealed record PlayerView(
     decimal AllowancesToBeAuctionedThisYear,
     IReadOnlyList<ProductBookView> Books,
     IReadOnlyList<ProductView> TradableProducts,
-    AuctionPriceSummaryView AuctionPrices,
     IReadOnlyList<CounterpartyView> Counterparties,
     IReadOnlyList<OtcOfferView> OffersToAnswer,
     IReadOnlyList<OtcOfferView> MyOffers,
@@ -368,6 +367,12 @@ public sealed record ProductBookView(
     /// <summary>The price of the product's latest deal in either market, exchange or OTC.</summary>
     public decimal? MarketLastTrade { get; init; }
 
+    /// <summary>The highest price among the OTC offers still open for the product, or null when none is.</summary>
+    public decimal? OtcBestBid { get; init; }
+
+    /// <summary>Where the product has cleared at auction; null for offsets and before its first sale.</summary>
+    public AuctionPriceSummaryView? AuctionPrices { get; init; }
+
     /// <summary>How many orders the book has taken: those that traded and those still resting.</summary>
     public int OrdersAccepted { get; init; }
 
@@ -384,8 +389,8 @@ public sealed record BookLevelsView(IReadOnlyList<BookLevelView> Bids, IReadOnly
 /// <summary>One product's price range in one virtual month of a year, for the price chart's candles.</summary>
 public sealed record PeriodPriceView(int Year, int Month, decimal Open, decimal High, decimal Low, decimal Close, decimal Volume);
 
-/// <summary>Where the auctions have cleared, for the exchange screen's summary strip.</summary>
-public sealed record AuctionPriceSummaryView(decimal? Low, decimal? High, decimal? Average, decimal? Last, decimal? ThisYearAverage);
+/// <summary>Where one vintage has cleared at auction, for the exchange screen's summary strip.</summary>
+public sealed record AuctionPriceSummaryView(decimal Low, decimal Cleared, decimal High, decimal Average);
 
 /// <summary>A unit another company owns, which an offer may be addressed to.</summary>
 public sealed record CounterpartyView(int UnitId, string UnitName, string CompanyName, string SectorName, bool Automated)

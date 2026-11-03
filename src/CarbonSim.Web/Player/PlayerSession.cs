@@ -326,7 +326,6 @@ public sealed class PlayerSession : IPlayerSession
             started ? AuctionableForYear(run, year) : 0m,
             BuildBooks(simulation, run, company, tradable),
             tradable,
-            BuildAuctionPrices(run),
             BuildCounterparties(run, company),
             BuildOffersToAnswer(run, company),
             BuildMyOffers(run, company),
@@ -692,6 +691,8 @@ public sealed class PlayerSession : IPlayerSession
                 MarketLastTrade = last.Market,
                 OrdersAccepted = activity.OrdersAccepted,
                 TotalVolume = activity.TotalVolume,
+                OtcBestBid = run.Otc.BestBidFor(product),
+                AuctionPrices = AuctionPricesOf(run, view),
             });
         }
 
@@ -748,37 +749,10 @@ public sealed class PlayerSession : IPlayerSession
                 group.Sum(trade => trade.Volume))),
     ];
 
-    private static AuctionPriceSummaryView BuildAuctionPrices(HostedRun run)
-    {
-        return run.Shared("auction-prices", () => BuildAuctionPricesCore(run));
-    }
-
-    private static AuctionPriceSummaryView BuildAuctionPricesCore(HostedRun run)
-    {
-        List<decimal> all =
-        [
-            .. run.Auctions.Auctions
-                .SelectMany(auction => auction.Results)
-                .Where(result => result.ClearingPrice is not null && result.VolumeSold > 0m)
-                .Select(result => result.ClearingPrice!.Value),
-        ];
-
-        List<decimal> thisYear =
-        [
-            .. run.Auctions.Auctions
-                .Where(auction => auction.Year == run.Simulation.CurrentYear)
-                .SelectMany(auction => auction.Results)
-                .Where(result => result.ClearingPrice is not null && result.VolumeSold > 0m)
-                .Select(result => result.ClearingPrice!.Value),
-        ];
-
-        return new AuctionPriceSummaryView(
-            all.Count == 0 ? null : all.Min(),
-            all.Count == 0 ? null : all.Max(),
-            all.Count == 0 ? null : all.Average(),
-            all.Count == 0 ? null : all[^1],
-            thisYear.Count == 0 ? null : thisYear.Average());
-    }
+    private static AuctionPriceSummaryView? AuctionPricesOf(HostedRun run, ProductView product) =>
+        !product.IsOffset && run.Auctions.PricesFor(product.Vintage) is { } prices
+            ? new AuctionPriceSummaryView(prices.Low, prices.Cleared, prices.High, prices.Average)
+            : null;
 
     private static IReadOnlyList<CounterpartyView> BuildCounterparties(HostedRun run, Company company)
     {

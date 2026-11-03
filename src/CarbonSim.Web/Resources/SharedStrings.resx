@@ -592,4 +592,8 @@
   <data name="OrderState_PartiallyFilled" xml:space="preserve"><value>Part filled, still working</value></data>
   <data name="OrderState_Filled" xml:space="preserve"><value>Filled</value></data>
   <data name="OrderState_Cancelled" xml:space="preserve"><value>Cancelled</value></data>
+  <data name="OtcHighestOpenOffer" xml:space="preserve"><value>Top open offer</value></data>
+  <data name="AuctionLowest" xml:space="preserve"><value>Lowest price</value></data>
+  <data name="AuctionLastCleared" xml:space="preserve"><value>Latest price</value></data>
+  <data name="AuctionHighest" xml:space="preserve"><value>Highest price</value></data>
 </root>
