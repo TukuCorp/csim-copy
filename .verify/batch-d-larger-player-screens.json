@@ -38,6 +38,12 @@
       "expect_output": "Passed!"
     },
     {
+      "id": "console-functions-split",
+      "claim": "the console's fines, offsets, messages, abatement, shocks, modifications and auto trade each have a page and a menu link, and still act, including in a browser",
+      "run": "dotnet test tests/CarbonSim.Web.Tests --nologo -v q --filter \"FullyQualifiedName~ConsoleFunctions|FullyQualifiedName~AdminActions|FullyQualifiedName~AbatementEditScreen|FullyQualifiedName~FutureYearsScreen|FullyQualifiedName~PlaywrightFeedback\"",
+      "expect_output": "Passed!"
+    },
+    {
       "id": "golden-unchanged",
       "claim": "the fidelity golden has not moved from main, and the fidelity suite still passes against it",
       "run": "git diff --exit-code origin/main -- tests/CarbonSim.Engine.Tests/Golden && dotnet test tests/CarbonSim.Engine.Tests --nologo -v q --filter FullyQualifiedName~FidelityTests",

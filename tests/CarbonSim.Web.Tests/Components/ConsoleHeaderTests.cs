@@ -29,7 +29,7 @@ public sealed class ConsoleHeaderTests : AdminScreenTestContext
         header.Should().Contain(Display.VirtualDate(run.Parameters.YearLength - run.TimeLeftInYear, run.Parameters.YearLength));
         header.Should().Contain(Display.Duration(run.TimeLeftInYear));
         layout.Find("#console-clock .pill").TextContent.Trim().Should().Be(Display.State(Strings, run.State));
-        layout.Find("#console-messages").GetAttribute("href").Should().Be(AdminRoute.Run(SimulationId) + "#admin-announcement");
+        layout.Find("#console-messages").GetAttribute("href").Should().Be(AdminRoute.Messages(SimulationId));
     }
 
     [Fact]

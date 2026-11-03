@@ -53,7 +53,7 @@ public sealed class AdminActionsTests : AdminScreenTestContext
     [Fact]
     public void Hiding_messaging_asks_the_session_to_switch_it_off()
     {
-        Render().Find("#admin-messaging-toggle").Click();
+        RenderPage<AdminMessages>().Find("#admin-messaging-toggle").Click();
 
         Session.Actions.Should().ContainSingle().Which.Should().Be("messaging:False");
     }
@@ -61,7 +61,7 @@ public sealed class AdminActionsTests : AdminScreenTestContext
     [Fact]
     public void Fining_a_unit_sends_the_unit_amount_and_reason()
     {
-        IRenderedComponent<AdminRun> page = Render();
+        IRenderedComponent<AdminFines> page = RenderPage<AdminFines>();
         page.Find("#fine-unit").Change("1");
         page.Find("#fine-amount").Change("5000");
         page.Find("#fine-description").Change("late report");
@@ -73,7 +73,7 @@ public sealed class AdminActionsTests : AdminScreenTestContext
     [Fact]
     public void Disbursing_offsets_sends_the_company_and_volume()
     {
-        IRenderedComponent<AdminRun> page = Render();
+        IRenderedComponent<AdminOffsets> page = RenderPage<AdminOffsets>();
         page.Find("#offset-unit").Change("1");
         page.Find("#offset-volume").Change("1500");
         page.FindAll("button").First(button => button.TextContent.Contains("Hand out offsets", StringComparison.Ordinal)).Click();
@@ -84,7 +84,7 @@ public sealed class AdminActionsTests : AdminScreenTestContext
     [Fact]
     public void Adding_abatement_sends_the_unit_and_project()
     {
-        IRenderedComponent<AdminRun> page = Render();
+        IRenderedComponent<AdminAbatement> page = RenderPage<AdminAbatement>();
         page.Find("#abatement-unit").Change("1");
         page.Find("#abatement-option").Change("0");
         page.FindAll("button").First(button => button.TextContent.Contains("Add abatement for a unit", StringComparison.Ordinal)).Click();
@@ -95,7 +95,7 @@ public sealed class AdminActionsTests : AdminScreenTestContext
     [Fact]
     public void An_end_of_year_modification_sends_the_year_and_the_change()
     {
-        IRenderedComponent<AdminRun> page = Render();
+        IRenderedComponent<AdminShocks> page = RenderPage<AdminShocks>();
         page.Find("#shock-unit").Change("1");
         page.Find("#shock-year").Change("1");
         page.Find("#shock-tonnes").Change("40000");
@@ -107,7 +107,7 @@ public sealed class AdminActionsTests : AdminScreenTestContext
     [Fact]
     public void Turning_a_units_auto_trade_on_asks_the_session_for_it()
     {
-        IRenderedComponent<AdminRun> page = Render();
+        IRenderedComponent<AdminAutoTrade> page = RenderPage<AdminAutoTrade>();
         page.FindAll("button").First(button => button.TextContent.Trim() == "On").Click();
 
         Session.Actions.Should().ContainSingle().Which.Should().Be("autotrade:1:True");
@@ -127,18 +127,19 @@ public sealed class AdminActionsTests : AdminScreenTestContext
     [Fact]
     public void The_forms_open_on_a_choice_and_their_labels_name_their_controls()
     {
-        IRenderedComponent<AdminRun> page = Render();
+        IRenderedComponent<AdminFines> fines = RenderPage<AdminFines>();
+        IRenderedComponent<AdminOffsets> offsets = RenderPage<AdminOffsets>();
 
-        page.Find("#fine-unit").GetAttribute("value").Should().Be("1", "the fine form opens on the first unit");
-        page.Find("#offset-unit").GetAttribute("value").Should().Be("1", "the offset form opens on the first unit");
-        page.Find("label[for='fine-unit']").Should().NotBeNull("a label has to name the control it belongs to");
-        page.Find("label[for='offset-unit']").Should().NotBeNull();
+        fines.Find("#fine-unit").GetAttribute("value").Should().Be("1", "the fine form opens on the first unit");
+        offsets.Find("#offset-unit").GetAttribute("value").Should().Be("1", "the offset form opens on the first unit");
+        fines.Find("label[for='fine-unit']").Should().NotBeNull("a label has to name the control it belongs to");
+        offsets.Find("label[for='offset-unit']").Should().NotBeNull();
     }
 
     [Fact]
     public void A_fine_without_a_description_is_refused_where_the_form_is()
     {
-        IRenderedComponent<AdminRun> page = Render();
+        IRenderedComponent<AdminFines> page = RenderPage<AdminFines>();
         page.Find("#fine-description").Change(string.Empty);
         page.FindAll("button").First(button => button.TextContent.Contains("Fine a unit", StringComparison.Ordinal)).Click();
 
@@ -149,7 +150,7 @@ public sealed class AdminActionsTests : AdminScreenTestContext
     [Fact]
     public void A_fine_that_goes_through_says_what_it_did_beside_the_button()
     {
-        IRenderedComponent<AdminRun> page = Render();
+        IRenderedComponent<AdminFines> page = RenderPage<AdminFines>();
         page.Find("#fine-amount").Change("5000");
         page.Find("#fine-description").Change("late report");
         page.FindAll("button").First(button => button.TextContent.Contains("Fine a unit", StringComparison.Ordinal)).Click();
@@ -161,7 +162,7 @@ public sealed class AdminActionsTests : AdminScreenTestContext
     [Fact]
     public void The_messaging_control_reads_out_the_state_and_what_the_button_will_do()
     {
-        IRenderedComponent<AdminRun> page = Render();
+        IRenderedComponent<AdminMessages> page = RenderPage<AdminMessages>();
 
         page.Find("#admin-messaging-state").TextContent.Trim().Should().Be(Localizer(Services)["AdminOn"].Value);
         page.Find("#admin-messaging-toggle").TextContent.Should().Contain(Localizer(Services)["AdminSwitchOff"].Value);
@@ -171,7 +172,7 @@ public sealed class AdminActionsTests : AdminScreenTestContext
             Run = AdminViewFixture.Detail(SimulationId, "Running") with { MessagingEnabled = false },
         };
 
-        IRenderedComponent<AdminRun> off = Render();
+        IRenderedComponent<AdminMessages> off = RenderPage<AdminMessages>();
 
         off.Find("#admin-messaging-state").TextContent.Trim().Should().Be(Localizer(Services)["AdminOff"].Value);
         off.Find("#admin-messaging-toggle").TextContent.Should().Contain(Localizer(Services)["AdminSwitchOn"].Value);
@@ -280,7 +281,7 @@ public sealed class AdminActionsTests : AdminScreenTestContext
     [Fact]
     public void An_announcement_goes_to_the_room_or_to_the_company_the_trainer_picks()
     {
-        IRenderedComponent<AdminRun> page = Render();
+        IRenderedComponent<AdminMessages> page = RenderPage<AdminMessages>();
         page.Find("#announce-text").Change("Auction 2 opens in five minutes");
         page.Find("#admin-announce").Click();
 
@@ -316,7 +317,7 @@ public sealed class AdminActionsTests : AdminScreenTestContext
     [Fact]
     public void The_end_of_year_modifications_send_the_offset_limit_banking_limit_and_penalty()
     {
-        IRenderedComponent<AdminRun> page = Render();
+        IRenderedComponent<AdminModifications> page = RenderPage<AdminModifications>();
 
         page.Find("#compliance-offset-limit").GetAttribute("value").Should().Be("10", "the form opens on the rules in force, in per cent");
         page.Find("#compliance-offset-limit").Change("5");
@@ -357,6 +358,11 @@ public sealed class AdminActionsTests : AdminScreenTestContext
         services.GetRequiredService<IStringLocalizer<SharedStrings>>();
 
     private IRenderedComponent<AdminRun> Render() => RenderComponent<AdminRun>(parameters => parameters
+        .AddCascadingValue(Snapshot)
+        .Add(component => component.SimulationId, SimulationId));
+
+    private IRenderedComponent<TPage> RenderPage<TPage>()
+        where TPage : AdminFunctionPage => RenderComponent<TPage>(parameters => parameters
         .AddCascadingValue(Snapshot)
         .Add(component => component.SimulationId, SimulationId));
 }

@@ -94,7 +94,7 @@ Sign in with the trainer account the operator gives you, then open the console a
    with **Add unit**; delete a unit; open a unit's **Own projects** and add one. Press **Download the
    setup**, change something, then upload the downloaded file: the screen goes back to what was
    downloaded. Upload a file that is not a scenario and check that its problems are listed.
-8. On the Controls page, change a sector project's cost with **Add or change a sector's abatement
+8. On the console menu's **Add abatement for a unit** page, change a sector project's cost with **Add or change a sector's abatement
    project** and check on a player's Abatement screen that the new price shows for a unit that had
    not bought it, while a unit that had keeps its project as it was.
 9. At the end of the year press **Halt trading**, then **Close the year**, then **Open the next

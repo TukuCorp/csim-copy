@@ -29,6 +29,20 @@ public static class AdminRoute
 
     public static string Run(Guid simulationId) => $"/{Prefix}/run/{simulationId:D}";
 
+    public static string Messages(Guid simulationId) => $"/{Prefix}/run/{simulationId:D}/messages";
+
+    public static string Fines(Guid simulationId) => $"/{Prefix}/run/{simulationId:D}/fines";
+
+    public static string Offsets(Guid simulationId) => $"/{Prefix}/run/{simulationId:D}/offsets";
+
+    public static string Abatement(Guid simulationId) => $"/{Prefix}/run/{simulationId:D}/abatement";
+
+    public static string Shocks(Guid simulationId) => $"/{Prefix}/run/{simulationId:D}/shocks";
+
+    public static string Modifications(Guid simulationId) => $"/{Prefix}/run/{simulationId:D}/modifications";
+
+    public static string AutoTrade(Guid simulationId) => $"/{Prefix}/run/{simulationId:D}/auto-trade";
+
     public static string Reports(Guid simulationId) => $"/{Prefix}/run/{simulationId:D}/reports";
 
     public static string Surrender(Guid simulationId) => $"/{Prefix}/run/{simulationId:D}/surrender";
