@@ -39,6 +39,17 @@ else
                     &middot; @Strings["Shortfall"]: @Display.Tonnes(view.Compliance.Shortfall)
                 </p>
             }
+            @if (view.BoardAverageMarginalCost is { } average)
+            {
+                <div id="compliance-comparison">
+                    <h3>@Strings["Comparison"]</h3>
+                    <EChart Option="@Charts.Comparison(view.Compliance.OverallMarginalCost, average, Strings["ComparisonYourCost"], Strings["ComparisonBoardAverage"])" Height="110px" Label="@Strings["Comparison"]" />
+                    <dl class="metrics">
+                        <div><dt>@Strings["ComparisonYourCost"]</dt><dd id="comparison-mine">@Display.Signed(view.Compliance.OverallMarginalCost)</dd></div>
+                        <div><dt>@Strings["ComparisonBoardAverage"]</dt><dd id="comparison-average">@Display.Signed(average)</dd></div>
+                    </dl>
+                </div>
+            }
         </section>
 
         <section class="card">
@@ -60,16 +71,7 @@ else
             }
             else
             {
-                <ul class="timeline">
-                    @foreach (AbatementView project in view.Abatements)
-                    {
-                        <li>
-                            <span class="pill pill-@project.Status.ToLowerInvariant()">@Strings[project.Status]</span>
-                            @project.Code @project.Name &middot; @project.UnitName
-                            <span class="muted small">@Strings["Year_X", project.OperatingFromYear] - @project.ExpiresAfterYear &middot; @Display.Tonnes(project.AnnualReduction) t</span>
-                        </li>
-                    }
-                </ul>
+                <AbatementTimeline Projects="view.Abatements" Years="view.Years" Now="view.RunPosition" />
             }
         </section>
 

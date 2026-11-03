@@ -62,6 +62,21 @@ public sealed record PlayerView(
     /// </summary>
     public bool YearIsOver => State is "YearEnded" or "GameEnded" || TimeLeftInYear <= TimeSpan.Zero;
 
+    /// <summary>Where the run has got to, in points of the run (year Y runs from Y to Y + 1); null before the first year.</summary>
+    public decimal? RunPosition => Year < 1 || System.YearLength <= TimeSpan.Zero
+        ? null
+        : Year + Math.Clamp((decimal)((System.YearLength - TimeLeftInYear) / System.YearLength), 0m, 1m);
+
+    /// <summary>
+    /// What the average company on the board pays a tonne, or null when the board is hidden. Assumption:
+    /// the dashboard's comparison sets the company's cost per tonne to date beside this average, because
+    /// the original's bar names neither side. Reading the board the player was given keeps a hidden
+    /// board hidden.
+    /// </summary>
+    public decimal? BoardAverageMarginalCost => Leaderboard.Count == 0
+        ? null
+        : Leaderboard.Average(row => row.MarginalCostOfCompliance);
+
     /// <summary>How long until the trainer's warned halt stops trading, or null when none is pending.</summary>
     public TimeSpan? TimeToHalt { get; init; }
 
@@ -256,7 +271,14 @@ public sealed record AbatementView(
     int ExpiresAfterYear,
     string Status,
     decimal AnnualReduction,
-    decimal UpfrontCost);
+    decimal UpfrontCost)
+{
+    /// <summary>The project's life inside the run, oldest first, for the abatement timeline.</summary>
+    public IReadOnlyList<AbatementPhaseView> Phases { get; init; } = [];
+}
+
+/// <summary>A stretch of a project's life, in points of the run: year Y runs from Y to Y + 1.</summary>
+public sealed record AbatementPhaseView(string Status, decimal From, decimal To);
 
 public sealed record AuctionLotView(int Vintage, decimal Volume, bool IsForward);
 

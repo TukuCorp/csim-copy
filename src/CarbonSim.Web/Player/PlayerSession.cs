@@ -531,7 +531,10 @@ public sealed class PlayerSession : IPlayerSession
                     project.ExpiresAfterYear,
                     project.StatusIn(year).ToString(),
                     project.Option.AnnualReduction,
-                    project.Option.UpfrontCost));
+                    project.Option.UpfrontCost)
+                {
+                    Phases = [.. project.PhasesThrough(simulation.Rules.Years).Select(phase => new AbatementPhaseView(phase.Status.ToString(), phase.From, phase.To))],
+                });
             }
         }
 

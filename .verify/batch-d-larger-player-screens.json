@@ -1,0 +1,29 @@
+{
+  "task": "Batch D: larger player screens",
+  "claims": [
+    {
+      "id": "abatement-phases",
+      "claim": "the engine gives a project's phases for the timeline, agreeing with its status",
+      "run": "dotnet test tests/CarbonSim.Engine.Tests --nologo -v q --filter FullyQualifiedName~AbatementPhaseTests",
+      "expect_output": "Passed!.*Passed:\\s+7"
+    },
+    {
+      "id": "timeline-and-comparison-screens",
+      "claim": "dashboard and Abatement page draw one timeline, and the dashboard has the comparison bar, through the real host view",
+      "run": "dotnet test tests/CarbonSim.Web.Tests --nologo -v q --filter FullyQualifiedName~AbatementTimeline",
+      "expect_output": "Passed!"
+    },
+    {
+      "id": "one-timeline-component",
+      "claim": "both pages use the one AbatementTimeline component",
+      "run": "grep -c '<AbatementTimeline ' src/CarbonSim.Web/Components/Pages/Dashboard.razor src/CarbonSim.Web/Components/Pages/Abatement.razor",
+      "expect_output": "Dashboard.razor:1\\s+.*Abatement.razor:1"
+    },
+    {
+      "id": "golden-unchanged",
+      "claim": "the fidelity golden has not moved from main, and the fidelity suite still passes against it",
+      "run": "git diff --exit-code origin/main -- tests/CarbonSim.Engine.Tests/Golden && dotnet test tests/CarbonSim.Engine.Tests --nologo -v q --filter FullyQualifiedName~FidelityTests",
+      "expect_output": "Passed!"
+    }
+  ]
+}
