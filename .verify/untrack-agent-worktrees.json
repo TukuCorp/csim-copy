@@ -1,0 +1,25 @@
+{
+  "task": "untrack the agent worktree gitlink and ignore .claude/worktrees",
+  "claims": [
+    {
+      "id": "no-gitlinks",
+      "claim": "no mode-160000 entries remain in the staged tree",
+      "run": "test -z \"$(git ls-files -s | grep '^160000')\""
+    },
+    {
+      "id": "ignored",
+      "claim": ".claude/worktrees/ is ignored, so git add -A would not re-add it",
+      "run": "git check-ignore -q .claude/worktrees/agent-a6c129617578a8cb8/CLAUDE.md && test -z \"$(git add -A -n | grep worktrees)\""
+    },
+    {
+      "id": "worktree-kept",
+      "claim": "the local worktree directory still exists with its files",
+      "run": "test -f .claude/worktrees/agent-a6c129617578a8cb8/CLAUDE.md"
+    },
+    {
+      "id": "scope",
+      "claim": "the staged change touches only .gitignore, the gitlink and the verify checks",
+      "run": "git diff --cached --name-only | grep -q '^[.]gitignore$' && test -z \"$(git diff --cached --name-only | grep -vE '^([.]gitignore|[.]claude/worktrees/agent-a6c129617578a8cb8|[.]verify/untrack-agent-worktrees[.]json)$')\""
+    }
+  ]
+}
