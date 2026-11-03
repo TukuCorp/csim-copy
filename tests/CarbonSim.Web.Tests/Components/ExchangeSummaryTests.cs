@@ -37,6 +37,7 @@ public sealed class ExchangeSummaryTests : ScreenTestContext
                     BestOffer = 94m,
                     LastTrade = 92m,
                     OtcLastTrade = null,
+                    AuctionPrices = null,
                     MarketLastTrade = 92m,
                     MyOrders = [],
                     RecentTrades = [],

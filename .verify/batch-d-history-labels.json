@@ -1,0 +1,23 @@
+{
+  "task": "Batch D fix: history labels and per-product fixture prices",
+  "claims": [
+    {
+      "id": "history-names-channel-and-product",
+      "claim": "the trade history names the channel and the product in the reader's language, one row per order",
+      "run": "dotnet test tests/CarbonSim.Web.Tests --nologo -v q --filter \"FullyQualifiedName~ScreenLabels|FullyQualifiedName~DashboardHistory|FullyQualifiedName~OrderHistoryHost\"",
+      "expect_output": "Passed!"
+    },
+    {
+      "id": "market-prices-in-dong",
+      "claim": "the exchange strip's prices show in dong with their code",
+      "run": "dotnet test tests/CarbonSim.Web.Tests --nologo -v q --filter \"FullyQualifiedName~DongPrice|FullyQualifiedName~ExchangeSummary\"",
+      "expect_output": "Passed!"
+    },
+    {
+      "id": "golden-unchanged",
+      "claim": "the fidelity golden has not moved from main",
+      "run": "git diff --exit-code origin/main -- tests/CarbonSim.Engine.Tests/Golden",
+      "expect_exit": 0
+    }
+  ]
+}

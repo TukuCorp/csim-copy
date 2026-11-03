@@ -94,7 +94,8 @@ public sealed class ImplementedAbatement
     /// <summary>
     /// The project's life up to the end of a year, as a timeline draws it: built from the moment it
     /// was bought, then running to the end of its lifetime. It counts as in profit from the start of
-    /// the first year <see cref="StatusIn"/> says so, so the bar and the status never disagree.
+    /// the first year <see cref="StatusIn"/> says so. The build ends at the exact point it ends, where
+    /// the status goes by whole years: in the year a build finishes the status already reads Operating.
     /// </summary>
     public IReadOnlyList<AbatementPhase> PhasesThrough(int lastYear)
     {

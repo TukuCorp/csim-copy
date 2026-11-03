@@ -63,7 +63,7 @@ else
             </dl>
         </section>
 
-        <section class="card">
+        <section class="card wide" tabindex="0">
             <h2>@Strings["MyAbatementImplementationStatus"]</h2>
             @if (view.Abatements.Count == 0)
             {
@@ -127,6 +127,7 @@ else
                     <thead>
                         <tr>
                             <th>@Strings["Year"]</th>
+                            <th>@Strings["Channel"]</th>
                             <th>@Strings["Vintage"]</th>
                             <th>@Strings["Offset"]</th>
                             <th>@Strings["OrderType"]</th>
@@ -145,9 +146,10 @@ else
                         {
                             <tr>
                                 <td>@(order.Year > 0 ? order.Year : "-")</td>
-                                <td>@(order.Product.IsOffset ? "-" : order.Product.Vintage)</td>
+                                <td>@Strings[order.Kind == "Otc" ? "OtcMarket" : "ExchangeMarket"]</td>
+                                <td>@(order.Product.IsOffset ? "-" : Display.Product(order.Product, Strings))</td>
                                 <td>@(order.Product.IsOffset ? Strings["Yes"] : "-")</td>
-                                <td>@(order.Kind == "Otc" ? Strings["OtcMarket"] : Strings[order.Kind])</td>
+                                <td>@(order.Kind == "Otc" ? "-" : Strings[order.Kind])</td>
                                 <td>@Strings[order.Side]</td>
                                 <td>@PartialFill(order)</td>
                                 <td>@Display.Price(order.Price)</td>

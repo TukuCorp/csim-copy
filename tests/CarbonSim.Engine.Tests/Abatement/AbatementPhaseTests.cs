@@ -7,7 +7,7 @@ namespace CarbonSim.Engine.Tests.Abatement;
 /// <summary>
 /// A project's life as a timeline draws it: from the moment it was bought, through its build, to the
 /// end of its lifetime, clipped to the run. The screen's bar and the status pill have to agree, so the
-/// phases read the project's own status rather than working out a second break-even.
+/// break-even reads the project's own status rather than working out a second one.
 /// </summary>
 public sealed class AbatementPhaseTests
 {

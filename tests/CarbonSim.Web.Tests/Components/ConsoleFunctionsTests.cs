@@ -2,11 +2,11 @@ using System.Reflection;
 using Bunit;
 using CarbonSim.Web.Admin;
 using CarbonSim.Web.Components.Admin;
+using CarbonSim.Web.Resources;
 using FluentAssertions;
 using Microsoft.AspNetCore.Components;
-using Microsoft.Extensions.Localization;
-using CarbonSim.Web.Resources;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 
 namespace CarbonSim.Web.Tests.Components;
 

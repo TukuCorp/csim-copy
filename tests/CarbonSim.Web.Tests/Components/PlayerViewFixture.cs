@@ -147,7 +147,10 @@ internal static class PlayerViewFixture
             [new BookLevelView(112m, 5_000m)],
             [new OrderView(11, 1, vintage1.Key, "Sell", "Limit", 5_000m, 0m, 112m, null, "Open")],
             [Trade(1, vintage1, 110m, 100m)],
-            [new PeriodPriceView(1, 2, 100m, 118m, 98m, 110m, 250_000m)]),
+            [new PeriodPriceView(1, 2, 100m, 118m, 98m, 110m, 250_000m)])
+        {
+            AuctionPrices = new AuctionPriceSummaryView(100m, 115m, 120m, 110m),
+        },
         new ProductBookView(
             vintage2,
             vintage2.Key,

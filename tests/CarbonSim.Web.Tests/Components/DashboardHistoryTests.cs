@@ -46,6 +46,7 @@ public sealed class DashboardHistoryTests : ScreenTestContext
 
         page.Find("#my-trade-history").QuerySelectorAll("thead th").Select(cell => cell.TextContent.Trim()).Should().Equal(
             strings["Year"].Value,
+            strings["Channel"].Value,
             strings["Vintage"].Value,
             strings["Offset"].Value,
             strings["OrderType"].Value,
@@ -62,16 +63,16 @@ public sealed class DashboardHistoryTests : ScreenTestContext
 
         rows.Should().HaveCount(4);
         rows[0].Should().Equal(
-            "1", "1", "-", strings["Limit"].Value, strings["Buy"].Value, strings["Yes"].Value, "110.00", "150", "11,000", "100",
+            "1", strings["ExchangeMarket"].Value, strings["Vintage"].Value + " 1", "-", strings["Limit"].Value, strings["Buy"].Value, strings["Yes"].Value, "110.00", "150", "11,000", "100",
             strings["OrderState_PartiallyFilled"].Value, "Red River Power");
         rows[1].Should().Equal(
-            "1", "-", strings["Yes"].Value, strings["Market"].Value, strings["Sell"].Value, strings["No"].Value, "-", "50", "0", "0",
+            "1", strings["ExchangeMarket"].Value, "-", strings["Yes"].Value, strings["Market"].Value, strings["Sell"].Value, strings["No"].Value, "-", "50", "0", "0",
             strings["OrderState_Cancelled"].Value, "-");
-        rows[2][3].Should().Be(strings["StopLoss"].Value);
-        rows[2][5].Should().Be(strings["ImmediateOrCancel"].Value);
-        rows[2][6].Should().Be("95.00", "a stop order waits on its stop price");
-        rows[3][3].Should().Be(strings["OtcMarket"].Value);
-        rows[3][10].Should().Be(strings["OfferState_Rejected"].Value);
+        rows[2][4].Should().Be(strings["StopLoss"].Value);
+        rows[2][6].Should().Be(strings["ImmediateOrCancel"].Value);
+        rows[2][7].Should().Be("95.00", "a stop order waits on its stop price");
+        rows[3][1].Should().Be(strings["OtcMarket"].Value);
+        rows[3][11].Should().Be(strings["OfferState_Rejected"].Value);
     }
 
     [Fact]
@@ -89,8 +90,8 @@ public sealed class DashboardHistoryTests : ScreenTestContext
 
         List<List<string>> rows = Rows(Render());
 
-        rows[0][4].Should().Be("Mua");
-        rows[1][10].Should().NotBe("Cancelled");
+        rows[0][5].Should().Be("Mua");
+        rows[1][11].Should().NotBe("Cancelled");
     }
 
     private static List<List<string>> Rows(IRenderedComponent<Dashboard> page) =>
