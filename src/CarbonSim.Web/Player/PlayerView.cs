@@ -42,7 +42,6 @@ public sealed record PlayerView(
     IReadOnlyList<OtcOfferView> OffersToAnswer,
     IReadOnlyList<OtcOfferView> MyOffers,
     IReadOnlyList<HoldingView> Holdings,
-    IReadOnlyList<TradeRow> MyTrades,
     IReadOnlyList<LeaderboardRow> Leaderboard,
     SystemInfoView System,
     IReadOnlyList<ChatLine> Messages,
@@ -79,6 +78,9 @@ public sealed record PlayerView(
 
     /// <summary>How long until the trainer's warned halt stops trading, or null when none is pending.</summary>
     public TimeSpan? TimeToHalt { get; init; }
+
+    /// <summary>The company's trade history, one row per order, newest first.</summary>
+    public IReadOnlyList<OrderHistoryView> MyOrders { get; init; } = [];
 
     /// <summary>The company's end-of-year report for each year that has started.</summary>
     public IReadOnlyList<CarbonSim.Engine.Finance.CompanyYearReport> CompanyReports { get; init; } = [];
@@ -314,6 +316,23 @@ public sealed record OrderView(
     decimal? Price,
     decimal? StopPrice,
     string Status);
+
+/// <summary>
+/// One order in a company's history: what was asked, and what came of it. Kind and Status are the
+/// engine's names; an OTC offer counts as an order, with Kind "Otc" and its offer state as Status.
+/// </summary>
+public sealed record OrderHistoryView(
+    int Year,
+    ProductView Product,
+    string Kind,
+    string Side,
+    string FillPolicy,
+    decimal? Price,
+    decimal TargetVolume,
+    decimal Cost,
+    decimal Filled,
+    string Status,
+    string Counterparty);
 
 public sealed record TradeRow(
     int Year,

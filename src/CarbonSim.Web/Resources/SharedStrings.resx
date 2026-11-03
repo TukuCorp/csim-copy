@@ -587,4 +587,9 @@
   <data name="Comparison" xml:space="preserve"><value>How you compare</value></data>
   <data name="ComparisonYourCost" xml:space="preserve"><value>Your cost per tonne to date</value></data>
   <data name="ComparisonBoardAverage" xml:space="preserve"><value>Average across all companies</value></data>
+  <data name="LimitPrice" xml:space="preserve"><value>Limit or stop price</value></data>
+  <data name="OrderState_Open" xml:space="preserve"><value>Working</value></data>
+  <data name="OrderState_PartiallyFilled" xml:space="preserve"><value>Part filled, still working</value></data>
+  <data name="OrderState_Filled" xml:space="preserve"><value>Filled</value></data>
+  <data name="OrderState_Cancelled" xml:space="preserve"><value>Cancelled</value></data>
 </root>

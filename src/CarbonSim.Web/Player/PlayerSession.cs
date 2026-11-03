@@ -26,6 +26,9 @@ public sealed class PlayerSession : IPlayerSession
 {
     private const int RecentTradeCount = 10;
     private const int HistoryCount = 25;
+
+    // A person places few orders; this only keeps a company on AutoTrade from swamping the dashboard.
+    private const int OrderHistoryCount = 200;
     private const int BookLevels = 5;
 
     private readonly SimulationRegistry _runs;
@@ -328,7 +331,6 @@ public sealed class PlayerSession : IPlayerSession
             BuildOffersToAnswer(run, company),
             BuildMyOffers(run, company),
             BuildHoldings(simulation, company, tradable),
-            BuildMyTrades(run, company),
             parameters.LeaderboardVisible ? BuildLeaderboard(run, company) : [],
             BuildSystemInfo(run, parameters, year, started),
             // The room reads the room's lines; a line addressed to one company is that company's, which
@@ -340,6 +342,7 @@ public sealed class PlayerSession : IPlayerSession
             run.MessagingEnabled)
         {
             TimeToHalt = run.Clock.TimeToHalt,
+            MyOrders = BuildMyOrders(run, company),
             CompanyReports = started ? [.. Enumerable.Range(1, year).Select(each => simulation.Finance.YearReport(company, each))] : [],
             LeaderboardYears = parameters.LeaderboardVisible && started
                 ? [.. Enumerable.Range(1, year).Select(each => new LeaderboardYearView(each, BuildLeaderboardYear(run, company, each)))]
@@ -840,17 +843,61 @@ public sealed class PlayerSession : IPlayerSession
         return holdings;
     }
 
-    private static IReadOnlyList<TradeRow> BuildMyTrades(HostedRun run, Company company) =>
+    /// <summary>
+    /// The company's orders on the exchange and its OTC offers, newest year first. Assumption: the two
+    /// markets number their orders apart and neither stamps a time, so inside a year the exchange's
+    /// orders come first, then the OTC ones, each newest first. A buyer's OTC row appears once the
+    /// offer is accepted: until then it is the seller's order, and the OTC screen is where it is answered.
+    /// </summary>
+    private static IReadOnlyList<OrderHistoryView> BuildMyOrders(HostedRun run, Company company) =>
         run.Shared(
-            $"my-trades:{company.Name}",
-            () => (IReadOnlyList<TradeRow>)
+            $"my-orders:{company.Name}",
+            () => (IReadOnlyList<OrderHistoryView>)
             [
-                .. run.Simulation.Journal.Trades
-                    .Where(trade => ReferenceEquals(trade.Buyer, company) || ReferenceEquals(trade.Seller, company))
-                    .TakeLast(HistoryCount)
+                .. run.Exchange.HistoryOf(company)
                     .Reverse()
-                    .Select(trade => ToRow(trade, company)),
+                    .Select(ToHistoryRow)
+                    .Concat(run.Otc.Offers
+                        .Where(offer => ReferenceEquals(offer.Seller.Company, company)
+                            || (ReferenceEquals(offer.Buyer.Company, company) && offer.State == OtcOfferState.Accepted))
+                        .Reverse()
+                        .Select(offer => ToHistoryRow(offer, company)))
+                    .OrderByDescending(row => row.Year)
+                    .Take(OrderHistoryCount),
             ]);
+
+    private static OrderHistoryView ToHistoryRow(OrderHistoryEntry entry) => new(
+        entry.Order.Year,
+        ToView(entry.Order.Product),
+        entry.Order.Kind.ToString(),
+        entry.Order.Side.ToString(),
+        entry.Order.FillPolicy.ToString(),
+        entry.Order.Price ?? entry.Order.StopPrice,
+        entry.Order.Volume,
+        entry.Consideration,
+        entry.Order.FilledVolume,
+        entry.Order.Status.ToString(),
+        string.Join(", ", entry.Counterparties.Select(company => company.Name)));
+
+    /// <summary>An OTC offer as an order: its whole volume or nothing, at the price named.</summary>
+    private static OrderHistoryView ToHistoryRow(OtcOffer offer, Company company)
+    {
+        bool selling = ReferenceEquals(offer.Seller.Company, company);
+        bool done = offer.State == OtcOfferState.Accepted;
+
+        return new OrderHistoryView(
+            offer.Year,
+            ToView(offer.Product),
+            "Otc",
+            selling ? nameof(OrderSide.Sell) : nameof(OrderSide.Buy),
+            nameof(FillPolicy.FillOrKill),
+            offer.Price,
+            offer.Volume,
+            done ? offer.Consideration : 0m,
+            done ? offer.Volume : 0m,
+            offer.State.ToString(),
+            selling ? offer.Buyer.Company.Name : offer.Seller.Company.Name);
+    }
 
     private static IReadOnlyList<LeaderboardRow> BuildLeaderboard(HostedRun run, Company company)
     {

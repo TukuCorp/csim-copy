@@ -587,4 +587,9 @@
   <data name="Comparison" xml:space="preserve"><value>Bạn so với các doanh nghiệp khác</value></data>
   <data name="ComparisonYourCost" xml:space="preserve"><value>Chi phí mỗi tấn của bạn đến nay</value></data>
   <data name="ComparisonBoardAverage" xml:space="preserve"><value>Bình quân của mọi doanh nghiệp</value></data>
+  <data name="LimitPrice" xml:space="preserve"><value>Giá giới hạn hoặc giá dừng</value></data>
+  <data name="OrderState_Open" xml:space="preserve"><value>Đang chờ khớp</value></data>
+  <data name="OrderState_PartiallyFilled" xml:space="preserve"><value>Đã khớp một phần, vẫn đang chờ</value></data>
+  <data name="OrderState_Filled" xml:space="preserve"><value>Đã khớp hết</value></data>
+  <data name="OrderState_Cancelled" xml:space="preserve"><value>Đã hủy</value></data>
 </root>

@@ -20,6 +20,24 @@
       "expect_output": "Dashboard.razor:1\\s+.*Abatement.razor:1"
     },
     {
+      "id": "engine-keeps-closed-orders",
+      "claim": "the exchange keeps closed orders across a snapshot, with cost and counterparties",
+      "run": "dotnet test tests/CarbonSim.Engine.Tests --nologo -v q --filter \"FullyQualifiedName~OrderHistoryTests|FullyQualifiedName~SnapshotRoundTrip\"",
+      "expect_output": "Passed!"
+    },
+    {
+      "id": "closed-orders-persist",
+      "claim": "closed orders survive a save and reload through the database, with the new migration",
+      "run": "dotnet test tests/CarbonSim.Data.Tests --nologo -v q --filter FullyQualifiedName~Closed_orders_survive",
+      "expect_output": "Passed!.*Passed:\\s+1"
+    },
+    {
+      "id": "trade-history-screen",
+      "claim": "the dashboard's trade history is one row per order through the real host, OTC offers included",
+      "run": "dotnet test tests/CarbonSim.Web.Tests --nologo -v q --filter \"FullyQualifiedName~OrderHistoryHost|FullyQualifiedName~DashboardHistory\"",
+      "expect_output": "Passed!"
+    },
+    {
       "id": "golden-unchanged",
       "claim": "the fidelity golden has not moved from main, and the fidelity suite still passes against it",
       "run": "git diff --exit-code origin/main -- tests/CarbonSim.Engine.Tests/Golden && dotnet test tests/CarbonSim.Engine.Tests --nologo -v q --filter FullyQualifiedName~FidelityTests",

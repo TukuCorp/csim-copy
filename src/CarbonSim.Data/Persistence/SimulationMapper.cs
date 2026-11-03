@@ -1,4 +1,5 @@
 using CarbonSim.Engine.Market;
+using CarbonSim.Engine.Market.Exchange;
 using CarbonSim.Engine.Snapshot;
 
 namespace CarbonSim.Data.Persistence;
@@ -403,11 +404,12 @@ public static class SimulationMapper
             Orders =
             [
                 .. snapshot.Exchange.Books.SelectMany(
-                    book => book.RestingOrders.Select(
+                    book => book.RestingOrders.Concat(book.ClosedOrders).Select(
                         order => new OrderRecord
                         {
                             SimulationId = id,
                             OrderId = order.Id,
+                            Year = order.Year,
                             UnitId = order.UnitId,
                             CompanyId = order.CompanyId,
                             ProductKind = order.Product.Kind,
@@ -626,7 +628,27 @@ public static class SimulationMapper
         ILookup<int, UnitAllocationYearRecord> allocationYearsByUnit = run.UnitAllocationYears.ToLookup(year => year.UnitId);
         ILookup<int, ImplementedAbatementRecord> projectsByUnit = run.ImplementedAbatements.ToLookup(project => project.UnitId);
         ILookup<int, ShutdownRecord> shutdownsByUnit = run.Shutdowns.ToLookup(shutdown => shutdown.UnitId);
-        ILookup<(ProductKind Kind, int Vintage), OrderRecord> ordersByBook = run.Orders.ToLookup(order => (order.ProductKind, order.Vintage));
+        ILookup<(ProductKind Kind, int Vintage), OrderSnapshot> ordersByBook = run.Orders
+            .OrderBy(order => order.OrderId)
+            .ToLookup(
+                order => (order.ProductKind, order.Vintage),
+                order => new OrderSnapshot(
+                    order.OrderId,
+                    order.UnitId,
+                    order.CompanyId,
+                    new ProductSnapshot(order.ProductKind, order.Vintage),
+                    order.Side,
+                    order.Kind,
+                    order.FillPolicy,
+                    order.Volume,
+                    order.Price,
+                    order.StopPrice,
+                    order.FilledVolume,
+                    order.Status,
+                    order.EscrowedCash)
+                {
+                    Year = order.Year,
+                });
         ILookup<(ProductKind Kind, int Vintage), BookTradeRecord> tradesByBook = run.BookTrades.ToLookup(trade => (trade.ProductKind, trade.Vintage));
         ILookup<(int Year, int Sequence), AuctionLotRecord> lotsByAuction = run.AuctionLots.ToLookup(lot => (lot.Year, lot.Sequence));
         ILookup<(int Year, int Sequence), AuctionBidRecord> bidsByAuction = run.AuctionBids.ToLookup(bid => (bid.Year, bid.Sequence));
@@ -923,24 +945,7 @@ public static class SimulationMapper
                         .Select(book => new OrderBookSnapshot(
                             new ProductSnapshot(book.ProductKind, book.Vintage),
                             book.LastTradePrice,
-                            [
-                                .. ordersByBook[(book.ProductKind, book.Vintage)]
-                                    .OrderBy(order => order.OrderId)
-                                    .Select(order => new OrderSnapshot(
-                                        order.OrderId,
-                                        order.UnitId,
-                                        order.CompanyId,
-                                        new ProductSnapshot(order.ProductKind, order.Vintage),
-                                        order.Side,
-                                        order.Kind,
-                                        order.FillPolicy,
-                                        order.Volume,
-                                        order.Price,
-                                        order.StopPrice,
-                                        order.FilledVolume,
-                                        order.Status,
-                                        order.EscrowedCash)),
-                            ],
+                            [.. ordersByBook[(book.ProductKind, book.Vintage)].Where(order => !IsClosed(order))],
                             [
                                 .. tradesByBook[(book.ProductKind, book.Vintage)]
                                     .OrderBy(trade => trade.Sequence)
@@ -951,7 +956,10 @@ public static class SimulationMapper
                                         trade.SellOrderId,
                                         trade.Price,
                                         trade.Volume)),
-                            ])),
+                            ])
+                        {
+                            ClosedOrders = [.. ordersByBook[(book.ProductKind, book.Vintage)].Where(IsClosed)],
+                        }),
                 ],
                 run.Exchange?.LastOrderId ?? 0L),
             new OtcMarketSnapshot(
@@ -1052,6 +1060,9 @@ public static class SimulationMapper
                     ]));
     }
     /// </summary>
+    /// <summary>A filled or cancelled order is kept for its owner's history; only the others go back on the book.</summary>
+    private static bool IsClosed(OrderSnapshot order) => order.Status is OrderStatus.Filled or OrderStatus.Cancelled;
+
     private static IEnumerable<BotRecord> BotRecords(Guid id, SimulationSnapshot snapshot)
     {
         if (snapshot.Bots is null)

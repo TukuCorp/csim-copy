@@ -50,11 +50,19 @@ internal static class PlayerViewFixture
             [Offer(7, mine: false)],
             [Offer(6, mine: true)],
             [new HoldingView(vintage1, 81_000m, 12_000m), new HoldingView(ProductView.Offset, 2_000m, 0m)],
-            [Trade(1, vintage1, 110m, 100m)],
             Leaderboard(),
             System(),
             [new ChatLine(1, "Red River Power", "Anyone selling vintage 1?")],
-            true);
+            true)
+        {
+            MyOrders =
+            [
+                new OrderHistoryView(1, vintage1, "Limit", "Buy", "AllowPartial", 110m, 150m, 11_000m, 100m, "PartiallyFilled", "Red River Power"),
+                new OrderHistoryView(1, ProductView.Offset, "Market", "Sell", "FillOrKill", null, 50m, 0m, 0m, "Cancelled", string.Empty),
+                new OrderHistoryView(1, vintage2, "StopLoss", "Sell", "ImmediateOrCancel", 95m, 75m, 0m, 0m, "Open", string.Empty),
+                new OrderHistoryView(1, vintage1, "Otc", "Sell", "FillOrKill", 111m, 10m, 0m, 0m, "Rejected", "Red River Power"),
+            ],
+        };
     }
 
     public static RunSummary Summary(Guid simulationId) => new(

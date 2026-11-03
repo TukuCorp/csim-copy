@@ -430,7 +430,7 @@ public static class SimulationSnapshots
             $"Abatement '{option.Code}' is implemented on unit '{unit.Name}' but is not on its menu.");
     }
 
-    private static ExchangeSnapshot CaptureExchange(Exchange exchange)
+    internal static ExchangeSnapshot CaptureExchange(Exchange exchange)
     {
         return new ExchangeSnapshot(
             [.. exchange.Products
@@ -440,6 +440,24 @@ public static class SimulationSnapshots
             exchange.LastOrderId);
     }
 
+    private static OrderSnapshot Capture(Order order, ProductSnapshot product) => new(
+        order.Id,
+        order.Unit.Id,
+        order.Company.Id,
+        product,
+        order.Side,
+        order.Kind,
+        order.FillPolicy,
+        order.Volume,
+        order.Price,
+        order.StopPrice,
+        order.FilledVolume,
+        order.Status,
+        order.EscrowedCash)
+    {
+        Year = order.Year,
+    };
+
     private static OrderBookSnapshot CaptureBook(OrderBook book)
     {
         ProductSnapshot product = Project(book.Product);
@@ -447,27 +465,17 @@ public static class SimulationSnapshots
         return new OrderBookSnapshot(
             product,
             book.LastTradePrice,
-            [.. book.OpenOrders.Select(order => new OrderSnapshot(
-                order.Id,
-                order.Unit.Id,
-                order.Company.Id,
-                product,
-                order.Side,
-                order.Kind,
-                order.FillPolicy,
-                order.Volume,
-                order.Price,
-                order.StopPrice,
-                order.FilledVolume,
-                order.Status,
-                order.EscrowedCash))],
+            [.. book.OpenOrders.Select(order => Capture(order, product))],
             [.. book.Trades.Select(trade => new BookTradeSnapshot(
                 trade.Sequence,
                 product,
                 trade.BuyOrderId,
                 trade.SellOrderId,
                 trade.Price,
-                trade.Volume))]);
+                trade.Volume))])
+        {
+            ClosedOrders = [.. book.Orders.Where(order => order.Status is OrderStatus.Filled or OrderStatus.Cancelled).Select(order => Capture(order, product))],
+        };
     }
 
     private static OtcMarketSnapshot CaptureOtc(OtcMarket otc)

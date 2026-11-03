@@ -41,6 +41,9 @@ public sealed class Order
 
     public long Id { get; }
 
+    /// <summary>The virtual year the order was placed in; zero for one saved before orders carried it.</summary>
+    public int Year { get; internal init; }
+
     public Unit Unit { get; }
 
     public Company Company => Unit.Company;
@@ -78,6 +81,9 @@ public sealed class Order
 
     public override string ToString() => $"{Side} {Volume} {Product} @ {Price ?? StopPrice} ({Status})";
 }
+
+/// <summary>An order as its owner's history reads it: what it traded for, and with whom.</summary>
+public sealed record OrderHistoryEntry(Order Order, decimal Consideration, IReadOnlyList<Company> Counterparties);
 
 /// <summary>A completed match between a resting order and an incoming one.</summary>
 public sealed record Trade(

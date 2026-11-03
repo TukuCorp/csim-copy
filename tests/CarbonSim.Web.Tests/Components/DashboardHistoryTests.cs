@@ -38,6 +38,67 @@ public sealed class DashboardHistoryTests : ScreenTestContext
         cells.Should().Contain("Red River Power");
     }
 
+    [Fact]
+    public void My_trade_history_has_one_row_per_order_with_what_was_asked_and_what_it_did()
+    {
+        IRenderedComponent<Dashboard> page = Render();
+        Microsoft.Extensions.Localization.IStringLocalizer<CarbonSim.Web.Resources.SharedStrings> strings = Localizer(Services);
+
+        page.Find("#my-trade-history").QuerySelectorAll("thead th").Select(cell => cell.TextContent.Trim()).Should().Equal(
+            strings["Year"].Value,
+            strings["Vintage"].Value,
+            strings["Offset"].Value,
+            strings["OrderType"].Value,
+            strings["BuySell"].Value,
+            strings["PartialFillsAccepted"].Value,
+            strings["LimitPrice"].Value,
+            strings["TargetVolume"].Value,
+            strings["Cost"].Value,
+            strings["Filled"].Value,
+            strings["Status"].Value,
+            strings["Counterparty"].Value);
+
+        List<List<string>> rows = Rows(page);
+
+        rows.Should().HaveCount(4);
+        rows[0].Should().Equal(
+            "1", "1", "-", strings["Limit"].Value, strings["Buy"].Value, strings["Yes"].Value, "110.00", "150", "11,000", "100",
+            strings["OrderState_PartiallyFilled"].Value, "Red River Power");
+        rows[1].Should().Equal(
+            "1", "-", strings["Yes"].Value, strings["Market"].Value, strings["Sell"].Value, strings["No"].Value, "-", "50", "0", "0",
+            strings["OrderState_Cancelled"].Value, "-");
+        rows[2][3].Should().Be(strings["StopLoss"].Value);
+        rows[2][5].Should().Be(strings["ImmediateOrCancel"].Value);
+        rows[2][6].Should().Be("95.00", "a stop order waits on its stop price");
+        rows[3][3].Should().Be(strings["OtcMarket"].Value);
+        rows[3][10].Should().Be(strings["OfferState_Rejected"].Value);
+    }
+
+    [Fact]
+    public void An_empty_history_says_so()
+    {
+        View = View with { MyOrders = [] };
+
+        Render().FindAll("#my-trade-history").Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Order_rows_read_in_Vietnamese()
+    {
+        using CultureScope vietnamese = new("vi-VN");
+
+        List<List<string>> rows = Rows(Render());
+
+        rows[0][4].Should().Be("Mua");
+        rows[1][10].Should().NotBe("Cancelled");
+    }
+
+    private static List<List<string>> Rows(IRenderedComponent<Dashboard> page) =>
+    [
+        .. page.Find("#my-trade-history").QuerySelectorAll("tbody tr")
+            .Select(row => row.QuerySelectorAll("td").Select(Plain).ToList()),
+    ];
+
     private IRenderedComponent<Dashboard> Render() =>
         RenderComponent<Dashboard>(parameters => parameters
             .AddCascadingValue(Snapshot)
