@@ -475,7 +475,7 @@ public sealed class SimulationRegistry
 
         foreach (OtcOffer offer in copies)
         {
-            await _hub.Clients.Group(Group(simulationId)).OtcOfferReceived(
+            await _hub.Clients.Groups(Parties(simulationId, offer)).OtcOfferReceived(
                 offer.Id, offer.Seller.Name, offer.Buyer.Name, Describe(offer.Product), offer.Price, offer.Volume).ConfigureAwait(false);
         }
 
@@ -501,8 +501,29 @@ public sealed class SimulationRegistry
         OtcOffer withdrawn = facts.Offer
             ?? throw new InvalidOperationException("The OTC market did not report the offer it withdrew.");
 
-        await _hub.Clients.Group(Group(simulationId)).OtcOfferResolved(withdrawn.Id, withdrawn.State.ToString()).ConfigureAwait(false);
+        await _hub.Clients.Groups(Parties(simulationId, withdrawn)).OtcOfferResolved(withdrawn.Id, withdrawn.State.ToString()).ConfigureAwait(false);
         await AnnounceCopiesAsync(simulationId, copies).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// The hub groups of the two companies an offer copy is between. An offer is private to its seller
+    /// and the unit it names, so its price, its copies and how each ended reach nobody else.
+    /// </summary>
+    private static IReadOnlyList<string> Parties(Guid simulationId, OtcOffer offer) =>
+    [
+        .. new[] { offer.Seller.Company.Name, offer.Buyer.Company.Name }
+            .Distinct(StringComparer.Ordinal)
+            .Select(company => SimulationGroups.ForCompany(simulationId, company)),
+    ];
+
+    /// <summary>The company a signed-in account plays, or null when it has not claimed one.</summary>
+    public async Task<string?> CompanyOfAsync(string actor)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(actor);
+
+        string? company = await _actors.CompanyForAsync(actor).ConfigureAwait(false);
+
+        return string.IsNullOrWhiteSpace(company) ? null : company;
     }
 
     /// <summary>The other copies of an offer sent to several partners that are still waiting for an answer.</summary>
@@ -514,7 +535,7 @@ public sealed class SimulationRegistry
     {
         foreach (OtcOffer copy in copies.Where(copy => copy.State != OtcOfferState.Pending))
         {
-            await _hub.Clients.Group(Group(simulationId)).OtcOfferResolved(copy.Id, copy.State.ToString()).ConfigureAwait(false);
+            await _hub.Clients.Groups(Parties(simulationId, copy)).OtcOfferResolved(copy.Id, copy.State.ToString()).ConfigureAwait(false);
         }
     }
 
@@ -540,7 +561,7 @@ public sealed class SimulationRegistry
         OtcOffer offer = facts.Offer
             ?? throw new InvalidOperationException("The OTC market did not report the offer it answered.");
 
-        await _hub.Clients.Group(Group(simulationId)).OtcOfferResolved(offer.Id, offer.State.ToString()).ConfigureAwait(false);
+        await _hub.Clients.Groups(Parties(simulationId, offer)).OtcOfferResolved(offer.Id, offer.State.ToString()).ConfigureAwait(false);
         await AnnounceCopiesAsync(simulationId, copies).ConfigureAwait(false);
 
         if (offer.State == OtcOfferState.Accepted)
