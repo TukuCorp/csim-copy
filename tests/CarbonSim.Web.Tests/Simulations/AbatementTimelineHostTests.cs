@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Claims;
 using CarbonSim.Engine.Domain;
+using CarbonSim.Engine.Scenarios;
 using CarbonSim.Web.Player;
 using CarbonSim.Web.Simulations;
 using FluentAssertions;
@@ -39,6 +40,47 @@ public sealed class AbatementTimelineHostTests : IClassFixture<SimulationTestHos
         project.Phases[0].To.Should().Be(2m);
         project.Phases[1].From.Should().Be(2m);
         project.Phases[1].To.Should().Be(4m);
+    }
+
+    /// <summary>
+    /// The pill above a project's bar and the bar itself read the same moment: in the year a build
+    /// finishes, the pill says Building until the build ends, as the bar does, and Operating after.
+    /// </summary>
+    [Fact]
+    public async Task The_status_pill_agrees_with_the_bar_in_the_year_a_build_finishes()
+    {
+        // A quarter-year build bought a quarter of the way into year 1 starts operating at 1.5.
+        Simulation simulation = ScenarioLoader.LoadJson(
+            TestRunFactory.ScenarioJson
+                .Replace("\"name\": \"Hub test run\"", "\"name\": \"Hub short-build run\"", StringComparison.Ordinal)
+                .Replace("\"implementationYears\": 1,", "\"implementationYears\": 0.25,", StringComparison.Ordinal),
+            "hub-short-build");
+        SimulationRegistry runs = _host.Server.Services.GetRequiredService<SimulationRegistry>();
+        Guid id = runs.Start(simulation);
+        SignedIn delta = await _host.SignInAsync(TestRunFactory.DeltaCompany);
+        SimulationClockService driver = _host.CreateDriver();
+        await driver.StartAsync(id);
+        Unit unit = simulation.Units.Single(each => each.Company.Name == TestRunFactory.DeltaCompany);
+
+        _host.FakeTime.Advance(TimeSpan.FromMinutes(5));
+        await driver.TickAsync(id);
+        await runs.ImplementAbatementAsync(id, delta.Actor, unit.Id, 0);
+
+        _host.FakeTime.Advance(TimeSpan.FromMinutes(2));
+        await driver.TickAsync(id);
+        PlayerView building = (await Session(delta.AccountId).ForPlayerAsync(id))!;
+        AbatementView during = building.Abatements.Should().ContainSingle().Subject;
+
+        during.Phases[0].Should().Be(new AbatementPhaseView("Building", 1.25m, 1.5m));
+        building.RunPosition.Should().BeLessThan(1.5m);
+        during.Status.Should().Be("Building", "the bar still shows the build where the run stands");
+
+        _host.FakeTime.Advance(TimeSpan.FromMinutes(5));
+        await driver.TickAsync(id);
+        PlayerView running = (await Session(delta.AccountId).ForPlayerAsync(id))!;
+
+        running.RunPosition.Should().BeGreaterThan(1.5m);
+        running.Abatements.Single().Status.Should().Be("Operating", "the build has ended on the bar too");
     }
 
     private PlayerSession Session(int accountId) => new(

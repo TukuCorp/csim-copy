@@ -61,9 +61,17 @@ public sealed record PlayerView(
     public bool YearIsOver => State is "YearEnded" or "GameEnded" || TimeLeftInYear <= TimeSpan.Zero;
 
     /// <summary>Where the run has got to, in points of the run (year Y runs from Y to Y + 1); null before the first year.</summary>
-    public decimal? RunPosition => Year < 1 || System.YearLength <= TimeSpan.Zero
-        ? null
-        : Year + Math.Clamp((decimal)((System.YearLength - TimeLeftInYear) / System.YearLength), 0m, 1m);
+    public decimal? RunPosition => PointIn(Year, System.YearLength, TimeLeftInYear);
+
+    /// <summary>
+    /// A point of the run from the year and the time left in it, or null when there is no year to
+    /// place it in. The view's position and the abatement status pill both read this, so the pill and
+    /// the timeline's bar stand at the same moment.
+    /// </summary>
+    public static decimal? PointIn(int year, TimeSpan yearLength, TimeSpan timeLeftInYear) =>
+        year < 1 || yearLength <= TimeSpan.Zero
+            ? null
+            : year + Math.Clamp((decimal)((yearLength - timeLeftInYear) / yearLength), 0m, 1m);
 
     /// <summary>
     /// What the average company on the board pays a tonne, or null when the board is hidden. Assumption:
