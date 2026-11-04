@@ -127,6 +127,12 @@ public sealed class ParametersRecord
     /// <summary>Whether no credit limit binds and borrowing is free.</summary>
     public bool UnlimitedBudget { get; set; }
 
+    /// <summary>The most offsets carried into the next year, as a share of the obligation; null is no limit.</summary>
+    public decimal? OffsetCarryOverLimit { get; set; }
+
+    /// <summary>Share of each vintage withheld from the auction schedule into the reserve.</summary>
+    public decimal GovernmentReservePercent { get; set; }
+
     public decimal OverdraftInterestRate { get; set; }
 }
 

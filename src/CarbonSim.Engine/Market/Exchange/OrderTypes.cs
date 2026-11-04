@@ -29,6 +29,13 @@ public enum FillPolicy
 
     /// <summary>Partial fills accepted, and whatever does not cross at once is cancelled.</summary>
     ImmediateOrCancel,
+
+    /// <summary>
+    /// No partial fills, and the order waits (audit F3): it trades only with one counterparty that can
+    /// fill it whole in a single trade, rests until one arrives, and is never partly filled by another
+    /// order. Added last so the values already saved keep their meaning.
+    /// </summary>
+    AllOrNone,
 }
 
 public enum OrderStatus

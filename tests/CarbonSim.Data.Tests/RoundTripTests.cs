@@ -2,6 +2,8 @@ using CarbonSim.Data.Persistence;
 using CarbonSim.Engine.Bots;
 using CarbonSim.Engine.Domain;
 using CarbonSim.Engine.Market;
+using CarbonSim.Engine.Market.Exchange;
+using CarbonSim.Engine.Market.Otc;
 using CarbonSim.Engine.Reporting;
 using CarbonSim.Engine.Snapshot;
 using FluentAssertions;
@@ -245,6 +247,85 @@ public sealed class RoundTripTests
     }
 
     [Fact]
+    public async Task The_batch_e_rules_and_the_offsets_forfeited_survive_the_trip()
+    {
+        using SqliteTestDatabase database = new();
+        TrainingRun run = TrainingRun.Start(Scenario);
+        SimulationSnapshot captured = SimulationSnapshots.Capture(
+            run.Simulation, run.Clock, run.Exchange, run.Otc, run.Auctions, run.Bots);
+        int companyId = captured.Companies[0].Id;
+        SimulationSnapshot saved = captured with
+        {
+            TradingSystem = captured.TradingSystem with
+            {
+                Parameters = captured.TradingSystem.Parameters with { OffsetCarryOverLimit = 0.05m, GovernmentReservePercent = 0.1m },
+            },
+            Compliance = captured.Compliance with
+            {
+                Results = [new CompanyComplianceSnapshot(1, companyId, 4_000_000m, 400_000m, 3_600_000m, 0m, 0m, 0m, 0m, 0m, OffsetsForfeited: 300_000m)],
+            },
+        };
+
+        SimulationSnapshot loaded = await SaveAndLoad(database, saved);
+
+        loaded.TradingSystem.Parameters.OffsetCarryOverLimit.Should().Be(0.05m);
+        loaded.TradingSystem.Parameters.GovernmentReservePercent.Should().Be(0.1m);
+        loaded.Compliance.Results.Should().ContainSingle().Which.OffsetsForfeited.Should().Be(300_000m);
+    }
+
+    [Fact]
+    public async Task An_order_resting_without_partial_fills_keeps_its_policy_through_the_trip()
+    {
+        using SqliteTestDatabase database = new();
+        TrainingRun run = TrainingRun.Start(Scenario);
+        SimulationSnapshot captured = SimulationSnapshots.Capture(
+            run.Simulation, run.Clock, run.Exchange, run.Otc, run.Auctions, run.Bots);
+        Unit unit = run.Simulation.Units[0];
+        OrderSnapshot waiting = new(
+            captured.Exchange.LastOrderId + 1, unit.Id, unit.Company.Id, ProductSnapshot.Allowance(1), OrderSide.Buy, OrderKind.Limit,
+            FillPolicy.AllOrNone, 100m, 100m, null, 0m, OrderStatus.Open, 10_000m);
+        SimulationSnapshot saved = captured with
+        {
+            Exchange = captured.Exchange with
+            {
+                Books = [.. captured.Exchange.Books, new OrderBookSnapshot(ProductSnapshot.Allowance(1), 100m, [waiting], [])],
+                LastOrderId = waiting.Id,
+            },
+        };
+
+        SimulationSnapshot loaded = await SaveAndLoad(database, saved);
+
+        loaded.Exchange.Books.SelectMany(entry => entry.RestingOrders).Single(order => order.Id == waiting.Id)
+            .FillPolicy.Should().Be(FillPolicy.AllOrNone);
+    }
+
+    [Fact]
+    public async Task The_copies_of_an_offer_to_several_partners_stay_together_through_the_trip()
+    {
+        using SqliteTestDatabase database = new();
+        TrainingRun run = TrainingRun.Start(Scenario);
+        SimulationSnapshot captured = SimulationSnapshots.Capture(
+            run.Simulation, run.Clock, run.Exchange, run.Otc, run.Auctions, run.Bots);
+        int seller = captured.Units[0].Id;
+        SimulationSnapshot saved = captured with
+        {
+            Otc = new OtcMarketSnapshot(
+            [
+                new OtcOfferSnapshot(1, seller, captured.Units[1].Id, ProductSnapshot.Allowance(1), 110m, 100m, OtcOfferState.Accepted, 1, GroupId: 1),
+                new OtcOfferSnapshot(2, seller, captured.Units[2].Id, ProductSnapshot.Allowance(1), 110m, 100m, OtcOfferState.Missed, 1, GroupId: 1),
+                new OtcOfferSnapshot(3, seller, captured.Units[1].Id, ProductSnapshot.Allowance(1), 120m, 50m, OtcOfferState.Pending, 1),
+            ]),
+        };
+
+        SimulationSnapshot loaded = await SaveAndLoad(database, saved);
+
+        loaded.Otc.Offers.Select(offer => (offer.Id, offer.State, offer.GroupId)).Should().Equal(
+            (1L, OtcOfferState.Accepted, (long?)1L),
+            (2L, OtcOfferState.Missed, (long?)1L),
+            (3L, OtcOfferState.Pending, (long?)null));
+    }
+
+    [Fact]
     public async Task Closed_orders_survive_the_trip_apart_from_the_ones_still_resting()
     {
         using SqliteTestDatabase database = new();
@@ -281,6 +362,8 @@ public sealed class RoundTripTests
         rules.ForwardVintageShares.Should().BeNullOrEmpty();
         rules.AutomaticBanking.Should().BeTrue();
         rules.UnlimitedBudget.Should().BeFalse();
+        rules.OffsetCarryOverLimit.Should().BeNull();
+        rules.GovernmentReservePercent.Should().Be(0m);
     }
 
     [Fact]
