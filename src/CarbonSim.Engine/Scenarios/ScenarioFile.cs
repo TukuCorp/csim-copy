@@ -111,6 +111,15 @@ internal sealed class ParametersFile
     /// <summary>Whether no credit limit binds and borrowing is free; absent means no.</summary>
     public bool? UnlimitedBudget { get; set; }
 
+    /// <summary>The three-letter code the exercise's money is shown in; absent leaves it to the host.</summary>
+    public string? CurrencyCode { get; set; }
+
+    /// <summary>The sign written before an amount; absent writes none.</summary>
+    public string? CurrencySymbol { get; set; }
+
+    /// <summary>How many of the exercise's currency one unit of the scenario's amounts is worth; absent means 1.</summary>
+    public decimal? ExchangeRate { get; set; }
+
     public List<BausGrowthFile>? BausGrowthBySector { get; set; }
 }
 

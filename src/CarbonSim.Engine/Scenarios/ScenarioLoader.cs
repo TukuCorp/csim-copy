@@ -206,6 +206,9 @@ public static class ScenarioLoader
             ForwardVintageShares = file.ForwardVintageShares ?? [],
             AutomaticBanking = file.AutomaticBanking ?? true,
             UnlimitedBudget = file.UnlimitedBudget ?? false,
+            CurrencyCode = string.IsNullOrWhiteSpace(file.CurrencyCode) ? null : file.CurrencyCode.Trim().ToUpperInvariant(),
+            CurrencySymbol = string.IsNullOrWhiteSpace(file.CurrencySymbol) ? null : file.CurrencySymbol.Trim(),
+            ExchangeRate = file.ExchangeRate ?? 1m,
         };
 
         errors.AddRange(parameters.Validate().Select(error => $"{Prefix}: {error}"));

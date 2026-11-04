@@ -332,7 +332,10 @@ public static class SimulationSnapshots
             parameters.LinearCapReduction,
             [.. parameters.ForwardVintageShares],
             parameters.AutomaticBanking,
-            parameters.UnlimitedBudget);
+            parameters.UnlimitedBudget,
+            parameters.CurrencyCode,
+            parameters.CurrencySymbol,
+            parameters.ExchangeRate);
     }
 
     private static Parameters Rebuild(ParametersSnapshot snapshot)
@@ -378,6 +381,9 @@ public static class SimulationSnapshots
             ForwardVintageShares = [.. snapshot.ForwardVintageShares ?? []],
             AutomaticBanking = snapshot.AutomaticBanking,
             UnlimitedBudget = snapshot.UnlimitedBudget,
+            CurrencyCode = snapshot.CurrencyCode,
+            CurrencySymbol = snapshot.CurrencySymbol,
+            ExchangeRate = snapshot.ExchangeRate,
         };
     }
 

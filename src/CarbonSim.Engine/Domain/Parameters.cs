@@ -244,6 +244,21 @@ public sealed record Parameters
     public bool UnlimitedBudget { get; init; }
 
     /// <summary>
+    /// The three-letter code the exercise's money is shown in (catalog `CurrencyCode`); null leaves the
+    /// currency to the host. The engine keeps every amount in one unit whatever this says.
+    /// </summary>
+    public string? CurrencyCode { get; init; }
+
+    /// <summary>The sign written before an amount in the exercise's currency (catalog `CurrencySymbol`); null writes none.</summary>
+    public string? CurrencySymbol { get; init; }
+
+    /// <summary>
+    /// How many of the exercise's currency one engine unit is worth (catalog `ExchangeRate`). One, the
+    /// default, is a scenario written in the currency it is shown in.
+    /// </summary>
+    public decimal ExchangeRate { get; init; } = 1m;
+
+    /// <summary>
     /// Returns one message per value that cannot be run, so an administrator sees every
     /// problem with a scenario in a single pass. Empty means the parameters are usable.
     /// </summary>
@@ -393,7 +408,32 @@ public sealed record Parameters
             errors.Add("forwardVintageShares must each be between 0 and 1 and add up to no more than 1.");
         }
 
+        ValidateCurrency(errors);
+
         return errors;
+    }
+
+    private void ValidateCurrency(List<string> errors)
+    {
+        if (CurrencyCode is { } code && (code.Length != 3 || !code.All(char.IsAsciiLetter)))
+        {
+            errors.Add($"currencyCode must be three letters (was \"{code}\").");
+        }
+
+        if (CurrencySymbol is { } symbol && (string.IsNullOrWhiteSpace(symbol) || symbol.Length > 4))
+        {
+            errors.Add($"currencySymbol must be one to four characters (was \"{symbol}\").");
+        }
+
+        if (ExchangeRate <= 0m)
+        {
+            errors.Add(Message("exchangeRate", "must be greater than zero", ExchangeRate));
+        }
+
+        if (CurrencyCode is null && (CurrencySymbol is not null || ExchangeRate != 1m))
+        {
+            errors.Add("currencySymbol and exchangeRate need a currencyCode to go with them.");
+        }
     }
 
     private void ValidateBausGrowth(List<string> errors)
