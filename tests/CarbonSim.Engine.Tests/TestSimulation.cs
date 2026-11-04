@@ -104,12 +104,20 @@ internal static class TestSimulation
         decimal? cementFreeAllocationShare = null,
         Func<Parameters, Parameters>? rules = null,
         decimal maximumAbatementShare = 1m,
-        bool allowReimplement = false)
+        bool allowReimplement = false,
+        decimal? cementIntensityTarget = null,
+        decimal cementIntensityGrowth = 0m)
     {
         decimal companyCapital = capital ?? CompanyCapital;
         decimal credit = overdraftLimit ?? 0m;
         Sector power = new("Power", PowerShare, PowerMenu);
-        Sector cement = new("Cement", CementShare, CementMenu, cementFreeAllocationShare);
+        Sector cement = new(
+            "Cement",
+            CementShare,
+            CementMenu,
+            cementFreeAllocationShare,
+            carbonIntensityTarget: cementIntensityTarget,
+            carbonIntensityGrowth: cementIntensityGrowth);
 
         Player human = new(1, "Nguyen Van A", PlayerKind.Human);
         Player bot = new(2, "AI Unit 2", PlayerKind.Ai);

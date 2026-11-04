@@ -10,7 +10,9 @@ public sealed class Sector
         decimal emissionShare,
         IReadOnlyList<AbatementMenu>? abatementMenu = null,
         decimal? freeAllocationShare = null,
-        decimal? emissionVariationRange = null)
+        decimal? emissionVariationRange = null,
+        decimal? carbonIntensityTarget = null,
+        decimal carbonIntensityGrowth = 0m)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
@@ -41,11 +43,29 @@ public sealed class Sector
                 "A sector's emission variation range is a share of its forecast, at least 0 and below 1.");
         }
 
+        if (carbonIntensityTarget is < 0m)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(carbonIntensityTarget),
+                carbonIntensityTarget,
+                "A sector's carbon intensity target is tonnes per unit of normal operating profit, so it cannot be negative.");
+        }
+
+        if (carbonIntensityGrowth <= -1m)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(carbonIntensityGrowth),
+                carbonIntensityGrowth,
+                "A sector's carbon intensity target cannot fall by 100% or more in a year.");
+        }
+
         Name = name.Trim();
         EmissionShare = emissionShare;
         _abatementMenu = [.. abatementMenu ?? []];
         FreeAllocationShare = freeAllocationShare;
         EmissionVariationRange = emissionVariationRange;
+        CarbonIntensityTarget = carbonIntensityTarget;
+        CarbonIntensityGrowth = carbonIntensityGrowth;
     }
 
     public string Name { get; }
@@ -71,6 +91,25 @@ public sealed class Sector
     /// </summary>
     public decimal? EmissionVariationRange { get; }
 
+    /// <summary>
+    /// The sector's benchmark in year 1, in tonnes CO2e per unit of normal operating profit (catalog
+    /// `CarbonIntensityTarget`). Set, it replaces the sector's share of the cap: each of its units is
+    /// allocated the benchmark times what it earns in a normal year. Null allocates by share, as before.
+    /// Assumption: the clone has no physical output, so normal operating profit is the output the
+    /// benchmark is measured against, which is how the catalog's own label words it.
+    /// </summary>
+    public decimal? CarbonIntensityTarget { get; }
+
+    /// <summary>
+    /// How the benchmark moves each year after the first, as a share (catalog `CarbonIntensityGrowth`);
+    /// negative tightens it. Ignored without a <see cref="CarbonIntensityTarget"/>.
+    /// </summary>
+    public decimal CarbonIntensityGrowth { get; }
+
+    /// <summary>The benchmark for a year, or null when the sector is allocated by share.</summary>
+    public decimal? CarbonIntensityTargetFor(int year) =>
+        CarbonIntensityTarget is { } target ? target * Pow(1m + CarbonIntensityGrowth, year - 1) : null;
+
     /// <summary>Puts a project on the menu: in place of the one with its code, or at the end.</summary>
     internal void SetAbatementMenu(AbatementMenu entry)
     {
@@ -87,4 +126,16 @@ public sealed class Sector
     }
 
     public override string ToString() => Name;
+
+    private static decimal Pow(decimal value, int exponent)
+    {
+        decimal result = 1m;
+
+        for (int power = 0; power < exponent; power++)
+        {
+            result *= value;
+        }
+
+        return result;
+    }
 }

@@ -135,6 +135,12 @@ internal sealed class SectorFile
     /// <summary>How far this sector's emissions may land from the forecast each year; absent takes the system's range.</summary>
     public decimal? EmissionVariationRange { get; set; }
 
+    /// <summary>Tonnes per unit of normal operating profit each unit is allocated free in year 1; absent allocates by share.</summary>
+    public decimal? CarbonIntensityTarget { get; set; }
+
+    /// <summary>How the intensity target moves each year, as a share; absent means it stays where it is.</summary>
+    public decimal? CarbonIntensityGrowth { get; set; }
+
     public List<AbatementOptionFile>? AbatementOptions { get; set; }
 }
 

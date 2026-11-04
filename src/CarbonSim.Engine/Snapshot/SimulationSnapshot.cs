@@ -96,7 +96,9 @@ public sealed record SectorSnapshot(
     decimal EmissionShare,
     IReadOnlyList<AbatementMenuSnapshot> AbatementMenu,
     decimal? FreeAllocationShare = null,
-    decimal? EmissionVariationRange = null);
+    decimal? EmissionVariationRange = null,
+    decimal? CarbonIntensityTarget = null,
+    decimal CarbonIntensityGrowth = 0m);
 
 /// <summary>An abatement project as the scenario defines it for a sector, before being sized for a unit.</summary>
 public sealed record AbatementMenuSnapshot(

@@ -402,7 +402,7 @@ public sealed class SimulationRun
                 {
                     decimal cap = AllocationPlan.CapOnPath(next, fromCap, fromYear, year);
 
-                    return cap - AllocationPlan.FreeCakeFor(Simulation, next, year, cap);
+                    return Math.Max(0m, cap - AllocationPlan.FreeCakeFor(Simulation, next, year, cap));
                 });
             IReadOnlyList<AuctionSchedule.PlannedAuction> lots = Auctions.PlanFrom(fromYear, year => volumes[year]);
             Dictionary<int, decimal> before = later.ToDictionary(year => year, plan.AuctionableVolumeForYear);

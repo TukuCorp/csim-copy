@@ -256,12 +256,26 @@ public static class ScenarioLoader
                 continue;
             }
 
+            if (file.CarbonIntensityTarget is < 0m)
+            {
+                errors.Add($"{path}: carbonIntensityTarget must not be negative (was {Invariant(file.CarbonIntensityTarget.Value)}).");
+                continue;
+            }
+
+            if (file.CarbonIntensityGrowth is <= -1m)
+            {
+                errors.Add($"{path}: carbonIntensityGrowth must be above -1 (was {Invariant(file.CarbonIntensityGrowth.Value)}).");
+                continue;
+            }
+
             sectors.Add(new Sector(
                 name,
                 file.EmissionShare.Value,
                 ReadAbatementOptions(file.AbatementOptions, path, errors),
                 file.FreeAllocationShare,
-                file.EmissionVariationRange));
+                file.EmissionVariationRange,
+                file.CarbonIntensityTarget,
+                file.CarbonIntensityGrowth ?? 0m));
         }
 
         if (sharesKnown && names.Count > 0 && shareTotal != 1m)
