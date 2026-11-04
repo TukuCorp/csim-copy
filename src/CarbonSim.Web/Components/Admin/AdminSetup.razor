@@ -171,6 +171,13 @@ else
                     </dd>
                 </div>
                 <div>
+                    <dt><label for="setup-offset-carry-over">@Strings["OffsetCarryOverLimitPercent"]</label></dt>
+                    <dd>
+                        <input id="setup-offset-carry-over" type="text" inputmode="decimal" value="@Percent(Draft.Parameters.OffsetCarryOverLimit)" @onchange="e => SetOptionalPercent(e.Value?.ToString(), v => Draft.Parameters.OffsetCarryOverLimit = v)" />
+                        <span class="muted small hint">@Strings["OffsetCarryOverHint"]</span>
+                    </dd>
+                </div>
+                <div>
                     <dt><label for="setup-banking-limit">@Strings["BankingLimit"]</label></dt>
                     <dd>
                         <input id="setup-banking-limit" type="text" inputmode="decimal" value="@Percent(Draft.Parameters.BankingLimit)" @onchange="e => SetPercent(e.Value?.ToString(), v => Draft.Parameters.BankingLimit = v)" />

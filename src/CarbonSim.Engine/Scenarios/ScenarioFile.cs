@@ -90,6 +90,9 @@ internal sealed class ParametersFile
     /// <summary>Multiple of the year's average allowance price a tonne short costs; absent or 0 means the fixed rate only.</summary>
     public decimal? CarbonPenaltyMultiplier { get; set; }
 
+    /// <summary>The most offsets carried into the next year, as a share of the obligation; absent means no limit.</summary>
+    public decimal? OffsetCarryOverLimit { get; set; }
+
     /// <summary>How far an order without a price may move from the last trade; absent means the volatility band.</summary>
     public decimal? MarketOrderVariationLimit { get; set; }
 

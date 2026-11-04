@@ -80,6 +80,7 @@ public static class SimulationMapper
             ForwardVintageShares = parameters.ForwardVintageShares is { Count: > 0 } forward ? [.. forward] : null,
             AutomaticBanking = parameters.AutomaticBanking,
             UnlimitedBudget = parameters.UnlimitedBudget,
+            OffsetCarryOverLimit = parameters.OffsetCarryOverLimit,
                     OverdraftInterestRate = parameters.OverdraftInterestRate,
                 },
             ],
@@ -331,6 +332,7 @@ public static class SimulationMapper
                         Shortfall = result.Shortfall,
                         PenaltyCash = result.PenaltyCash,
                         PenaltyAllowanceDebit = result.PenaltyAllowanceDebit,
+                        OffsetsForfeited = result.OffsetsForfeited,
                     }),
             ],
             Fines =
@@ -725,7 +727,8 @@ public static class SimulationMapper
                     parameters.LinearCapReduction,
                     parameters.ForwardVintageShares ?? [],
                     parameters.AutomaticBanking,
-                    parameters.UnlimitedBudget)),
+                    parameters.UnlimitedBudget,
+                    parameters.OffsetCarryOverLimit)),
             [
                 .. run.Sectors
                     .OrderBy(sector => sector.Name, StringComparer.Ordinal)
@@ -870,7 +873,8 @@ public static class SimulationMapper
                             result.Forfeited,
                             result.Shortfall,
                             result.PenaltyCash,
-                            result.PenaltyAllowanceDebit)),
+                            result.PenaltyAllowanceDebit,
+                            result.OffsetsForfeited)),
                 ],
                 [
                     .. run.Fines

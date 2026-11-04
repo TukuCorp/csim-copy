@@ -584,4 +584,6 @@
   <data name="UnitAbatementConfiguration" xml:space="preserve"><value>Dự án riêng</value></data>
   <data name="UnitAbatementConfigurationFor_X" xml:space="preserve"><value>Dự án giảm phát thải riêng của {0}</value></data>
   <data name="UnitAbatementHint" xml:space="preserve"><value>Được chào cho cơ sở này bên cạnh danh mục của ngành. Mức giảm là tỷ lệ của phát thải cơ sở, viết dưới dạng phân số (0,1 là 10%).</value></data>
+  <data name="OffsetCarryOverLimitPercent" xml:space="preserve"><value>Tín chỉ bù trừ được giữ sang năm sau (tỷ lệ nghĩa vụ)</value></data>
+  <data name="OffsetCarryOverHint" xml:space="preserve"><value>Để trống thì mọi tín chỉ bù trừ chưa dùng đều được giữ sang năm sau; phần vượt tỷ lệ sẽ bị hủy vào cuối năm.</value></data>
 </root>

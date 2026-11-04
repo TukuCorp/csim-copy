@@ -77,6 +77,9 @@ public sealed class DraftParameters
 
     public decimal? OffsetUsageLimit { get; set; }
 
+    /// <summary>The most offsets carried into the next year, as a share of the obligation (absent means no limit).</summary>
+    public decimal? OffsetCarryOverLimit { get; set; }
+
     public decimal? BankingLimit { get; set; }
 
     public decimal? PenaltyPerTonne { get; set; }

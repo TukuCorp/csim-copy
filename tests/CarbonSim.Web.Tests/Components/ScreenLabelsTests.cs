@@ -80,6 +80,16 @@ public sealed class ScreenLabelsTests : ScreenTestContext
         set.Markup.Should().Contain(Localizer(Services)["EmissionVariationRange"].Value);
     }
 
+    [Fact]
+    public void System_info_lists_the_offset_carry_over_limit_only_when_the_exercise_sets_one()
+    {
+        RenderSystemInfo().Markup.Should().NotContain(Localizer(Services)["OffsetCarryOverLimitPercent"].Value);
+
+        View = View with { System = View.System with { OffsetCarryOverLimit = 0.05m } };
+
+        RenderSystemInfo().Find("#info-offset-carry-over").TextContent.Should().Contain(Display.Percent(0.05m));
+    }
+
     private IRenderedComponent<SystemInfo> RenderSystemInfo() =>
         RenderComponent<SystemInfo>(parameters => parameters
             .AddCascadingValue(Snapshot)

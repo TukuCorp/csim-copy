@@ -955,6 +955,7 @@ public sealed class PlayerSession : IPlayerSession
             TotalOffsetsAvailable = report?.TotalOffsetsAvailable ?? 0m,
             CarbonPenaltyMultiplier = parameters.CarbonPenaltyMultiplier,
             MarketOrderVariationLimit = parameters.MarketOrderVariationLimit,
+            OffsetCarryOverLimit = parameters.OffsetCarryOverLimit,
             EmissionVariationRange = parameters.EmissionVariationRange,
             ExchangeAccess = parameters.ExchangeAccess,
             OtcAccess = parameters.OtcAccess,

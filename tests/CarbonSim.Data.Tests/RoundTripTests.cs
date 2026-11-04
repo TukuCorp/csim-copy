@@ -245,6 +245,32 @@ public sealed class RoundTripTests
     }
 
     [Fact]
+    public async Task The_offset_carry_over_limit_and_the_offsets_it_forfeited_survive_the_trip()
+    {
+        using SqliteTestDatabase database = new();
+        TrainingRun run = TrainingRun.Start(Scenario);
+        SimulationSnapshot captured = SimulationSnapshots.Capture(
+            run.Simulation, run.Clock, run.Exchange, run.Otc, run.Auctions, run.Bots);
+        int companyId = captured.Companies[0].Id;
+        SimulationSnapshot saved = captured with
+        {
+            TradingSystem = captured.TradingSystem with
+            {
+                Parameters = captured.TradingSystem.Parameters with { OffsetCarryOverLimit = 0.05m },
+            },
+            Compliance = captured.Compliance with
+            {
+                Results = [new CompanyComplianceSnapshot(1, companyId, 4_000_000m, 400_000m, 3_600_000m, 0m, 0m, 0m, 0m, 0m, OffsetsForfeited: 300_000m)],
+            },
+        };
+
+        SimulationSnapshot loaded = await SaveAndLoad(database, saved);
+
+        loaded.TradingSystem.Parameters.OffsetCarryOverLimit.Should().Be(0.05m);
+        loaded.Compliance.Results.Should().ContainSingle().Which.OffsetsForfeited.Should().Be(300_000m);
+    }
+
+    [Fact]
     public async Task A_run_without_the_optional_rules_comes_back_without_them()
     {
         using SqliteTestDatabase database = new();
@@ -262,6 +288,7 @@ public sealed class RoundTripTests
         rules.ForwardVintageShares.Should().BeNullOrEmpty();
         rules.AutomaticBanking.Should().BeTrue();
         rules.UnlimitedBudget.Should().BeFalse();
+        rules.OffsetCarryOverLimit.Should().BeNull();
     }
 
     [Fact]
