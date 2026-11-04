@@ -217,3 +217,17 @@ The message is logged over several lines; the six-digit code is on the last of t
 verification code is ..."). It expires after ResetCodeLifetimeMinutes and closes after
 ResetCodeMaxAttempts wrong tries. The same flow is available as JSON under
 /api/accounts/password-reset/request and /confirm.
+
+The console's **Server** page (/admin/server) shows the host's recent log lines too, but never this
+message: mail written to the log is withheld there, so the code is only in the log file.
+
+## Server page
+
+/admin/server, administrators only and read-only, shows whether the database answers, when the host
+started, how many exercises are loaded, the build version, runtime, operating system and environment,
+the database engine and its size (asked of the database, so no path or connection string is
+involved), and the last 100 log lines at information level and above. Players and anonymous visitors
+are turned away before the page renders. On the page, the configured registration PIN, any PIN set
+from the console, AdminPassword and the connection string (and the password inside it) are masked
+wherever a line quotes them; mail is withheld whole; an exception shows its type only; and the
+database layer's per-command lines are left out. The log files themselves are unchanged.

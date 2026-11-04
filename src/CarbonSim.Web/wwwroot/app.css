@@ -376,6 +376,9 @@ table.grid th, table.grid td {
 }
 table.grid th { color: var(--muted); font-weight: 600; font-size: .74rem; text-transform: uppercase; letter-spacing: .03em; }
 
+/* A log message can be a paragraph; it wraps, keeping its own line breaks, instead of running off the card. */
+table.grid td.log-text { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 16rem; }
+
 /* The player's own line on the leaderboard, so a room of 240 companies can find itself. */
 table.grid tr.row-mine > td {
     background: #eef4fc;
