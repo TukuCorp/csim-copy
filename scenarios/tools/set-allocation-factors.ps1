@@ -3,6 +3,10 @@
 # One unit in ten is allocated on a generous historic basis and the rest on a tighter one; the
 # weights are mean-preserving, so the sector cakes are unchanged and only the split between
 # companies moves. That mix is what gives the exchange two sides to trade with.
+#
+# Since 2026-11-04 the shipped file has two generous tiers (units 10, 20, ... at 1.25; units 5, 15,
+# ... at 1.1; the rest at 0.9563), which this one-tier script cannot write: running it with its
+# defaults restores the earlier 1.5 / 0.9444 pattern. See reports/fidelity/e6-leaderboard-spread.md.
 param(
     [string] $Path = (Join-Path (Join-Path $PSScriptRoot '..') 'vietnam-2024.json'),
     [int] $GenerousEvery = 10,

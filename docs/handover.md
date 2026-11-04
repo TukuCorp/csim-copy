@@ -105,17 +105,19 @@ detail (configuration, tunnels, TLS, PostgreSQL, backup and restore, password re
 
 ## 5. Known gaps
 
-**One fidelity envelope stays open.** Since 2026-10-23 the envelopes hold the clone to what the
-original was observed doing (the owner's decision; sources in reports/fidelity/audit-c-numbers.md,
-section 3). The seeded three-year run of scenarios/vietnam-2024.json holds all of them but the
-leaderboard spread: every company-year complies (726 of 726, no penalties), year 1 clears at 126.63
-(the original's demo 123.55) and prices rise to 250.38 by year 3. The spread runs from -109.81 to
-44.29 per tonne against the lecture's +/-40. Since 2026-10-24 abatement capital is scored over the
-project's life, as the original's demo shows, which brought the top down from 108.80; the bottom is
-the 24 generously allocated companies selling their surplus, and narrowing that allocation costs
-compliance (a sweep of the split is in activeContext.md, 2026-10-24), so it is a skipped measurement
-until the scenario is re-authored. Nothing is hand-tuned to pass. The numbers live in
-tests/CarbonSim.Engine.Tests/Golden/fidelity-golden.md, which the suite asserts on every run.
+**Every fidelity envelope holds, at a price.** Since 2026-10-23 the envelopes hold the clone to what
+the original was observed doing (the owner's decision; sources in reports/fidelity/audit-c-numbers.md,
+section 3). Since 2026-11-04 the seeded three-year run of scenarios/vietnam-2024.json holds all of
+them, the leaderboard spread included: bot cost of compliance runs from -31.32 to 28.82 per tonne
+(Hard -28.01 to 33.19) against the lecture's +/-40, where it ran from -109.81 to 44.29 before. That
+came from re-authoring the scenario, not the bots (reports/fidelity/e6-leaderboard-spread.md has the
+sweep): two allocation tiers at 1.25 and 1.1 instead of one at 1.5, BAU growth 1.5-3.5% instead of
+2-6%, and the dear abatement rung at about 155-165 a tonne instead of 240. What it cost: year 1 now
+clears at the 100.00 floor (was 126.63; the original's demo 123.55), prices rise to 154.17 and
+157.22 (were 235.68 and 250.38), 717 of 726 company-years comply (was 726; 9 units short in year 3,
+470,059 t), and the growth band no longer matches the trainer deck's 2-6%. Nothing is hand-tuned to
+pass. The numbers live in tests/CarbonSim.Engine.Tests/Golden/fidelity-golden.md, which the suite
+asserts on every run.
 
 **A crash loses the year in progress.** Runs are saved when created and at each year end. A reload
 replays that year; the pending notice queues are not saved, so one auction notice may repeat.

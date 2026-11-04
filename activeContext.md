@@ -2206,6 +2206,30 @@ recount files below once they exist. Do not re-read the audits from scratch.
       orders or multi-partner offers.
   Batch F, numbers: E6 leaderboard spread inside -40..+40 with the other envelopes held; levers not
   yet swept: abatement menus, offset supply per provider, BAU growth (lesson 6)
+  - [x] E6 passes (2026-11-04), scenario data only. 451 seeded Normal + Hard runs; full table and
+        reasoning in reports/fidelity/e6-leaderboard-spread.md. Shipped: allocation tiers 1.25
+        (units 10, 20, ...) and 1.1 (units 5, 15, ...), rest 0.9563; growth 1.5-3.5%; rung 4 capital
+        P4 2500 / C4 3200 / S4 2900. Golden re-baselined: Normal -109.81..44.29 -> -31.32..28.82,
+        Hard -112.91..51.18 -> -28.01..33.19. Key rows (MCC is the Normal bot range):
+        | Setting | Auction y1/y2/y3 | Compliant | MCC range | Verdict |
+        |---|---|---|---|---|
+        | before: 1 in 10 at 1.5, growth 2-6%, menus as shipped | 126.63/235.68/250.38 | 726 | -109.81..44.29 | E6 |
+        | growth 3% flat (alone) | 126.63/233.77/249.11 | 726 | -106.19..39.66 | E6 (bottom) |
+        | rung 3 capital x0.5 (alone) | 132.70/166.44/250.46 | 726 | -113.14..36.34 | E2a, E6 |
+        | rung 4 capital x0.5 (alone) | 112.00/148.48/177.18 | 726 | -80.53..40.84 | E6 |
+        | offset providers at 6% (alone) | 139.69/235.88/250.93 | 726 | -98.43..45.05 | E2a, E3, E6 |
+        | growth 2-4% + rung 4 x0.5, allocation as shipped | 112.00/145.59/174.51 | 726 | -84.65..40.33 | E6 |
+        | 1 in 10 at 1.25, growth 2-3.5%, rung 4 2800/3400/3300 | 112.31/166.78/169.83 | 726 | -30.45..29.82 | holds; 4 y1 exchange fills, Hard 0 |
+        | 1 in 4 at 1.15, growth 2-6%, rung 3 x0.5 | 100.00/100.00/170.37 | 726 | -29.10..29.71 | holds; y2 exchange 40 fills |
+        | 1 in 4 at 1.15, growth 2-6%, rung 3 x0.7 | 100.00/234.78/256.57 | 532 | -30.69..54.12 | E1b, E6 |
+        | tiers 1.3 + 1.1, growth 2-3.5%, rung 4 2500/3200/2900 | 100.00/157.35/187.59 | 726 | -49.97..35.38 | E6 |
+        | **shipped: tiers 1.25 + 1.1, growth 1.5-3.5%, rung 4 2500/3200/2900** | 100.00/154.17/157.22 | 717 | -31.32..28.82 | holds; 161 y1 fills, Hard 166 |
+        Conclusion: the bottom is the generous sellers' surplus income and only the allocation basis
+        moves it far enough (the three named levers alone or combined never lift it above -51); the
+        top is short units buying at years 2-3 prices, moved by the growth band and the dear rung.
+        Owner decisions recorded in the report: year 1 now clears at the 100 floor (every passing
+        point with a trading year-1 exchange does; the off-floor alternative above has none), the
+        growth band leaves the deck's 2-6% (audit B9), and Normal has 9 units short in year 3.
   Batch G, decisions taken as assumptions:
   - [x] B12 + admin #32 intensity targets (assumption: an optional per-sector tCO2e per unit of output benchmark sets free allocation)
   - [x] Admin #30 AI distribution within a sector (assumption: share of a sector's companies run by bots, and their difficulty)
@@ -2224,6 +2248,28 @@ projects in year 1 plus buying three years of need in year 1 scores 25.33 per to
 but stocking up loses once 34 firms copy it (55.15 against 44.75) and 80 copying leaves about half non-compliant.
 Bots score 39.37 but spend 87.27 in cash, because the board spreads project capital over its life. No engine code
 changed. Scripted single-company runs on placeholder menus; not run on the original or with people.
+
+## Review - Batch F, E6 leaderboard spread (2026-11-04)
+
+- E6 (`Envelope_six_the_bots_finish_within_forty_a_tonne_either_way`) is unskipped and passes: seen red
+  at 44.29 on the old scenario, green after the re-authoring. Only `scenarios/vietnam-2024.json` (and
+  the golden it feeds) changed in the build; no engine rule, bot, screen, resource or migration.
+- Sweep: 451 seeded runs over the abatement menus (rung cost and size), offset supply per provider,
+  BAU growth bands, and their combinations with the allocation basis. The harness (a scenario-path
+  parameter on FidelityRun and a sweep test) was deleted before the commits. Table and reasoning:
+  reports/fidelity/e6-leaderboard-spread.md.
+- Golden before -> after (Normal): auction 126.63/235.68/250.38 -> 100.00/154.17/157.22; compliant
+  726 -> 717 of 726; cost of compliance -109.81..44.29 -> -31.32..28.82. Hard: 203.37/237.31/253.48
+  -> 100.00/157.16/158.29; 726 -> 726; -112.91..51.18 -> -28.01..33.19. Handover, trainer runbook,
+  tester guide and audit C quote the new golden (lesson 12).
+- Left for the owner: year 1 at the floor against an off-floor alternative with no year-1 trading;
+  growth 1.5-3.5% against the deck's 2-6%; the one-tier allocation script. Not checked live in a
+  browser; no Playwright run (data-only change).
+- Gate after the last edit: `dotnet build CarbonSim.sln` 0 warnings 0 errors; `dotnet format CarbonSim.sln
+  --verify-no-changes` exit 0; Engine 442 passed, 0 skipped (E6 now runs); Data 25/25; Web 336 passed +
+  1 skipped (LoadFullTests, by design), 1 failed: PublishedDemoTests.The_launcher_serves_a_demo_that_survives_a_restart,
+  which starts `powershell` and fails only on this Linux box (the Windows CI runs it for real). Run on
+  Linux, .NET SDK 10.0.114, LC_ALL=en_US.UTF-8.
 
 ## Batch D review (2026-11-04)
 
