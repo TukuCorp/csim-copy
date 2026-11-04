@@ -168,6 +168,55 @@ sector's growth band and the offset supply of the years not yet granted
 (`SimulationRun.ChangeFutureYears`, which lays those years' auctions out again). A reserve re-offered
 into the first such auction goes back to the reserve when that year is laid out again.
 
+**Batch D player screens (merged in PR #2).** The dashboard and the Abatement page share one
+timeline component (src/CarbonSim.Web/Components/Shared/AbatementTimeline.razor), fed by the phases
+`ImplementedAbatement` gives each project. The pill reads `ImplementedAbatement.StatusAt` at the
+red "now" marker; `StatusIn` (the whole year) is still what the books use. The dashboard's **How you
+compare** chart (`Charts.Comparison`) sets the company's `Scoring.Overall` cost per tonne beside
+`PlayerView.BoardAverageMarginalCost`, a plain mean of the board the player is shown, so it is null,
+and the chart hidden, when the leaderboard is hidden. Assumption: the original's comparison bar names
+neither side. **My trade history** is one row per order (`PlayerSession.BuildMyOrders`, at most 200
+rows). The engine keeps closed orders for this (`Exchange.HistoryOf`; migration
+`ClosedOrderHistory` adds Orders.Year, so an order saved before it shows year "-"). The Exchange
+summary has per-product auction prices (`AuctionSchedule.PricesFor`: low, latest, high and a plain,
+unweighted mean of the vintage's clearings) and an OTC **Top open offer**
+(`OtcMarket.BestBidFor(product, viewer)`). That is the highest price of the pending offers the
+viewer is a party to. Assumption: the OTC market has no bids of its own, so the original's
+"best bid" is read this way. The console's functions are separate pages under /admin/run/{id}/
+(AdminMessages, AdminFines, AdminOffsets, AdminAbatement, AdminShocks, AdminModifications,
+AdminAutoTrade; AdminFunctionPage holds what they share), and AdminRun.razor keeps the clock, the
+halt, the market switches and the rules panel.
+
+**Batch E rules (merged in PR #3), all off by default.** None of them moves the golden with the
+defaults, and the bots use none of them.
+- *Offset carry-over limit* (A5): `Parameters.OffsetCarryOverLimit` (null = no limit; else 0..1 of
+  the year's obligation; scenario key `offsetCarryOverLimit`). `ComplianceRegister.Plan` works out
+  `SurrenderPlan.OffsetsCarriedOver` and the year end takes away the rest
+  (`CompanyCompliance.OffsetsForfeited`, saved; migration `OffsetCarryOverLimit`). Assumption:
+  measured against the obligation like the banking cap; a company with no obligation keeps all.
+  **Open:** `OffsetsForfeited` reaches no screen, report or CSV. The Surrender screen's Forfeited
+  line is allowances only, and the screen does not preview the loss.
+- *Government reserve withheld* (E12): `Parameters.GovernmentReservePercent` (default 0; scenario key
+  `governmentReservePercent`). `AuctionSchedule.LayOut` schedules each vintage less that share,
+  rounded to the tonne, which stays in the reserve; `GovernmentReserveToAuctionPercent` is what
+  offers it again. It also applies to `ChangeFutureYears`. Migration `GovernmentReservePercent`.
+- Both are setup-only: the setup boxes are `setup-offset-carry-over` and `setup-government-reserve`.
+  System info shows the reserve line always and the carry-over line only when set. Neither is on
+  the console's rules panel or in `ChangeComplianceRules`.
+- *All-or-none orders* (F3): `FillPolicy.AllOrNone`, appended so saved values keep their meaning.
+  Every fill goes through `OrderBook.Plan`, which trades it only against one counterparty that fills
+  it whole, rests it otherwise, and never part-fills it. A market or triggered stop order with it is
+  cancelled. The order form maps the two flags to the four policies (Exchange.razor,
+  `PlaceOrderAsync`). The trade history shows AllOrNone and FillOrKill alike as "No".
+- *One OTC offer to several partners* (G3): `OtcMarket.Send(seller, buyers, ...)` makes a copy per
+  partner sharing `OtcOffer.GroupId` and escrows once. The first acceptance marks the other pending
+  copies `OtcOfferState.Missed` (appended); a decline frees the escrow only when no copy is left
+  pending; a withdrawal cancels every copy. Migration `OtcOfferGroups`. `OtcOfferReceived` and
+  `OtcOfferResolved` go only to the seller's and buyer's company groups
+  (`SimulationGroups.ForCompany`). **Open:** the seller's history has one row per copy; an accepted
+  OTC trade still reaches every watcher through `TradeExecuted` (the trade tape); a hub connection
+  that joins before its account claims a company is not in a company group until it reconnects.
+
 ## 6. Prioritised next steps
 
 1. Run the human dry run in docs/tester-guide.md section 9 on the demo box, then the internal

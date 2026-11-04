@@ -2286,6 +2286,36 @@ on main untouched. One commit per fix, each test seen red first.
   1 skipped; Data 29/29; Web 394 passed + 2 skipped (LoadFullTests opt-in; published-demo restart needs
   Windows PowerShell), 0 failed.
 
+## Docs for Batches D and E (2026-11-04)
+
+Branch `claude/docs-batches-d-e-d0ouw6`, docs only (no code, test, scenario or golden file touched).
+One commit per document.
+
+- Trainer runbook: new 2.4 (offset carry-over limit and government reserve share: defaults, where
+  each sits on New exercise and System info, a worked year end), 4.1 (console menu page by page,
+  English and Vietnamese), 5.1 (abatement timeline, How you compare, per-order trade history, the
+  Exchange price strip, all-or-none orders, one OTC offer to several partners, limits still open).
+  Sentences in sections 3 and 5 that the batches made untrue now point to 5.1; the System info note
+  no longer says setup cannot edit the four optional rules (untrue since Batch C1).
+- Tester guide: new section 10 (player and trainer checks, known limits). Handover: two paragraphs at
+  the end of section 5 (where Batches D and E live, assumptions, what is open).
+- Checked live on a dev host (Linux, Playwright Chromium), four registered players and the trainer,
+  on an exercise with a 5% carry-over limit and a 10% reserve: both setup boxes and their defaults;
+  System info lines (and their absence/0.0% on the seeded run), in English and Vietnamese; the console
+  menu and switch labels; the price strip, Top open offer for seller, partners and an outsider; an
+  all-or-none limit order resting, an all-or-none market order cancelled with only "Order sent.",
+  fill-or-kill filling from four sellers; a three-copy offer withdrawn at once, a decline leaving the
+  other copy open, an acceptance turning the other copy into "Taken by another buyer" for both the
+  seller and the other partner; the timeline and comparison chart, and the chart gone with the board
+  hidden; a year end with 2,051,005 offsets on a 2,550,258 t obligation leaving 127,513, the
+  Surrender screen's Forfeited reading 0; the reserve table holding exactly 10% of the unauctioned vintage.
+- Found, not fixed (docs only): offsets removed by the carry-over limit reach no screen, report or
+  CSV; neither new rule is on the console's rules panel or changeable mid-run; AllOrNone and
+  FillOrKill read the same "No" in the trade history; an all-or-none market order that is cancelled
+  only reports "Order sent.".
+- Not covered here: PR #4 (Batch F) edits the fidelity numbers in the same three docs; this branch
+  leaves those paragraphs alone and quotes no golden figure.
+
 ## Admin #25 server page review (2026-11-04)
 
 Item ticked in "Toward 95%" (Batch G). /admin/server: read-only, administrators only. It shows health (whether the database answers, when the host started, uptime, exercises loaded), the build version, runtime, OS and environment, the database engine and size, and the last 100 log lines. No migration, no engine change, golden untouched.
