@@ -324,7 +324,9 @@ public static class SimulationSnapshots
             parameters.LinearCapReduction,
             [.. parameters.ForwardVintageShares],
             parameters.AutomaticBanking,
-            parameters.UnlimitedBudget);
+            parameters.UnlimitedBudget,
+            parameters.OffsetCarryOverLimit,
+            parameters.GovernmentReservePercent);
     }
 
     private static Parameters Rebuild(ParametersSnapshot snapshot)
@@ -370,6 +372,8 @@ public static class SimulationSnapshots
             ForwardVintageShares = [.. snapshot.ForwardVintageShares ?? []],
             AutomaticBanking = snapshot.AutomaticBanking,
             UnlimitedBudget = snapshot.UnlimitedBudget,
+            OffsetCarryOverLimit = snapshot.OffsetCarryOverLimit,
+            GovernmentReservePercent = snapshot.GovernmentReservePercent,
         };
     }
 
@@ -489,7 +493,8 @@ public static class SimulationSnapshots
                 offer.Price,
                 offer.Volume,
                 offer.State,
-                offer.Year))]);
+                offer.Year,
+                offer.GroupId == offer.Id ? null : offer.GroupId))]);
     }
 
     private static AuctionSnapshot CaptureAuction(Auction auction)

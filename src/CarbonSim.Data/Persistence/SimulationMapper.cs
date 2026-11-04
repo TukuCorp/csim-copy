@@ -81,6 +81,8 @@ public static class SimulationMapper
             ForwardVintageShares = parameters.ForwardVintageShares is { Count: > 0 } forward ? [.. forward] : null,
             AutomaticBanking = parameters.AutomaticBanking,
             UnlimitedBudget = parameters.UnlimitedBudget,
+            OffsetCarryOverLimit = parameters.OffsetCarryOverLimit,
+            GovernmentReservePercent = parameters.GovernmentReservePercent,
                     OverdraftInterestRate = parameters.OverdraftInterestRate,
                 },
             ],
@@ -332,6 +334,7 @@ public static class SimulationMapper
                         Shortfall = result.Shortfall,
                         PenaltyCash = result.PenaltyCash,
                         PenaltyAllowanceDebit = result.PenaltyAllowanceDebit,
+                        OffsetsForfeited = result.OffsetsForfeited,
                     }),
             ],
             Fines =
@@ -456,6 +459,7 @@ public static class SimulationMapper
                         Volume = offer.Volume,
                         State = offer.State,
                         Year = offer.Year,
+                        GroupId = offer.GroupId,
                     }),
             ],
             Auctions =
@@ -747,7 +751,9 @@ public static class SimulationMapper
                     parameters.LinearCapReduction,
                     parameters.ForwardVintageShares ?? [],
                     parameters.AutomaticBanking,
-                    parameters.UnlimitedBudget)),
+                    parameters.UnlimitedBudget,
+                    parameters.OffsetCarryOverLimit,
+                    parameters.GovernmentReservePercent)),
             [
                 .. run.Sectors
                     .OrderBy(sector => sector.Name, StringComparer.Ordinal)
@@ -892,7 +898,8 @@ public static class SimulationMapper
                             result.Forfeited,
                             result.Shortfall,
                             result.PenaltyCash,
-                            result.PenaltyAllowanceDebit)),
+                            result.PenaltyAllowanceDebit,
+                            result.OffsetsForfeited)),
                 ],
                 [
                     .. run.Fines
@@ -974,7 +981,8 @@ public static class SimulationMapper
                             offer.Price,
                             offer.Volume,
                             offer.State,
-                            offer.Year)),
+                            offer.Year,
+                            offer.GroupId)),
                 ]),
             new AuctionScheduleSnapshot(
                 [

@@ -92,6 +92,12 @@ public sealed record PlayerView(
     /// <summary>The company's end-of-year report for each year that has started.</summary>
     public IReadOnlyList<CarbonSim.Engine.Finance.CompanyYearReport> CompanyReports { get; init; } = [];
 
+    /// <summary>
+    /// Offers made to the company that are no longer waiting, latest first, so a partner can see one
+    /// another partner took first (audit G3, state Missed) as well as the ones it answered.
+    /// </summary>
+    public IReadOnlyList<OtcOfferView> OffersReceived { get; init; } = [];
+
     /// <summary>The board for each year that has started, beside the whole-run board in <see cref="Leaderboard"/>.</summary>
     public IReadOnlyList<LeaderboardYearView> LeaderboardYears { get; init; } = [];
 
@@ -479,6 +485,12 @@ public sealed record SystemInfoView(
 
     /// <summary>Multiple of the year's average allowance price a tonne short costs; zero when the rule is off.</summary>
     public decimal CarbonPenaltyMultiplier { get; init; }
+
+    /// <summary>Share of each vintage the government withheld from the auction schedule; zero when none.</summary>
+    public decimal GovernmentReservePercent { get; init; }
+
+    /// <summary>The most offsets carried into the next year, as a share of the obligation; null when there is no limit.</summary>
+    public decimal? OffsetCarryOverLimit { get; init; }
 
     /// <summary>How far an order without a price may move from the last trade; null when it is the band.</summary>
     public decimal? MarketOrderVariationLimit { get; init; }

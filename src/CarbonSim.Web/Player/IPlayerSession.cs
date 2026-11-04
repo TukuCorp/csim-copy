@@ -54,7 +54,8 @@ public interface IPlayerSession
 
     Task ImplementAbatementAsync(Guid simulationId, int unitId, int optionIndex, CancellationToken cancellationToken = default);
 
-    Task SendOtcOfferAsync(Guid simulationId, int sellerUnitId, int buyerUnitId, string product, decimal price, decimal volume, CancellationToken cancellationToken = default);
+    /// <summary>Sends one OTC offer to each of the named units; the first to accept takes it.</summary>
+    Task SendOtcOfferAsync(Guid simulationId, int sellerUnitId, IReadOnlyList<int> buyerUnitIds, string product, decimal price, decimal volume, CancellationToken cancellationToken = default);
 
     /// <summary>Withdraws one of the company's own offers before it is answered.</summary>
     Task CancelOtcOfferAsync(Guid simulationId, long offerId, CancellationToken cancellationToken = default);

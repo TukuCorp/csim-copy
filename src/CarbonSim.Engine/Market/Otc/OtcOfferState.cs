@@ -11,4 +11,10 @@ public enum OtcOfferState
 
     /// <summary>Withdrawn by the seller before the buyer answered.</summary>
     Cancelled,
+
+    /// <summary>
+    /// Sent to several partners and taken by another of them first (catalog `OTCState_Missed`).
+    /// Added last so the states already saved keep their numbers.
+    /// </summary>
+    Missed,
 }
