@@ -603,4 +603,28 @@
   <data name="AdminOtcSwitchOn" xml:space="preserve"><value>Mở thị trường OTC</value></data>
   <data name="AdminLeaderboardSwitchOff" xml:space="preserve"><value>Ẩn bảng xếp hạng</value></data>
   <data name="AdminLeaderboardSwitchOn" xml:space="preserve"><value>Hiện bảng xếp hạng</value></data>
+  <data name="ServerAdmin" xml:space="preserve"><value>Máy chủ</value></data>
+  <data name="ServerReadOnlyHint" xml:space="preserve"><value>Thông tin do chính máy chủ báo cáo: chỉ để xem và chỉ quản trị viên thấy được. Các thiết lập chứa thông tin bí mật không bao giờ hiển thị ở đây.</value></data>
+  <data name="ServerHealth" xml:space="preserve"><value>Tình trạng máy chủ</value></data>
+  <data name="ServerHealthy" xml:space="preserve"><value>Hoạt động tốt</value></data>
+  <data name="ServerUnhealthy" xml:space="preserve"><value>Có sự cố: cơ sở dữ liệu không phản hồi</value></data>
+  <data name="ServerDatabaseReachable" xml:space="preserve"><value>Cơ sở dữ liệu phản hồi</value></data>
+  <data name="ServerStartedAt" xml:space="preserve"><value>Chạy từ (UTC)</value></data>
+  <data name="ServerUptime" xml:space="preserve"><value>Thời gian chạy</value></data>
+  <data name="ServerRunsLoaded" xml:space="preserve"><value>Số bài tập đang mở</value></data>
+  <data name="ServerRefresh" xml:space="preserve"><value>Đọc lại</value></data>
+  <data name="ServerVersion" xml:space="preserve"><value>Phiên bản</value></data>
+  <data name="ServerRuntime" xml:space="preserve"><value>Môi trường chạy</value></data>
+  <data name="ServerOperatingSystem" xml:space="preserve"><value>Hệ điều hành</value></data>
+  <data name="ServerEnvironment" xml:space="preserve"><value>Môi trường</value></data>
+  <data name="ServerDatabase" xml:space="preserve"><value>Cơ sở dữ liệu</value></data>
+  <data name="ServerDatabaseProvider" xml:space="preserve"><value>Hệ quản trị</value></data>
+  <data name="ServerDatabaseSize" xml:space="preserve"><value>Dung lượng</value></data>
+  <data name="ServerSizeUnknown" xml:space="preserve"><value>Không rõ</value></data>
+  <data name="CurrentLogs" xml:space="preserve"><value>Nhật ký gần đây</value></data>
+  <data name="ServerLogEmpty" xml:space="preserve"><value>Chưa có gì được ghi nhật ký kể từ khi máy chủ khởi động.</value></data>
+  <data name="ServerLogTime" xml:space="preserve"><value>Thời gian (UTC)</value></data>
+  <data name="ServerLogLevel" xml:space="preserve"><value>Mức độ</value></data>
+  <data name="Logger" xml:space="preserve"><value>Nguồn</value></data>
+  <data name="ServerLogWithheld" xml:space="preserve"><value>Thư được ghi vào nhật ký; nội dung được ẩn ở đây.</value></data>
 </root>

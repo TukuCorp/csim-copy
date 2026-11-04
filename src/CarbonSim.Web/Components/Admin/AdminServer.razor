@@ -1,0 +1,119 @@
+@page "/admin/server"
+@layout AdminLayout
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Policy = HostAuthorization.AdministratorPolicy)]
+@inject IStringLocalizer<SharedStrings> Strings
+@inject ServerStatusReader Reader
+
+@* Read-only. The policy turns a player or an anonymous visitor away before the page renders, the
+   console layout refuses to draw it for a non-administrator reached by in-app navigation, and the
+   reader itself answers nothing to anyone but an administrator. *@
+<PageTitle>@Strings["ServerAdmin"]</PageTitle>
+<h1>@Strings["ServerAdmin"]</h1>
+<p class="muted small">@Strings["ServerReadOnlyHint"]</p>
+
+@if (_status is { } status)
+{
+    <div class="cards">
+        <section class="card" id="server-health">
+            <h2>@Strings["ServerHealth"]</h2>
+            <p><span class="pill" id="server-state">@(status.Healthy ? Strings["ServerHealthy"] : Strings["ServerUnhealthy"])</span></p>
+            <dl>
+                <dt>@Strings["ServerDatabaseReachable"]</dt>
+                <dd id="server-database-reachable">@(status.DatabaseReachable ? Strings["Yes"] : Strings["No"])</dd>
+                <dt>@Strings["ServerStartedAt"]</dt>
+                <dd id="server-started">@status.StartedAt.ToString("u", CultureInfo.InvariantCulture)</dd>
+                <dt>@Strings["ServerUptime"]</dt>
+                <dd id="server-uptime">@Uptime(status.Uptime)</dd>
+                <dt>@Strings["ServerRunsLoaded"]</dt>
+                <dd id="server-runs-loaded">@status.RunsLoaded.ToString(CultureInfo.CurrentCulture)</dd>
+            </dl>
+            <p><button class="button ghost" id="server-refresh" @onclick="ReadAsync">@Strings["ServerRefresh"]</button></p>
+        </section>
+
+        <section class="card" id="server-build">
+            <h2>@Strings["ServerVersion"]</h2>
+            <dl>
+                <dt>@Strings["ServerVersion"]</dt>
+                <dd id="server-version">@status.Version</dd>
+                <dt>@Strings["ServerRuntime"]</dt>
+                <dd id="server-runtime">@status.Runtime</dd>
+                <dt>@Strings["ServerOperatingSystem"]</dt>
+                <dd id="server-os">@status.OperatingSystem</dd>
+                <dt>@Strings["ServerEnvironment"]</dt>
+                <dd id="server-environment">@status.Environment</dd>
+            </dl>
+        </section>
+
+        <section class="card" id="server-database">
+            <h2>@Strings["ServerDatabase"]</h2>
+            <dl>
+                <dt>@Strings["ServerDatabaseProvider"]</dt>
+                <dd id="server-database-provider">@status.DatabaseProvider</dd>
+                <dt>@Strings["ServerDatabaseSize"]</dt>
+                <dd id="server-database-size">@(status.DatabaseBytes is { } bytes ? ServerStatusView.Size(bytes) : Strings["ServerSizeUnknown"])</dd>
+            </dl>
+        </section>
+
+        <section class="card wide" id="server-log" tabindex="0">
+            <h2>@Strings["CurrentLogs"]</h2>
+            @if (status.Log.Count == 0)
+            {
+                <p class="muted">@Strings["ServerLogEmpty"]</p>
+            }
+            else
+            {
+                <table class="grid">
+                    <thead>
+                        <tr>
+                            <th>@Strings["ServerLogTime"]</th>
+                            <th>@Strings["ServerLogLevel"]</th>
+                            <th>@Strings["Logger"]</th>
+                            <th>@Strings["Message"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (RecentLogLine line in status.Log)
+                        {
+                            <tr data-withheld="@(line.Withheld ? "true" : null)">
+                                <td>@line.At.ToString("HH:mm:ss", CultureInfo.InvariantCulture)</td>
+                                <td>@line.Level</td>
+                                <td class="small">@line.Category</td>
+                                <td class="log-text">
+                                    @if (line.Withheld)
+                                    {
+                                        <span class="muted">@Strings["ServerLogWithheld"]</span>
+                                    }
+                                    else
+                                    {
+                                        @line.Text
+                                    }
+                                    @if (line.Exception is { } exception)
+                                    {
+                                        <span class="muted small"> (@exception)</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </section>
+    </div>
+}
+
+@code {
+    private ServerStatusView? _status;
+
+    protected override Task OnInitializedAsync() => ReadAsync();
+
+    private async Task ReadAsync()
+    {
+        _status = await Reader.ReadAsync();
+    }
+
+    private static string Uptime(TimeSpan value) =>
+        value.TotalDays >= 1d
+            ? $"{(int)value.TotalDays}d {value.Hours}h {value.Minutes}m"
+            : Display.Duration(value);
+}

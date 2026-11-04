@@ -603,4 +603,28 @@
   <data name="AdminOtcSwitchOn" xml:space="preserve"><value>Open the OTC market</value></data>
   <data name="AdminLeaderboardSwitchOff" xml:space="preserve"><value>Hide the leaderboard</value></data>
   <data name="AdminLeaderboardSwitchOn" xml:space="preserve"><value>Show the leaderboard</value></data>
+  <data name="ServerAdmin" xml:space="preserve"><value>Server</value></data>
+  <data name="ServerReadOnlyHint" xml:space="preserve"><value>What the host itself reports: read-only, and shown to administrators only. Settings that hold secrets are never shown here.</value></data>
+  <data name="ServerHealth" xml:space="preserve"><value>Server health</value></data>
+  <data name="ServerHealthy" xml:space="preserve"><value>Healthy</value></data>
+  <data name="ServerUnhealthy" xml:space="preserve"><value>Not healthy: the database does not answer</value></data>
+  <data name="ServerDatabaseReachable" xml:space="preserve"><value>Database answers</value></data>
+  <data name="ServerStartedAt" xml:space="preserve"><value>Running since (UTC)</value></data>
+  <data name="ServerUptime" xml:space="preserve"><value>Up for</value></data>
+  <data name="ServerRunsLoaded" xml:space="preserve"><value>Exercises loaded</value></data>
+  <data name="ServerRefresh" xml:space="preserve"><value>Read again</value></data>
+  <data name="ServerVersion" xml:space="preserve"><value>Version</value></data>
+  <data name="ServerRuntime" xml:space="preserve"><value>Runtime</value></data>
+  <data name="ServerOperatingSystem" xml:space="preserve"><value>Operating system</value></data>
+  <data name="ServerEnvironment" xml:space="preserve"><value>Environment</value></data>
+  <data name="ServerDatabase" xml:space="preserve"><value>Database</value></data>
+  <data name="ServerDatabaseProvider" xml:space="preserve"><value>Engine</value></data>
+  <data name="ServerDatabaseSize" xml:space="preserve"><value>Size</value></data>
+  <data name="ServerSizeUnknown" xml:space="preserve"><value>Not known</value></data>
+  <data name="CurrentLogs" xml:space="preserve"><value>Recent log lines</value></data>
+  <data name="ServerLogEmpty" xml:space="preserve"><value>Nothing has been logged since the host started.</value></data>
+  <data name="ServerLogTime" xml:space="preserve"><value>Time (UTC)</value></data>
+  <data name="ServerLogLevel" xml:space="preserve"><value>Level</value></data>
+  <data name="Logger" xml:space="preserve"><value>Source</value></data>
+  <data name="ServerLogWithheld" xml:space="preserve"><value>Mail written to the log; its content is withheld here.</value></data>
 </root>
