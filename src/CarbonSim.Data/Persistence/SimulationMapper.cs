@@ -81,6 +81,9 @@ public static class SimulationMapper
             ForwardVintageShares = parameters.ForwardVintageShares is { Count: > 0 } forward ? [.. forward] : null,
             AutomaticBanking = parameters.AutomaticBanking,
             UnlimitedBudget = parameters.UnlimitedBudget,
+            CurrencyCode = parameters.CurrencyCode,
+            CurrencySymbol = parameters.CurrencySymbol,
+            ExchangeRate = parameters.ExchangeRate,
                     OverdraftInterestRate = parameters.OverdraftInterestRate,
                 },
             ],
@@ -107,6 +110,10 @@ public static class SimulationMapper
                         EmissionShare = sector.EmissionShare,
                         FreeAllocationShare = sector.FreeAllocationShare,
                         EmissionVariationRange = sector.EmissionVariationRange,
+                        CarbonIntensityTarget = sector.CarbonIntensityTarget,
+                        CarbonIntensityGrowth = sector.CarbonIntensityGrowth,
+                        AiShare = sector.AiShare,
+                        AiDifficulty = sector.AiDifficulty,
                     }),
             ],
             AbatementMenu =
@@ -747,7 +754,10 @@ public static class SimulationMapper
                     parameters.LinearCapReduction,
                     parameters.ForwardVintageShares ?? [],
                     parameters.AutomaticBanking,
-                    parameters.UnlimitedBudget)),
+                    parameters.UnlimitedBudget,
+                    parameters.CurrencyCode,
+                    parameters.CurrencySymbol,
+                    parameters.ExchangeRate)),
             [
                 .. run.Sectors
                     .OrderBy(sector => sector.Name, StringComparer.Ordinal)
@@ -767,7 +777,11 @@ public static class SimulationMapper
                                     entry.LifetimeYears)),
                         ],
                         sector.FreeAllocationShare,
-                        sector.EmissionVariationRange)),
+                        sector.EmissionVariationRange,
+                        sector.CarbonIntensityTarget,
+                        sector.CarbonIntensityGrowth,
+                        sector.AiShare,
+                        sector.AiDifficulty)),
             ],
             [
                 .. run.Players

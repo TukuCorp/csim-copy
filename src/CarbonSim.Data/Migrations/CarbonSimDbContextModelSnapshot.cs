@@ -1050,11 +1050,22 @@ namespace CarbonSim.Data.Migrations
                     b.Property<decimal>("CarbonPenaltyMultiplier")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("CurrencyCode")
+                        .HasMaxLength(3)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CurrencySymbol")
+                        .HasMaxLength(4)
+                        .HasColumnType("TEXT");
+
                     b.Property<decimal>("EmissionVariationRange")
                         .HasColumnType("TEXT");
 
                     b.Property<bool>("ExchangeAccess")
                         .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("ExchangeRate")
+                        .HasColumnType("TEXT");
 
                     b.Property<decimal>("ForwardVintageShare")
                         .HasColumnType("TEXT");
@@ -1159,6 +1170,18 @@ namespace CarbonSim.Data.Migrations
 
                     b.Property<string>("Name")
                         .HasMaxLength(120)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("AiDifficulty")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal?>("AiShare")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("CarbonIntensityGrowth")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("CarbonIntensityTarget")
                         .HasColumnType("TEXT");
 
                     b.Property<decimal>("EmissionShare")

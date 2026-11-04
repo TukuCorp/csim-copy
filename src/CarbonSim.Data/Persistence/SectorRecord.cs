@@ -1,3 +1,4 @@
+using CarbonSim.Engine.Bots;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -17,6 +18,18 @@ public sealed class SectorRecord
 
     /// <summary>The sector's own emission variation range, or null for the system's.</summary>
     public decimal? EmissionVariationRange { get; set; }
+
+    /// <summary>The sector's benchmark in tonnes per unit of normal profit, or null to allocate by share.</summary>
+    public decimal? CarbonIntensityTarget { get; set; }
+
+    /// <summary>How the benchmark moves each year; 0 for a run saved before it existed.</summary>
+    public decimal CarbonIntensityGrowth { get; set; }
+
+    /// <summary>The share of the sector's companies the bots were asked to run, or null when the file named each owner.</summary>
+    public decimal? AiShare { get; set; }
+
+    /// <summary>How sharp the sector's bots are, or null for the exercise's difficulty.</summary>
+    public BotDifficulty? AiDifficulty { get; set; }
 }
 
 /// <summary>One abatement project on a sector's menu, with its cost and effect per tonne.</summary>
@@ -54,6 +67,7 @@ internal sealed class SectorRecordConfiguration : IEntityTypeConfiguration<Secto
         builder.ToTable("Sectors");
         builder.HasKey(sector => new { sector.SimulationId, sector.Name });
         builder.Property(sector => sector.Name).HasMaxLength(120);
+        builder.Property(sector => sector.AiDifficulty).HasConversion<int?>();
 
         builder
             .HasOne<SimulationRecord>()

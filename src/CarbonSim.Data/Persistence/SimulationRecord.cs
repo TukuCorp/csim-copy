@@ -127,6 +127,15 @@ public sealed class ParametersRecord
     /// <summary>Whether no credit limit binds and borrowing is free.</summary>
     public bool UnlimitedBudget { get; set; }
 
+    /// <summary>The three-letter code the exercise is shown in; null leaves it to the host.</summary>
+    public string? CurrencyCode { get; set; }
+
+    /// <summary>The sign written before an amount in the exercise's currency; null writes none.</summary>
+    public string? CurrencySymbol { get; set; }
+
+    /// <summary>How many of the exercise's currency one engine unit is worth; a run saved before this was 1.</summary>
+    public decimal ExchangeRate { get; set; } = 1m;
+
     public decimal OverdraftInterestRate { get; set; }
 }
 
@@ -197,6 +206,9 @@ internal sealed class ParametersRecordConfiguration : IEntityTypeConfiguration<P
     public void Configure(EntityTypeBuilder<ParametersRecord> builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
+
+        builder.Property(parameters => parameters.CurrencyCode).HasMaxLength(3);
+        builder.Property(parameters => parameters.CurrencySymbol).HasMaxLength(4);
 
         builder.ToTable("Parameters");
         builder.HasKey(parameters => new { parameters.SimulationId, parameters.TradingSystemId });
