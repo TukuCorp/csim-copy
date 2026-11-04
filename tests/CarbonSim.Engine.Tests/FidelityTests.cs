@@ -105,8 +105,8 @@ public sealed class FidelityTests
     [Fact]
     public void The_sharper_bot_setting_complies_at_least_as_well()
     {
-        // Both settings now reach full compliance on the shipped scenario, so "sharper" can only mean
-        // "no worse" here; a change that leaves the Hard fleet short of the Normal one fails this.
+        // "Sharper" means "no worse" here (on the shipped scenario Normal leaves 9 units short in
+        // year 3 and Hard none); a change that leaves the Hard fleet short of the Normal one fails this.
         FidelityMeasurements hard = HardRun.Value;
 
         hard.TotalShortfall.Should().BeLessThanOrEqualTo(Measured.TotalShortfall);
@@ -160,11 +160,15 @@ public sealed class FidelityTests
         Measured.OffsetsShareOfCapPercent.Should().BeInRange(2m, 3m);
     }
 
-    [Fact(Skip = "measured 2026-10-24 with full compliance and no penalties, abatement capital scored over the project life: bot cost of compliance runs from -109.81 to 44.29 per tonne (golden). The top is short steel units buying at years 2-3 prices of about 235-250; the bottom is the 24 units on the generous allocation basis selling their surplus (lessons #5). Narrowing that basis costs compliance (1.3: 649 of 726; every fifth unit at 1.2-1.3: 568-726 of 726 with the year-1 price off its band), so closing it is a re-authoring of the scenario, not a bot fix.")]
+    [Fact]
     public void Envelope_six_the_bots_finish_within_forty_a_tonne_either_way()
     {
         // The lecture on the original: its bots finish the three-year Mexico scenario between +31
         // and -40 a tonne, so the spread has a top of the order of tens and a few negative outliers.
+        // Skipped until 2026-11-04 at -109.81 to 44.29 (golden). It holds since the scenario's
+        // re-authoring (two allocation tiers at 1.25 and 1.1, growth 1.5-3.5%, dear rungs at about
+        // 155-165 a tonne): -31.32 to 28.82, Hard -28.01 to 33.19 (golden;
+        // reports/fidelity/e6-leaderboard-spread.md has the sweep).
         Measured.BotMarginalCostMax.Should().BeInRange(5m, 40m);
         Measured.BotMarginalCostMin.Should().BeInRange(-40m, 0m);
     }
