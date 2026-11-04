@@ -88,6 +88,10 @@ RecentLog recentLog = new(
         .. RecentLog.SecretsOf(hostOptions.ConnectionString),
     ]);
 builder.Logging.AddProvider(recentLog);
+
+// The database layer logs every command it runs at information level; kept, those lines would
+// push the host's own off the page within seconds. Its warnings and errors still show.
+builder.Logging.AddFilter<RecentLog>("Microsoft.EntityFrameworkCore", LogLevel.Warning);
 builder.Services.AddSingleton(recentLog);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddCarbonSimData(hostOptions.ConnectionString, hostOptions.Provider);

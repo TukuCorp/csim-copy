@@ -79,20 +79,8 @@
                                 <td>@line.At.ToString("HH:mm:ss", CultureInfo.InvariantCulture)</td>
                                 <td>@line.Level</td>
                                 <td class="small">@line.Category</td>
-                                <td class="log-text">
-                                    @if (line.Withheld)
-                                    {
-                                        <span class="muted">@Strings["ServerLogWithheld"]</span>
-                                    }
-                                    else
-                                    {
-                                        @line.Text
-                                    }
-                                    @if (line.Exception is { } exception)
-                                    {
-                                        <span class="muted small"> (@exception)</span>
-                                    }
-                                </td>
+                                @* No whitespace inside the cell: it keeps a message's own line breaks. *@
+                                <td class="log-text">@if (line.Withheld){<span class="muted">@Strings["ServerLogWithheld"]</span>}else{@line.Text}@if (line.Exception is { } exception){<span class="muted small"> (@exception)</span>}</td>
                             </tr>
                         }
                     </tbody>

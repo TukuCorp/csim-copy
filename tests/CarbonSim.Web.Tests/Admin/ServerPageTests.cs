@@ -67,6 +67,10 @@ public sealed partial class ServerPageTests : IClassFixture<ServerPageHost>
 
         // The bootstrap administrator is created at boot, and the host says so in its log.
         page.Should().Contain($"Created the administrator account {ServerPageHost.AdminEmail}.");
+
+        // The database layer logs every command at information level; kept, they would push the
+        // host's own lines off the page within seconds.
+        page.Should().NotContain("Executed DbCommand");
     }
 
     [Fact]
