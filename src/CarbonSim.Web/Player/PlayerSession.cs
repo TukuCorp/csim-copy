@@ -26,6 +26,9 @@ public sealed class PlayerSession : IPlayerSession
 {
     private const int RecentTradeCount = 10;
     private const int HistoryCount = 25;
+
+    // A person places few orders; this only keeps a company on AutoTrade from swamping the dashboard.
+    private const int OrderHistoryCount = 200;
     private const int BookLevels = 5;
 
     private readonly SimulationRegistry _runs;
@@ -317,18 +320,16 @@ public sealed class PlayerSession : IPlayerSession
             BuildCompliance(simulation, company, year, started),
             BuildPosition(simulation, standing, company, year, started),
             BuildUnits(simulation, standing, company, year, started),
-            BuildAbatements(simulation, company, year),
+            BuildAbatements(simulation, company, year, PlayerView.PointIn(year, parameters.YearLength, yearOver ? TimeSpan.Zero : run.Clock.TimeLeftInYear)),
             BuildAuctions(simulation, run, company),
             started ? BuildAuction(run.Auctions.ForSection(year, run.Clock.CurrentAuction), company) : null,
             started ? AuctionableForYear(run, year) : 0m,
             BuildBooks(simulation, run, company, tradable),
             tradable,
-            BuildAuctionPrices(run),
             BuildCounterparties(run, company),
             BuildOffersToAnswer(run, company),
             BuildMyOffers(run, company),
             BuildHoldings(simulation, company, tradable),
-            BuildMyTrades(run, company),
             parameters.LeaderboardVisible ? BuildLeaderboard(run, company) : [],
             BuildSystemInfo(run, parameters, year, started),
             // The room reads the room's lines; a line addressed to one company is that company's, which
@@ -340,6 +341,7 @@ public sealed class PlayerSession : IPlayerSession
             run.MessagingEnabled)
         {
             TimeToHalt = run.Clock.TimeToHalt,
+            MyOrders = BuildMyOrders(run, company),
             CompanyReports = started ? [.. Enumerable.Range(1, year).Select(each => simulation.Finance.YearReport(company, each))] : [],
             LeaderboardYears = parameters.LeaderboardVisible && started
                 ? [.. Enumerable.Range(1, year).Select(each => new LeaderboardYearView(each, BuildLeaderboardYear(run, company, each)))]
@@ -513,7 +515,12 @@ public sealed class PlayerSession : IPlayerSession
         return units;
     }
 
-    private static List<AbatementView> BuildAbatements(Simulation simulation, Company company, int year)
+    /// <summary>
+    /// The company's projects, each with its status where the run stands and its phases for the bar.
+    /// The status is read at the same point as the bar's marker, so in the year a build finishes the
+    /// pill says Building until the build ends, as the bar does.
+    /// </summary>
+    private static List<AbatementView> BuildAbatements(Simulation simulation, Company company, int year, decimal? now)
     {
         List<AbatementView> projects = [];
 
@@ -529,9 +536,12 @@ public sealed class PlayerSession : IPlayerSession
                     project.ImplementedIn,
                     project.OperatingFromYear,
                     project.ExpiresAfterYear,
-                    project.StatusIn(year).ToString(),
+                    (now is { } point ? project.StatusAt(point) : project.StatusIn(year)).ToString(),
                     project.Option.AnnualReduction,
-                    project.Option.UpfrontCost));
+                    project.Option.UpfrontCost)
+                {
+                    Phases = [.. project.PhasesThrough(simulation.Rules.Years).Select(phase => new AbatementPhaseView(phase.Status.ToString(), phase.From, phase.To))],
+                });
             }
         }
 
@@ -686,6 +696,8 @@ public sealed class PlayerSession : IPlayerSession
                 MarketLastTrade = last.Market,
                 OrdersAccepted = activity.OrdersAccepted,
                 TotalVolume = activity.TotalVolume,
+                OtcBestBid = run.Otc.BestBidFor(product, company),
+                AuctionPrices = AuctionPricesOf(run, view),
             });
         }
 
@@ -742,37 +754,10 @@ public sealed class PlayerSession : IPlayerSession
                 group.Sum(trade => trade.Volume))),
     ];
 
-    private static AuctionPriceSummaryView BuildAuctionPrices(HostedRun run)
-    {
-        return run.Shared("auction-prices", () => BuildAuctionPricesCore(run));
-    }
-
-    private static AuctionPriceSummaryView BuildAuctionPricesCore(HostedRun run)
-    {
-        List<decimal> all =
-        [
-            .. run.Auctions.Auctions
-                .SelectMany(auction => auction.Results)
-                .Where(result => result.ClearingPrice is not null && result.VolumeSold > 0m)
-                .Select(result => result.ClearingPrice!.Value),
-        ];
-
-        List<decimal> thisYear =
-        [
-            .. run.Auctions.Auctions
-                .Where(auction => auction.Year == run.Simulation.CurrentYear)
-                .SelectMany(auction => auction.Results)
-                .Where(result => result.ClearingPrice is not null && result.VolumeSold > 0m)
-                .Select(result => result.ClearingPrice!.Value),
-        ];
-
-        return new AuctionPriceSummaryView(
-            all.Count == 0 ? null : all.Min(),
-            all.Count == 0 ? null : all.Max(),
-            all.Count == 0 ? null : all.Average(),
-            all.Count == 0 ? null : all[^1],
-            thisYear.Count == 0 ? null : thisYear.Average());
-    }
+    private static AuctionPriceSummaryView? AuctionPricesOf(HostedRun run, ProductView product) =>
+        !product.IsOffset && run.Auctions.PricesFor(product.Vintage) is { } prices
+            ? new AuctionPriceSummaryView(prices.Low, prices.Cleared, prices.High, prices.Average)
+            : null;
 
     private static IReadOnlyList<CounterpartyView> BuildCounterparties(HostedRun run, Company company)
     {
@@ -837,17 +822,61 @@ public sealed class PlayerSession : IPlayerSession
         return holdings;
     }
 
-    private static IReadOnlyList<TradeRow> BuildMyTrades(HostedRun run, Company company) =>
+    /// <summary>
+    /// The company's orders on the exchange and its OTC offers, newest year first. Assumption: the two
+    /// markets number their orders apart and neither stamps a time, so inside a year the exchange's
+    /// orders come first, then the OTC ones, each newest first. A buyer's OTC row appears once the
+    /// offer is accepted: until then it is the seller's order, and the OTC screen is where it is answered.
+    /// </summary>
+    private static IReadOnlyList<OrderHistoryView> BuildMyOrders(HostedRun run, Company company) =>
         run.Shared(
-            $"my-trades:{company.Name}",
-            () => (IReadOnlyList<TradeRow>)
+            $"my-orders:{company.Name}",
+            () => (IReadOnlyList<OrderHistoryView>)
             [
-                .. run.Simulation.Journal.Trades
-                    .Where(trade => ReferenceEquals(trade.Buyer, company) || ReferenceEquals(trade.Seller, company))
-                    .TakeLast(HistoryCount)
+                .. run.Exchange.HistoryOf(company)
                     .Reverse()
-                    .Select(trade => ToRow(trade, company)),
+                    .Select(ToHistoryRow)
+                    .Concat(run.Otc.Offers
+                        .Where(offer => ReferenceEquals(offer.Seller.Company, company)
+                            || (ReferenceEquals(offer.Buyer.Company, company) && offer.State == OtcOfferState.Accepted))
+                        .Reverse()
+                        .Select(offer => ToHistoryRow(offer, company)))
+                    .OrderByDescending(row => row.Year)
+                    .Take(OrderHistoryCount),
             ]);
+
+    private static OrderHistoryView ToHistoryRow(OrderHistoryEntry entry) => new(
+        entry.Order.Year,
+        ToView(entry.Order.Product),
+        entry.Order.Kind.ToString(),
+        entry.Order.Side.ToString(),
+        entry.Order.FillPolicy.ToString(),
+        entry.Order.Price ?? entry.Order.StopPrice,
+        entry.Order.Volume,
+        entry.Consideration,
+        entry.Order.FilledVolume,
+        entry.Order.Status.ToString(),
+        string.Join(", ", entry.Counterparties.Select(company => company.Name)));
+
+    /// <summary>An OTC offer as an order: its whole volume or nothing, at the price named.</summary>
+    private static OrderHistoryView ToHistoryRow(OtcOffer offer, Company company)
+    {
+        bool selling = ReferenceEquals(offer.Seller.Company, company);
+        bool done = offer.State == OtcOfferState.Accepted;
+
+        return new OrderHistoryView(
+            offer.Year,
+            ToView(offer.Product),
+            "Otc",
+            selling ? nameof(OrderSide.Sell) : nameof(OrderSide.Buy),
+            nameof(FillPolicy.FillOrKill),
+            offer.Price,
+            offer.Volume,
+            done ? offer.Consideration : 0m,
+            done ? offer.Volume : 0m,
+            offer.State.ToString(),
+            selling ? offer.Buyer.Company.Name : offer.Seller.Company.Name);
+    }
 
     private static IReadOnlyList<LeaderboardRow> BuildLeaderboard(HostedRun run, Company company)
     {

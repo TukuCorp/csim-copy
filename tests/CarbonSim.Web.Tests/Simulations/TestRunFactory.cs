@@ -11,6 +11,9 @@ internal static class TestRunFactory
 
     public const string RedRiverCompany = "Red River Power";
 
+    /// <summary>A third human company, in no standard scenario, for a test that adds it to show what a bystander sees.</summary>
+    public const string MekongCompany = "Mekong Power";
+
     /// <summary>Two human companies, so no bot interferes with the bids the test places. A
     /// 20-minute year splits into four auctions with a 3-minute window each.</summary>
     private const string Scenario = """

@@ -2,6 +2,9 @@ using CarbonSim.Engine.Domain;
 
 namespace CarbonSim.Engine.Market;
 
+/// <summary>Where a vintage has cleared: the lowest, the last, the highest and the plain average of its clearings.</summary>
+public sealed record AuctionPriceSummary(decimal Low, decimal Cleared, decimal High, decimal Average);
+
 /// <summary>
 /// The year's auctions, laid out up front from the cap: each year's auctionable volume is
 /// divided into as many lots as there are auctions that year, and the leftover tonnes go to
@@ -221,6 +224,23 @@ public sealed class AuctionSchedule
                 toOffer -= take;
             }
         }
+    }
+
+    /// <summary>
+    /// Where a vintage has cleared across the run, or null before it has sold anything. Each vintage
+    /// clears on its own, and a lot that sold nothing has no price to count.
+    /// </summary>
+    public AuctionPriceSummary? PricesFor(int vintage)
+    {
+        List<decimal> prices =
+        [
+            .. _order
+                .SelectMany(auction => auction.Results)
+                .Where(result => result.Vintage == vintage && result.VolumeSold > 0m && result.ClearingPrice is not null)
+                .Select(result => result.ClearingPrice!.Value),
+        ];
+
+        return prices.Count == 0 ? null : new AuctionPriceSummary(prices.Min(), prices[^1], prices.Max(), prices.Average());
     }
 
     public Auction ForSection(int year, int sequence)

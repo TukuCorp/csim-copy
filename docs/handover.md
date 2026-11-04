@@ -152,9 +152,10 @@ preview); blank banks automatically up to the limit, or nothing when the exercis
 banking off (`Parameters.AutomaticBanking`), and the rest is forfeited. The bank amount is saved
 (migration `BankAmountAndOptionalRules`).
 
-**The trade history is per trade, not per order.** The dashboard lists the company's own trades with
-side and cost; the original's order-centric history (order type, partial fill, price limit, target
-volume) needs the exchange to keep closed orders, which it does not.
+**The trade history is per order.** The exchange keeps every order it accepted (`OrderBook.Orders`,
+saved in the Orders table by status), and the dashboard lists a company's orders with what each
+traded for (`Exchange.HistoryOf`); an OTC offer is a row of its own. The two markets number orders
+apart and neither stamps a time, so inside a year the exchange's orders list before the OTC ones.
 
 **A mid-run change cannot touch a year already granted or the roster.** The trainer can add a
 project to a sector's menu or change one (`SimulationRun.SetAbatementOption`: units that have not

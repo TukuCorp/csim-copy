@@ -378,6 +378,7 @@
   <data name="AdminSelectRunHint" xml:space="preserve"><value>Chọn một bài tập để xem bảng điều khiển.</value></data>
   <data name="AdminShockYear" xml:space="preserve"><value>Năm cần điều chỉnh</value></data>
   <data name="AdminAbatementFor" xml:space="preserve"><value>Biện pháp giảm phát thải cho đơn vị đã chọn</value></data>
+  <data name="AdminAbatementOption_X_Y_Z_W" xml:space="preserve"><value>{0} {1} (chi phí {2}, giảm {3} t mỗi năm)</value></data>
   <data name="DisplayCurrency" xml:space="preserve"><value>Đơn vị tiền hiển thị</value></data>
   <data name="VndPerUsdRate" xml:space="preserve"><value>VND trên 1 USD</value></data>
   <data name="SetupPercentHint" xml:space="preserve"><value>Nhập theo phần trăm: 3 và 3% đều là ba phần trăm.</value></data>
@@ -584,4 +585,22 @@
   <data name="UnitAbatementConfiguration" xml:space="preserve"><value>Dự án riêng</value></data>
   <data name="UnitAbatementConfigurationFor_X" xml:space="preserve"><value>Dự án giảm phát thải riêng của {0}</value></data>
   <data name="UnitAbatementHint" xml:space="preserve"><value>Được chào cho cơ sở này bên cạnh danh mục của ngành. Mức giảm là tỷ lệ của phát thải cơ sở, viết dưới dạng phân số (0,1 là 10%).</value></data>
+  <data name="Comparison" xml:space="preserve"><value>Bạn so với các doanh nghiệp khác</value></data>
+  <data name="ComparisonYourCost" xml:space="preserve"><value>Chi phí mỗi tấn của doanh nghiệp bạn đến nay</value></data>
+  <data name="ComparisonBoardAverage" xml:space="preserve"><value>Chi phí mỗi tấn bình quân trên bảng xếp hạng</value></data>
+  <data name="LimitPrice" xml:space="preserve"><value>Giá giới hạn hoặc giá dừng</value></data>
+  <data name="OrderState_Open" xml:space="preserve"><value>Đang chờ khớp</value></data>
+  <data name="OrderState_PartiallyFilled" xml:space="preserve"><value>Đã khớp một phần, vẫn đang chờ</value></data>
+  <data name="OrderState_Filled" xml:space="preserve"><value>Đã khớp hết</value></data>
+  <data name="OrderState_Cancelled" xml:space="preserve"><value>Đã hủy</value></data>
+  <data name="OtcHighestOpenOffer" xml:space="preserve"><value>Chào giá cao nhất đang mở</value></data>
+  <data name="AuctionLowest" xml:space="preserve"><value>Giá thấp nhất</value></data>
+  <data name="AuctionLastCleared" xml:space="preserve"><value>Giá gần nhất</value></data>
+  <data name="AuctionHighest" xml:space="preserve"><value>Giá cao nhất</value></data>
+  <data name="AdminExchangeSwitchOff" xml:space="preserve"><value>Đóng sàn giao dịch</value></data>
+  <data name="AdminExchangeSwitchOn" xml:space="preserve"><value>Mở sàn giao dịch</value></data>
+  <data name="AdminOtcSwitchOff" xml:space="preserve"><value>Đóng thị trường OTC</value></data>
+  <data name="AdminOtcSwitchOn" xml:space="preserve"><value>Mở thị trường OTC</value></data>
+  <data name="AdminLeaderboardSwitchOff" xml:space="preserve"><value>Ẩn bảng xếp hạng</value></data>
+  <data name="AdminLeaderboardSwitchOn" xml:space="preserve"><value>Hiện bảng xếp hạng</value></data>
 </root>

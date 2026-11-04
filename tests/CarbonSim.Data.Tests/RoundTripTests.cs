@@ -245,6 +245,25 @@ public sealed class RoundTripTests
     }
 
     [Fact]
+    public async Task Closed_orders_survive_the_trip_apart_from_the_ones_still_resting()
+    {
+        using SqliteTestDatabase database = new();
+        TrainingRun run = TrainingRun.Start(Scenario);
+        run.PlayYears(1);
+        SimulationSnapshot saved = SimulationSnapshots.Capture(run.Simulation, run.Clock, run.Exchange, run.Otc, run.Auctions, run.Bots);
+
+        saved.Exchange.Books.SelectMany(book => book.ClosedOrders).Should().NotBeEmpty("a played year closes orders");
+
+        SimulationSnapshot loaded = await SaveAndLoad(database, saved);
+
+        loaded.Exchange.Books.SelectMany(book => book.ClosedOrders)
+            .Should().BeEquivalentTo(saved.Exchange.Books.SelectMany(book => book.ClosedOrders), options => options.WithStrictOrdering());
+        loaded.Exchange.Books.SelectMany(book => book.RestingOrders)
+            .Should().BeEquivalentTo(saved.Exchange.Books.SelectMany(book => book.RestingOrders));
+        loaded.Exchange.Books.SelectMany(book => book.ClosedOrders).Should().OnlyContain(order => order.Year >= 1, "the year goes with the order");
+    }
+
+    [Fact]
     public async Task A_run_without_the_optional_rules_comes_back_without_them()
     {
         using SqliteTestDatabase database = new();

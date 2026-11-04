@@ -20,12 +20,16 @@ public sealed record OrderBookSnapshot(
     ProductSnapshot Product,
     decimal LastTradePrice,
     IReadOnlyList<OrderSnapshot> RestingOrders,
-    IReadOnlyList<BookTradeSnapshot> Trades);
+    IReadOnlyList<BookTradeSnapshot> Trades)
+{
+    /// <summary>The orders that were filled or cancelled, kept for their owners' histories.</summary>
+    public IReadOnlyList<OrderSnapshot> ClosedOrders { get; init; } = [];
+}
 
 /// <summary>
 /// An order as the book holds it, with how much of it has been served and what it still has
 /// set aside. Resting orders are the ones that are still working; the rest were filled or
-/// cancelled and are only visible in the trade tape.
+/// cancelled and live on as their owners' history.
 /// </summary>
 public sealed record OrderSnapshot(
     long Id,
@@ -40,7 +44,11 @@ public sealed record OrderSnapshot(
     decimal? StopPrice,
     decimal FilledVolume,
     OrderStatus Status,
-    decimal EscrowedCash);
+    decimal EscrowedCash)
+{
+    /// <summary>The virtual year the order was placed in; zero for one saved before orders carried it.</summary>
+    public int Year { get; init; }
+}
 
 /// <summary>One match inside a book, numbered from 1 within that book.</summary>
 public sealed record BookTradeSnapshot(

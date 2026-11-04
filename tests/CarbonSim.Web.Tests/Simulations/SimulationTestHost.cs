@@ -65,11 +65,13 @@ public class SimulationTestHost : CarbonSimWebHost
 
         // Registration has to know the run's companies, and the account each player claims is
         // what the registry later maps a hub identity through, so the roster is the two companies
-        // of TestRunFactory rather than whatever scenario file the host would otherwise read.
+        // of TestRunFactory rather than whatever scenario file the host would otherwise read. The third
+        // is there for a test that adds a bystander company to its own run.
         services.RemoveAll<ICompanyRoster>();
         services.AddScoped<ICompanyRoster>(_ => new FakeCompanyRoster(
             TestRunFactory.DeltaCompany,
-            TestRunFactory.RedRiverCompany));
+            TestRunFactory.RedRiverCompany,
+            TestRunFactory.MekongCompany));
     }
 
     /// <summary>

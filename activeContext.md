@@ -2160,10 +2160,10 @@ recount files below once they exist. Do not re-read the audits from scratch.
       CarbonSim.sln --verify-no-changes` exit 0; Engine 441 passed + 1 skipped (E6); Data 25/25; Web 337
       passed + 1 skipped (LoadFullTests, by design), 0 failed.
   Batch D, larger player screens:
-  - [ ] Player #6/#11 one abatement timeline for dashboard and Abatement page, plus the Comparison bar
-  - [ ] Player #7 order-centric trade history (engine keeps closed orders)
-  - [ ] Player #32 split the Controls page into the console's separate functions (fines, messages, shocks...)
-  - [ ] Player #19 OTC best bid (assumption: highest price among open offers for the product) and auction low/cleared/high/average per product
+  - [x] Player #6/#11 one abatement timeline for dashboard and Abatement page, plus the Comparison bar
+  - [x] Player #7 order-centric trade history (engine keeps closed orders)
+  - [x] Player #32 split the Controls page into the console's separate functions (fines, messages, shocks...)
+  - [x] Player #19 OTC best bid (assumption: highest price among open offers for the product) and auction low/cleared/high/average per product
   Batch E, remaining rules:
   - [ ] A5 offset carry-over limit (default unlimited)
   - [ ] E12 government reserve withheld from the schedule (default 0)
@@ -2190,3 +2190,27 @@ projects in year 1 plus buying three years of need in year 1 scores 25.33 per to
 but stocking up loses once 34 firms copy it (55.15 against 44.75) and 80 copying leaves about half non-compliant.
 Bots score 39.37 but spend 87.27 in cash, because the board spreads project capital over its life. No engine code
 changed. Scripted single-company runs on placeholder menus; not run on the original or with people.
+
+## Batch D review (2026-11-04)
+
+Items ticked in "Toward 95%". Commits: #6/#11 timeline and comparison, #7 order history, #32 console pages, #19 per-product strip, then a fix commit for two regressions the full Web run caught in #7 and #19 (the history had lost its channel and product labels; the fixture's auction prices had to move onto a book).
+
+- Assumptions: the Comparison bar sets the company's cost per tonne to date beside the board's average, hidden with the board (the source names neither side). OTC best bid is the highest price among open offers for the product across the whole run, labelled "Top open offer". Inside a year the exchange's orders list before the OTC ones, because neither market stamps a time.
+- Screen figures that moved (lesson 9): the Exchange auction block's floor and ceiling showed the lowest and highest clearing across all products once there was one, and now show the collar; the pooled cleared-at and average are replaced by per-product columns. Abatement undertaken is a timeline instead of a table. My trade history is one row per order. Console forms moved to their own pages with no copy change.
+- Known: in the year a build finishes, the pill reads Operating (whole-year status) while the bar still shows Building up to the exact date. Migration `ClosedOrderHistory` adds Orders.Year. Measured over the seeded three-year run: 2,484 closed orders kept. `OrdersAccepted` still counts only traded and resting orders.
+- Found, not fixed (outside Batch D): the Exchange, OTC and leaderboard switches on Controls read "Switch messaging off", because they share the AdminSwitchOff string.
+- Gate: see the PR. The last complete Web run predates the fix commit, and its rerun was stopped by the machine's memory guard, so the Web suite has not been run in full after the last edit.
+
+## Batch D adversarial review (2026-11-04, second pass)
+
+Reviewed the whole PR #2 diff against main. One commit per fix, each with its failing test seen first.
+
+- Fixed: the OTC "Top open offer" read every pending offer in the run, so a company saw the price of an offer between two others. `OtcMarket.BestBidFor(product, viewer)` now reads only offers the viewer is a party to (seller or addressed buyer). Supersedes the "across the whole run" assumption above.
+- Fixed: in the year a build finishes the pill read Operating while the bar showed Building. New `ImplementedAbatement.StatusAt(point)` is the phase the bar shows at a point; the player view reads it at the bar marker's point (`PlayerView.PointIn`). `StatusIn` (whole year, used by the books) is unchanged. Moved figures (lesson 9): the dashboard and Abatement page pills and the Abatement page's per-status counts read Building until the build ends, and Expired once a lifetime ends inside a year.
+- Fixed: the exchange, OTC and leaderboard switches read "Switch messaging off/on". Each has its own key now (Close/Open the exchange, Close/Open the OTC market, Hide/Show the leaderboard), English and Vietnamese.
+- Fixed: the Comparison labels now say exactly what is compared: "Your company's cost per tonne to date" against "Leaderboard average cost per tonne" (both are `Scoring.Overall` cost per tonne; the average is the plain mean of the rows the player sees).
+- Test hygiene, Linux only: the top bar date test pins en-US with CultureScope; the published-demo restart test is skipped off Windows (needs Windows PowerShell) and still runs on the Windows CI.
+- Checked, no change: no new string matches the original's catalog; every new key has a Vietnamese value; no hard-coded UI English in the new pages; the golden is untouched; the migration only adds Orders.Year (default 0, shown as "-").
+- Left: the auction "Average" is a plain mean of clearings, not volume-weighted (as before); a stray `/// </summary>` above `SimulationMapper.IsClosed` (pre-existing, left to avoid touching a file Batch E rebases over); the menu labels "End-of-year modification" (shocks) and "End-of-year system modifications" are easy to confuse (pre-existing strings).
+- Gate: see the PR description.
+- Third pass (2026-11-04, a parallel session that reached the same six fixes): one more finding, fixed in `2a744f6`. The console Add abatement picker still built its option text in English in the markup ("(cost ..., -... t/yr)"), so the "no hard-coded UI English" check above missed one; it now uses `AdminAbatementOption_X_Y_Z_W` in both languages (AdminActionsTests.The_abatement_picker_describes_each_project_in_the_trainer_s_language, red in vi-VN first). Gate after it, Linux: build 0 warnings 0 errors; format exit 0; Engine 465 passed + 1 skipped; Data 26/26; Web 378 passed + 2 skipped, 0 failed.
