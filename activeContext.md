@@ -2175,7 +2175,7 @@ recount files below once they exist. Do not re-read the audits from scratch.
   Batch G, decisions taken as assumptions:
   - [ ] B12 + admin #32 intensity targets (assumption: an optional per-sector tCO2e per unit of output benchmark sets free allocation)
   - [ ] Admin #30 AI distribution within a sector (assumption: share of a sector's companies run by bots, and their difficulty)
-  - [ ] Admin #25 server page: health, version, database size, recent log lines (read-only, admin only)
+  - [x] Admin #25 server page: health, version, database size, recent log lines (read-only, admin only) -> /admin/server, see "Admin #25 server page review (2026-11-04)"
   - [ ] Admin #38 currency per exercise (code and symbol) instead of host-wide
 - [ ] Build test-first; gate (build 0 warnings, format clean, each test project green after the last
       edit); docs (runbook, tester guide, handover); review and re-score here
