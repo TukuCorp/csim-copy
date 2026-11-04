@@ -23,8 +23,8 @@ public sealed class CalculatorTests : ScreenTestContext
         IRenderedComponent<RulesPanel> panel = RenderComponent<RulesPanel>(parameters => parameters.Add(component => component.View, View));
 
         // 14,000 t short; vintage 1 last traded at 110; the penalty is 300 a tonne.
-        panel.Find("#calc-cost").TextContent.Should().Contain(Display.Money(1_540_000m));
-        panel.Find("#calc-penalty").TextContent.Should().Contain(Display.Money(4_200_000m));
+        panel.Find("#calc-cost").TextContent.Should().Contain(Display.Currency.Money(1_540_000m));
+        panel.Find("#calc-penalty").TextContent.Should().Contain(Display.Currency.Money(4_200_000m));
     }
 
     [Fact]
@@ -35,7 +35,7 @@ public sealed class CalculatorTests : ScreenTestContext
         panel.Find("#calc-price").Change("120");
         panel.Find("#calc-volume").Change("1000");
 
-        panel.Find("#calc-cost").TextContent.Should().Contain(Display.Money(120_000m));
-        panel.Find("#calc-penalty").TextContent.Should().Contain(Display.Money(300_000m));
+        panel.Find("#calc-cost").TextContent.Should().Contain(Display.Currency.Money(120_000m));
+        panel.Find("#calc-penalty").TextContent.Should().Contain(Display.Currency.Money(300_000m));
     }
 }

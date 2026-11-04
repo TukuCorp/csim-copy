@@ -231,6 +231,15 @@ public sealed record AdminRunDetail(
     IReadOnlyList<HoldingView> GovernmentReserve,
     bool CanEndSimulation)
 {
+    private readonly CurrencyDisplay? _currency;
+
+    /// <summary>The currency the run's money is written in: its exercise's own, or else the host's.</summary>
+    public CurrencyDisplay Currency
+    {
+        get => _currency ?? Display.Currency;
+        init => _currency = value;
+    }
+
     /// <summary>The offsets the scenario hands out over the whole run.</summary>
     public decimal TotalOffsetsAvailable { get; init; }
 

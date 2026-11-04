@@ -27,7 +27,7 @@ else
                 <input id="compliance-banking-limit" type="text" inputmode="decimal" @bind="_bankingLimitPercent" @bind:culture="CultureInfo.CurrentCulture" />
             </label>
             <label for="compliance-penalty">
-                @Strings["PenaltyPerTonne"] (@Display.Currency.Code)
+                @Strings["PenaltyPerTonne"] (@Currency.Code)
                 <input id="compliance-penalty" type="text" inputmode="decimal" @bind="_penalty" @bind:culture="CultureInfo.CurrentCulture" />
             </label>
             <button class="button" id="admin-change-compliance" @onclick="ChangeComplianceAsync">@Strings["AdminApply"]</button>
@@ -130,8 +130,8 @@ else
                     {
                         <li>
                             @Strings["Year_X", change.Year] &middot; @change.By &middot;
-                            @Strings["AuctionFloorPrice"] @Display.Price(change.OldFloor) &rarr; @Display.Price(change.NewFloor) &middot;
-                            @Strings["AuctionCeilingPrice"] @Display.Price(change.OldCeiling) &rarr; @Display.Price(change.NewCeiling)
+                            @Strings["AuctionFloorPrice"] @Currency.Price(change.OldFloor) &rarr; @Currency.Price(change.NewFloor) &middot;
+                            @Strings["AuctionCeilingPrice"] @Currency.Price(change.OldCeiling) &rarr; @Currency.Price(change.NewCeiling)
                         </li>
                     }
                 </ul>
@@ -221,7 +221,7 @@ else
     private Task ChangeRulesAsync() =>
         ActAsync(
             session => session.ChangeRulesAsync(SimulationId, _floor, _ceiling),
-            Strings["AdminRulesChanged", Display.Price(_floor), Display.Price(_ceiling)],
+            Strings["AdminRulesChanged", Currency.Price(_floor), Currency.Price(_ceiling)],
             notice => _rulesNotice = notice);
 
     /// <summary>One sector's row in the growth modification: the band in force, and what the trainer typed.</summary>

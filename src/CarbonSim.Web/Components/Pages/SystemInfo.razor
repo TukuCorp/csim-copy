@@ -20,10 +20,10 @@ else
                 <div><dt>@Strings["FreeAllocationShare"]</dt><dd>@Display.Percent(view.System.FreeAllocationShare)</dd></div>
                 <div><dt>@Strings["OffsetUsageLimit"]</dt><dd>@Display.Percent(view.System.OffsetUsageLimit)</dd></div>
                 <div><dt>@Strings["BankingLimit"]</dt><dd>@Display.Percent(view.System.BankingLimit)</dd></div>
-                <div><dt>@Strings["PenaltyPerTonne"]</dt><dd>@Display.Money(view.System.PenaltyPerTonne)</dd></div>
+                <div><dt>@Strings["PenaltyPerTonne"]</dt><dd>@Currency.Money(view.System.PenaltyPerTonne)</dd></div>
                 <div><dt>@Strings["PenaltyAllowanceDebit"]</dt><dd>@Display.Number(view.System.PenaltyAllowanceDebit)</dd></div>
-                <div><dt>@Strings["AuctionFloorPrice"]</dt><dd>@Display.Money(view.System.AuctionFloorPrice)</dd></div>
-                <div><dt>@Strings["AuctionCeilingPrice"]</dt><dd>@Display.Money(view.System.AuctionCeilingPrice)</dd></div>
+                <div><dt>@Strings["AuctionFloorPrice"]</dt><dd>@Currency.Money(view.System.AuctionFloorPrice)</dd></div>
+                <div><dt>@Strings["AuctionCeilingPrice"]</dt><dd>@Currency.Money(view.System.AuctionCeilingPrice)</dd></div>
                 <div><dt>@Strings["AuctionsPerYear"]</dt><dd>@view.System.AuctionsPerYear</dd></div>
                 <div><dt>@Strings["YearLength"]</dt><dd>@Display.Duration(view.System.YearLength)</dd></div>
                 <div><dt>@Strings["AuctionDuration"]</dt><dd>@Display.Duration(view.System.AuctionDuration)</dd></div>
@@ -58,7 +58,7 @@ else
 
         <section class="card wide" tabindex="0">
             <h2>@Strings["SystemReport"]</h2>
-            <QuickGrid Items="@SystemReportRows.For(Strings, view.System.ThisYear, view.System.ToDate, view.System.TotalOffsetsAvailable).AsQueryable()" Class="grid">
+            <QuickGrid Items="@SystemReportRows.For(Strings, view.Currency, view.System.ThisYear, view.System.ToDate, view.System.TotalOffsetsAvailable).AsQueryable()" Class="grid">
                 <TemplateColumn Title="@Strings["Product"]" Context="row">@row.Label</TemplateColumn>
                 <TemplateColumn Title="@Strings["ThisYear"]" Context="row">@row.ThisYear</TemplateColumn>
                 <TemplateColumn Title="@Strings["ToDate"]" Context="row">@row.ToDate</TemplateColumn>
@@ -67,7 +67,7 @@ else
 
         <section class="card wide" tabindex="0">
             <h2>@Strings["GovernmentReserve"]</h2>
-            <p class="small">@Strings["AuctionRevenueCollectedByGovernment"]: @Display.Money(view.System.GovernmentRevenue)</p>
+            <p class="small">@Strings["AuctionRevenueCollectedByGovernment"]: @Currency.Money(view.System.GovernmentRevenue)</p>
             <QuickGrid Items="@view.System.GovernmentReserve.AsQueryable()" Class="grid">
                 <TemplateColumn Title="@Strings["Product"]" Context="row">@Display.Product(row.Product, Strings)</TemplateColumn>
                 <TemplateColumn Title="@Strings["Held"]" Context="row">@Display.Tonnes(row.Available)</TemplateColumn>
@@ -83,4 +83,7 @@ else
     [Parameter] public Guid SimulationId { get; set; }
 
     private PlayerView? View => Screen?.View;
+
+    /// <summary>The run's currency, which every amount on this screen is written and typed in.</summary>
+    private CurrencyDisplay Currency => View?.Currency ?? Display.Currency;
 }

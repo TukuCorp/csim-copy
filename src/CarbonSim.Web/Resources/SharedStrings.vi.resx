@@ -615,4 +615,5 @@
   <data name="SetupAiCount_X_Y" xml:space="preserve"><value>{0} trên {1} công ty giao cho AI, tính từ cuối danh sách.</value></data>
   <data name="SectorAiDifficulty" xml:space="preserve"><value>Độ khó của bot AI trong ngành này</value></data>
   <data name="SetupExerciseDifficulty" xml:space="preserve"><value>Giống cài đặt chung của bài tập</value></data>
+  <data name="ExchangeRate_X_Y" xml:space="preserve"><value>1 đơn vị tiền trong kịch bản = {0} {1}</value></data>
 </root>

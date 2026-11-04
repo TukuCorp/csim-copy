@@ -46,6 +46,18 @@ public sealed record PlayerView(
     IReadOnlyList<ChatLine> Messages,
     bool MessagingEnabled)
 {
+    private readonly CurrencyDisplay? _currency;
+
+    /// <summary>
+    /// The currency this run's money is written in: its exercise's own where it names one, and
+    /// otherwise the host's, read when the screen renders.
+    /// </summary>
+    public CurrencyDisplay Currency
+    {
+        get => _currency ?? Display.Currency;
+        init => _currency = value;
+    }
+
     /// <summary>
     /// The auction the run cleared most recently. A section's result is worth reading after the
     /// clock has moved on to the next one, so the screen shows this rather than the current

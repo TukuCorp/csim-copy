@@ -45,12 +45,12 @@ else
                     <input id="bid-volume" type="text" inputmode="decimal" @bind="_volume" @bind:culture="CultureInfo.CurrentCulture" />
                 </label>
                 <label>
-                    @Strings["UnitBidPrice"] (@Display.Currency.Code)
+                    @Strings["UnitBidPrice"] (@Currency.Code)
                     @* The slider runs in the currency on screen; the bid is converted back on placing. *@
-                    <input id="bid-price" type="range" min="@Invariant(Display.PriceInput(view.System.AuctionFloorPrice))" max="@Invariant(Display.PriceInput(view.System.AuctionCeilingPrice))" step="@Invariant(Display.PriceInput(1m))" @bind="_price" @bind:culture="CultureInfo.InvariantCulture" />
-                    <span>@Display.Price(Display.PriceFromInput(_price))</span>
+                    <input id="bid-price" type="range" min="@Invariant(Currency.ToDisplay(view.System.AuctionFloorPrice))" max="@Invariant(Currency.ToDisplay(view.System.AuctionCeilingPrice))" step="@Invariant(Currency.ToDisplay(1m))" @bind="_price" @bind:culture="CultureInfo.InvariantCulture" />
+                    <span>@Currency.Price(Currency.ToInternal(_price))</span>
                 </label>
-                <p id="bid-capital-cost" class="small muted">@Strings["CapitalCost"]: @Display.Money(Display.PriceFromInput(_price) * _volume)</p>
+                <p id="bid-capital-cost" class="small muted">@Strings["CapitalCost"]: @Currency.Money(Currency.ToInternal(_price) * _volume)</p>
                 <button id="place-bid" class="button" disabled="@(!view.AuctionOpen)"
                         @onclick="PlaceBidAsync">
                     @Strings["PlaceBid"]
@@ -97,9 +97,9 @@ else
                         {
                             <tr>
                                 <td>@bid.Vintage</td>
-                                <td>@Display.Price(bid.Price)</td>
+                                <td>@Currency.Price(bid.Price)</td>
                                 <td>@Display.Tonnes(bid.Volume)</td>
-                                <td>@Display.Money(bid.Price * bid.Volume)</td>
+                                <td>@Currency.Money(bid.Price * bid.Volume)</td>
                                 <td>
                                     <button class="button ghost small-button" disabled="@(!view.AuctionOpen)" @onclick="() => CancelBidAsync(bid)">
                                         @Strings["CancelBid"]
@@ -127,17 +127,17 @@ else
                 else
                 {
                     <dl class="metrics">
-                        <div><dt>@Strings["ClearedAt"]</dt><dd>@Display.Price(ended.ClearingPrice)</dd></div>
+                        <div><dt>@Strings["ClearedAt"]</dt><dd>@Currency.Price(ended.ClearingPrice)</dd></div>
                         <div><dt>@Strings["MyWon"]</dt><dd>@Display.Tonnes(ended.MyBids.Sum(bid => bid.Awarded))</dd></div>
-                        <div><dt>@Strings["MyPaid"]</dt><dd>@Display.Money(ended.MyBids.Sum(bid => bid.Cost))</dd></div>
+                        <div><dt>@Strings["MyPaid"]</dt><dd>@Currency.Money(ended.MyBids.Sum(bid => bid.Cost))</dd></div>
                     </dl>
 
                     <QuickGrid Items="@ended.MyBids.AsQueryable()" Class="grid">
                         <TemplateColumn Title="@Strings["Vintage"]" Context="row">@row.Vintage</TemplateColumn>
                         <TemplateColumn Title="@Strings["YouBid"]" Context="row">@Display.Tonnes(row.Volume)</TemplateColumn>
-                        <TemplateColumn Title="@Strings["UnitBidPrice"]" Context="row">@Display.Price(row.Price)</TemplateColumn>
+                        <TemplateColumn Title="@Strings["UnitBidPrice"]" Context="row">@Currency.Price(row.Price)</TemplateColumn>
                         <TemplateColumn Title="@Strings["MyWon"]" Context="row">@Display.Tonnes(row.Awarded)</TemplateColumn>
-                        <TemplateColumn Title="@Strings["MyPaid"]" Context="row">@Display.Money(row.Cost)</TemplateColumn>
+                        <TemplateColumn Title="@Strings["MyPaid"]" Context="row">@Currency.Money(row.Cost)</TemplateColumn>
                     </QuickGrid>
                 }
             </section>
@@ -151,13 +151,13 @@ else
                 <TemplateColumn Title="@Strings["AuctionNumber"]" Context="row">@row.Sequence</TemplateColumn>
                 <TemplateColumn Title="@Strings["Vintage"]" Context="row">@string.Join(", ", row.Lots.Select(lot => lot.Vintage))</TemplateColumn>
                 <TemplateColumn Title="@Strings["TotalVolume"]" Context="row">@Display.Tonnes(row.OfferedVolume)</TemplateColumn>
-                <TemplateColumn Title="@Strings["ClearedAt"]" Context="row">@Display.Price(row.ClearingPrice)</TemplateColumn>
+                <TemplateColumn Title="@Strings["ClearedAt"]" Context="row">@Currency.Price(row.ClearingPrice)</TemplateColumn>
                 <TemplateColumn Title="@Strings["TotalAwarded"]" Context="row">@Display.Tonnes(row.VolumeSold)</TemplateColumn>
                 <TemplateColumn Title="@Strings["PercentFilled"]" Context="row">@(row.IsCleared && row.OfferedVolume > 0m ? Display.Percent(row.VolumeSold / row.OfferedVolume) : "-")</TemplateColumn>
                 <TemplateColumn Title="@Strings["TotalBids"]" Context="row">@(row.BidCount?.ToString(CultureInfo.CurrentCulture) ?? "-")</TemplateColumn>
                 <TemplateColumn Title="@Strings["YouBid"]" Context="row">@Display.Tonnes(row.MyBids.Sum(bid => bid.Volume))</TemplateColumn>
                 <TemplateColumn Title="@Strings["MyWon"]" Context="row">@Display.Tonnes(row.MyBids.Sum(bid => bid.Awarded))</TemplateColumn>
-                <TemplateColumn Title="@Strings["MyPaid"]" Context="row">@Display.Money(row.MyBids.Sum(bid => bid.Cost))</TemplateColumn>
+                <TemplateColumn Title="@Strings["MyPaid"]" Context="row">@Currency.Money(row.MyBids.Sum(bid => bid.Cost))</TemplateColumn>
             </QuickGrid>
             </div>
         </section>
@@ -176,6 +176,9 @@ else
 
     private PlayerView? View => Screen?.View;
 
+    /// <summary>The run's currency, which every amount on this screen is written and typed in.</summary>
+    private CurrencyDisplay Currency => View?.Currency ?? Display.Currency;
+
     protected override void OnParametersSet()
     {
         if (View is not { } view)
@@ -190,7 +193,7 @@ else
 
         if (_price == 0m)
         {
-            _price = Display.PriceInput(view.System.AuctionFloorPrice);
+            _price = Currency.ToDisplay(view.System.AuctionFloorPrice);
         }
 
         if (view.CurrentAuction is { } auction && auction.Lots.Count > 0 && !Vintages(auction).Contains(_vintage))
@@ -208,6 +211,6 @@ else
 
     private Task PlaceBidAsync() =>
         Context.ActAsync(
-            session => session.PlaceBidAsync(SimulationId, _unitId, _vintage, Display.PriceFromInput(_price), _volume),
+            session => session.PlaceBidAsync(SimulationId, _unitId, _vintage, Currency.ToInternal(_price), _volume),
             Strings["PlaceBid"]);
 }

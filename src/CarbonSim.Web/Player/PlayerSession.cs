@@ -10,6 +10,7 @@ using CarbonSim.Engine.Market.Exchange;
 using CarbonSim.Engine.Market.Otc;
 using CarbonSim.Engine.Reporting;
 using CarbonSim.Engine.Run;
+using CarbonSim.Web.Components.Shared;
 using CarbonSim.Web.Simulations;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
@@ -340,6 +341,7 @@ public sealed class PlayerSession : IPlayerSession
                 .Select(entry => new ChatLine(entry.Year, entry.From, entry.Text))],
             run.MessagingEnabled)
         {
+            Currency = CurrencyDisplay.For(parameters, Display.Currency),
             TimeToHalt = run.Clock.TimeToHalt,
             MyOrders = BuildMyOrders(run, company),
             CompanyReports = started ? [.. Enumerable.Range(1, year).Select(each => simulation.Finance.YearReport(company, each))] : [],

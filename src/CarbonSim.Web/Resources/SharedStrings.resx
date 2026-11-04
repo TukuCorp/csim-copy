@@ -615,4 +615,5 @@
   <data name="SetupAiCount_X_Y" xml:space="preserve"><value>{0} of {1} companies go to AI, starting from the end of the list.</value></data>
   <data name="SectorAiDifficulty" xml:space="preserve"><value>AI difficulty in this sector</value></data>
   <data name="SetupExerciseDifficulty" xml:space="preserve"><value>Same as the exercise</value></data>
+  <data name="ExchangeRate_X_Y" xml:space="preserve"><value>1 unit of the scenario's amounts = {0} {1}</value></data>
 </root>

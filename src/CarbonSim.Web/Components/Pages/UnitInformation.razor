@@ -18,7 +18,7 @@ else
             <TemplateColumn Title="@Strings["AllocationThisYear"]" Context="row">@Display.Tonnes(row.FreeAllocationThisYear)</TemplateColumn>
             <TemplateColumn Title="@Strings["ForecastEmissions"]" Context="row">@Display.Tonnes(row.ForecastEmissions)</TemplateColumn>
             <TemplateColumn Title="@Strings["EmissionReductions"]" Context="row">@Display.Tonnes(row.EmissionReductions)</TemplateColumn>
-            <TemplateColumn Title="@Strings["NormalOperatingProfit"]" Context="row">@Display.Money(row.NormalOperatingProfit)</TemplateColumn>
+            <TemplateColumn Title="@Strings["NormalOperatingProfit"]" Context="row">@Currency.Money(row.NormalOperatingProfit)</TemplateColumn>
             <TemplateColumn Title="@Strings["Abatement"]" Context="row">@row.ImplementedCount</TemplateColumn>
             <TemplateColumn Title="@Strings["AutoTrade"]" Context="row">@(row.AutoTrade ? Strings["AdminOn"] : Strings["AdminOff"])</TemplateColumn>
             <TemplateColumn Title="@Strings["Shutdown"]" Context="row">@(row.ShutDownThisYear ? Strings["Shutdown"] : Strings["None"])</TemplateColumn>
@@ -32,4 +32,7 @@ else
     [Parameter] public Guid SimulationId { get; set; }
 
     private PlayerView? View => Screen?.View;
+
+    /// <summary>The run's currency, which every amount on this screen is written and typed in.</summary>
+    private CurrencyDisplay Currency => View?.Currency ?? Display.Currency;
 }

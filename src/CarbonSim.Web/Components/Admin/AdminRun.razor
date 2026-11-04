@@ -146,9 +146,9 @@ else
                 <div><dt>@Strings["FreeAllocationShare"]</dt><dd>@Display.Percent(run.Parameters.FreeAllocationShare)</dd></div>
                 <div><dt>@Strings["OffsetUsageLimit"]</dt><dd>@Display.Percent(run.Parameters.OffsetUsageLimit)</dd></div>
                 <div><dt>@Strings["BankingLimit"]</dt><dd>@Display.Percent(run.Parameters.BankingLimit)</dd></div>
-                <div><dt>@Strings["PenaltyPerTonne"]</dt><dd>@Display.Money(run.Parameters.PenaltyPerTonne)</dd></div>
-                <div><dt>@Strings["AuctionFloorPrice"]</dt><dd>@Display.Money(run.Parameters.AuctionFloorPrice)</dd></div>
-                <div><dt>@Strings["AuctionCeilingPrice"]</dt><dd>@Display.Money(run.Parameters.AuctionCeilingPrice)</dd></div>
+                <div><dt>@Strings["PenaltyPerTonne"]</dt><dd>@Currency.Money(run.Parameters.PenaltyPerTonne)</dd></div>
+                <div><dt>@Strings["AuctionFloorPrice"]</dt><dd>@Currency.Money(run.Parameters.AuctionFloorPrice)</dd></div>
+                <div><dt>@Strings["AuctionCeilingPrice"]</dt><dd>@Currency.Money(run.Parameters.AuctionCeilingPrice)</dd></div>
                 <div><dt>@Strings["AuctionsPerYear"]</dt><dd>@run.Parameters.AuctionsPerYear</dd></div>
                 <div><dt>@Strings["YearLength"]</dt><dd>@Display.Duration(run.Parameters.YearLength)</dd></div>
                 <div><dt>@Strings["AuctionDuration"]</dt><dd>@Display.Duration(run.Parameters.AuctionDuration)</dd></div>

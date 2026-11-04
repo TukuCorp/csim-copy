@@ -30,7 +30,7 @@ public sealed class AlertsTests : ScreenTestContext
         alerts.SetParametersAndRender(parameters => parameters.Add(component => component.View, later));
 
         string text = alerts.Find(".alert").TextContent;
-        text.Should().Contain("30,000").And.Contain(Display.Money(3_300_000m));
+        text.Should().Contain("30,000").And.Contain(Display.Currency.Money(3_300_000m));
 
         alerts.Find(".alert button").Click();
         alerts.FindAll(".alert").Should().BeEmpty("a dismissed alert stays dismissed");
@@ -55,7 +55,7 @@ public sealed class AlertsTests : ScreenTestContext
         IReadOnlyList<string> rows = [.. alerts.FindAll(".alert table tbody tr").Select(row => row.TextContent)];
 
         rows.Should().HaveCount(2, "one row per bid, as the original's modal lists them");
-        rows[0].Should().Contain($"{Localizer(Services)["Vintage"].Value} 1").And.Contain("30,000").And.Contain(Display.Money(3_300_000m));
+        rows[0].Should().Contain($"{Localizer(Services)["Vintage"].Value} 1").And.Contain("30,000").And.Contain(Display.Currency.Money(3_300_000m));
         rows[1].Should().Contain($"{Localizer(Services)["Vintage"].Value} 2").And.Contain("5,000");
     }
 

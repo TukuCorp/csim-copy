@@ -25,7 +25,7 @@ else
                     <th scope="row">@Strings[key]</th>
                     @foreach (CompanyYearReport report in Reports)
                     {
-                        <td>@Display.Money(figure(report))</td>
+                        <td>@Money.Money(figure(report))</td>
                     }
                 </tr>
             }
@@ -35,6 +35,11 @@ else
 
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<CompanyYearReport> Reports { get; set; } = [];
+
+    /// <summary>The run's currency; a screen that passes none is written in the host's.</summary>
+    [Parameter] public CurrencyDisplay? Currency { get; set; }
+
+    private CurrencyDisplay Money => Currency ?? Display.Currency;
 
     private static readonly (string Key, Func<CompanyYearReport, decimal> Figure)[] Lines =
     [

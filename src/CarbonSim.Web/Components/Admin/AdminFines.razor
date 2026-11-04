@@ -64,7 +64,7 @@ else
 
         return ActAsync(
             session => session.IssueFineAsync(SimulationId, _fineUnitId, _fineAmount, _fineDescription),
-            Strings["AdminFinedUnit", UnitName(run, _fineUnitId), Display.Money(_fineAmount)],
+            Strings["AdminFinedUnit", UnitName(run, _fineUnitId), Currency.Money(_fineAmount)],
             notice => _fineNotice = notice);
     }
 }

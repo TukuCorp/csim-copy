@@ -8,6 +8,7 @@ using CarbonSim.Engine.Market;
 using CarbonSim.Engine.Market.Exchange;
 using CarbonSim.Engine.Reporting;
 using CarbonSim.Engine.Run;
+using CarbonSim.Web.Components.Shared;
 using CarbonSim.Web.Player;
 using CarbonSim.Web.Simulations;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -619,6 +620,7 @@ public sealed class AdminSession : IAdminSession
             reserve,
             simulation.State == SimulationState.YearEnded && simulation.CurrentYear >= parameters.Years)
         {
+            Currency = CurrencyDisplay.For(parameters, Display.Currency),
             TotalOffsetsAvailable = report.TotalOffsetsAvailable,
             RuleChanges = [.. run.RuleChanges],
             FutureYears =
