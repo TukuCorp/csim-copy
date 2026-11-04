@@ -94,12 +94,18 @@ Sign in with the trainer account the operator gives you, then open the console a
    with **Add unit**; delete a unit; open a unit's **Own projects** and add one. Press **Download the
    setup**, change something, then upload the downloaded file: the screen goes back to what was
    downloaded. Upload a file that is not a scenario and check that its problems are listed.
-8. On the console menu's **Add abatement for a unit** page, change a sector project's cost with **Add or change a sector's abatement
+8. On **New exercise**, give the first sector an **Intensity benchmark** a little under the
+   intensity the hint shows, a **Share of companies run by AI** of 50% and an **AI difficulty in
+   this sector**, and set the **Currency code** to EUR with the sign €. Check that the company
+   table's owners for that sector follow the share and are locked, create the exercise, and check
+   on System info that the sector shows its benchmark and its AI companies and that money is written
+   in € EUR. Clear every new box on another exercise and check nothing changed.
+9. On the console menu's **Add abatement for a unit** page, change a sector project's cost with **Add or change a sector's abatement
    project** and check on a player's Abatement screen that the new price shows for a unit that had
    not bought it, while a unit that had keeps its project as it was.
-9. At the end of the year press **Halt trading**, then **Close the year**, then **Open the next
+10. At the end of the year press **Halt trading**, then **Close the year**, then **Open the next
    year**.
-10. On the reports page, open each report and download its CSV.
+11. On the reports page, open each report and download its CSV.
 
 ## 6. Known limits (deliberate, please do not file these)
 
