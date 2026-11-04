@@ -41,6 +41,28 @@ public static class Display
         return new CurrencyScope(previous);
     }
 
+    /// <summary>A sector's benchmark for the year with how it moves: "0.0213 t per unit of normal profit, -3.0% a year".</summary>
+    public static string Benchmark(SectorSettingsView settings, IStringLocalizer<SharedStrings> strings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(strings);
+
+        return settings.IntensityBenchmark is { } benchmark
+            ? strings["IntensityBenchmark_X_Y", benchmark.ToString("0.####", CultureInfo.CurrentCulture), Percent(settings.IntensityGrowth)]
+            : "-";
+    }
+
+    /// <summary>How many of a sector's companies the AI runs, and at what difficulty where the sector sets its own.</summary>
+    public static string SectorAi(SectorSettingsView settings, IStringLocalizer<SharedStrings> strings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(strings);
+
+        string companies = strings["SectorAiCompanies_X_Y", settings.AiCompanies, settings.Companies];
+
+        return settings.AiDifficulty is { } difficulty ? $"{companies} · {strings["AiDifficulty" + difficulty]}" : companies;
+    }
+
     /// <summary>A currency by its code, with its sign beside it where it has one: "VND (₫)".</summary>
     public static string CurrencyName(CurrencyDisplay currency)
     {

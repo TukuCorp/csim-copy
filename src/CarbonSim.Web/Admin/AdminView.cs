@@ -76,6 +76,9 @@ public sealed record AdminSectorView(
 {
     /// <summary>The sector's projects as they stand, which Edit Abatement starts from.</summary>
     public IReadOnlyList<AbatementMenu> AbatementMenu { get; init; } = [];
+
+    /// <summary>The sector's benchmark and AI settings; none for a sector that sets neither.</summary>
+    public SectorSettingsView Settings { get; init; } = SectorSettingsView.None;
 }
 
 public sealed record AdminCompanyView(

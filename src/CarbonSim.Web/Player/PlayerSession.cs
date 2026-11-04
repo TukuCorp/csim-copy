@@ -952,7 +952,10 @@ public sealed class PlayerSession : IPlayerSession
                     ? simulation.Units
                         .Where(unit => string.Equals(unit.Sector.Name, sector.Name, StringComparison.Ordinal))
                         .Sum(unit => simulation.Allocation.FreeAllocationFor(unit, year))
-                    : 0m)),
+                    : 0m)
+            {
+                Settings = RunViews.SectorSettings(simulation, sector, Math.Max(year, 1)),
+            }),
         ];
 
         List<HoldingView> reserve = RunViews.Reserve(simulation);

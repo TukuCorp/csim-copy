@@ -458,6 +458,7 @@ public sealed class AdminSession : IAdminSession
                     .Sum(unit => simulation.Allocation.FreeAllocationFor(unit, year)))
             {
                 AbatementMenu = [.. sector.AbatementMenu],
+                Settings = RunViews.SectorSettings(simulation, sector, year),
             }),
         ];
 

@@ -15,6 +15,20 @@ internal static class RunViews
     /// </summary>
     public static int YearOf(Simulation simulation) => Math.Max(1, simulation.CurrentYear);
 
+    /// <summary>A sector's intensity benchmark for the year and its AI distribution, as both screens show them.</summary>
+    public static SectorSettingsView SectorSettings(Simulation simulation, Sector sector, int year)
+    {
+        Company[] companies = [.. simulation.Companies.Where(company => ReferenceEquals(company.Sector, sector))];
+
+        return new SectorSettingsView(
+            sector.CarbonIntensityTargetFor(year),
+            sector.CarbonIntensityGrowth,
+            sector.AiShare,
+            companies.Count(company => company.Owner.Kind == PlayerKind.Ai),
+            companies.Length,
+            sector.AiDifficulty?.ToString());
+    }
+
     /// <summary>The government's allowance reserve, one row per vintage it was issued for.</summary>
     public static List<HoldingView> Reserve(Simulation simulation) =>
     [

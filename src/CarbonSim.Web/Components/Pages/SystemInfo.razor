@@ -43,17 +43,37 @@ else
                 {
                     <div><dt>@Strings["EmissionVariationRange"]</dt><dd>@Display.Percent(view.System.EmissionVariationRange)</dd></div>
                 }
+                @if (Currency.IsExercise)
+                {
+                    <div><dt>@Strings["DisplayCurrency"]</dt><dd>@Display.CurrencyName(Currency)</dd></div>
+                    @if (Currency.Rate != 1m)
+                    {
+                        <div><dt>@Strings["ExchangeRate"]</dt><dd>@Display.ExchangeRate(Currency, Strings)</dd></div>
+                    }
+                }
             </dl>
         </section>
 
         <section class="card">
             <h2>@Strings["SectorEmissions"]</h2>
-            <QuickGrid Items="@view.System.Sectors.AsQueryable()" Class="grid">
-                <TemplateColumn Title="@Strings["Sector"]" Context="row">@row.Name</TemplateColumn>
-                <TemplateColumn Title="@Strings["Share"]" Context="row">@Display.Percent(row.EmissionShare)</TemplateColumn>
-                <TemplateColumn Title="@Strings["Units"]" Context="row">@row.Units</TemplateColumn>
-                <TemplateColumn Title="@Strings["FreeAllowancesThisYear"]" Context="row">@Display.Tonnes(row.FreeAllocationThisYear)</TemplateColumn>
-            </QuickGrid>
+            @* A sector's benchmark and its AI distribution get a column only where some sector sets one,
+               so an exercise that sets neither reads as it always did. *@
+            <div id="system-sectors">
+                <QuickGrid Items="@view.System.Sectors.AsQueryable()" Class="grid">
+                    <TemplateColumn Title="@Strings["Sector"]" Context="row">@row.Name</TemplateColumn>
+                    <TemplateColumn Title="@Strings["Share"]" Context="row">@Display.Percent(row.EmissionShare)</TemplateColumn>
+                    <TemplateColumn Title="@Strings["Units"]" Context="row">@row.Units</TemplateColumn>
+                    <TemplateColumn Title="@Strings["FreeAllowancesThisYear"]" Context="row">@Display.Tonnes(row.FreeAllocationThisYear)</TemplateColumn>
+                    @if (view.System.Sectors.Any(sector => sector.Settings.HasBenchmark))
+                    {
+                        <TemplateColumn Title="@Strings["IntensityBenchmark"]" Context="row">@Display.Benchmark(row.Settings, Strings)</TemplateColumn>
+                    }
+                    @if (view.System.Sectors.Any(sector => sector.Settings.HasAi))
+                    {
+                        <TemplateColumn Title="@Strings["SectorAiCompanies"]" Context="row">@(row.Settings.HasAi ? Display.SectorAi(row.Settings, Strings) : "-")</TemplateColumn>
+                    }
+                </QuickGrid>
+            </div>
         </section>
 
         <section class="card wide" tabindex="0">

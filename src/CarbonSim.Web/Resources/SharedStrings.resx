@@ -616,4 +616,10 @@
   <data name="SectorAiDifficulty" xml:space="preserve"><value>AI difficulty in this sector</value></data>
   <data name="SetupExerciseDifficulty" xml:space="preserve"><value>Same as the exercise</value></data>
   <data name="ExchangeRate_X_Y" xml:space="preserve"><value>1 unit of the scenario's amounts = {0} {1}</value></data>
+  <data name="IntensityBenchmark" xml:space="preserve"><value>Benchmark this year</value></data>
+  <data name="IntensityBenchmark_X_Y" xml:space="preserve"><value>{0} t per unit of normal profit, {1} a year</value></data>
+  <data name="SectorAiCompanies" xml:space="preserve"><value>Run by AI</value></data>
+  <data name="SectorAiCompanies_X_Y" xml:space="preserve"><value>{0} of {1} companies</value></data>
+  <data name="AdminSectorIntensity_X" xml:space="preserve"><value>Benchmark in {0}</value></data>
+  <data name="AdminSectorAi_X" xml:space="preserve"><value>AI in {0}</value></data>
 </root>

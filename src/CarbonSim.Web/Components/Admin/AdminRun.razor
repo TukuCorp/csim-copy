@@ -140,7 +140,7 @@ else
 
         <section class="card wide" tabindex="0">
             <h2>@Strings["AdminParameters"]</h2>
-            <dl class="metrics">
+            <dl class="metrics" id="admin-parameters">
                 <div><dt>@Strings["Cap"]</dt><dd>@Display.Tonnes(run.Parameters.Cap)</dd></div>
                 <div><dt>@Strings["AnnualCapReductionRate"]</dt><dd>@Display.Percent2(run.Parameters.AnnualCapReductionRate)</dd></div>
                 <div><dt>@Strings["FreeAllocationShare"]</dt><dd>@Display.Percent(run.Parameters.FreeAllocationShare)</dd></div>
@@ -155,6 +155,22 @@ else
                 <div><dt>@Strings["VolatilityBand"]</dt><dd>@Display.Percent(run.Parameters.VolatilityBand)</dd></div>
                 <div><dt>@Strings["GovernmentReserveToAuctionPercent"]</dt><dd>@Display.Percent(run.Parameters.GovernmentReserveToAuctionPercent)</dd></div>
                 <div><dt>@Strings["ForwardVintageShare"]</dt><dd>@Display.Percent(run.Parameters.ForwardVintageShare)</dd></div>
+                @foreach (AdminSectorView sector in run.Sectors.Where(sector => sector.Settings.HasBenchmark))
+                {
+                    <div><dt>@Strings["AdminSectorIntensity_X", sector.Name]</dt><dd>@Display.Benchmark(sector.Settings, Strings)</dd></div>
+                }
+                @foreach (AdminSectorView sector in run.Sectors.Where(sector => sector.Settings.HasAi))
+                {
+                    <div><dt>@Strings["AdminSectorAi_X", sector.Name]</dt><dd>@Display.SectorAi(sector.Settings, Strings)</dd></div>
+                }
+                @if (Currency.IsExercise)
+                {
+                    <div><dt>@Strings["DisplayCurrency"]</dt><dd>@Display.CurrencyName(Currency)</dd></div>
+                    @if (Currency.Rate != 1m)
+                    {
+                        <div><dt>@Strings["ExchangeRate"]</dt><dd>@Display.ExchangeRate(Currency, Strings)</dd></div>
+                    }
+                }
             </dl>
         </section>
     </div>

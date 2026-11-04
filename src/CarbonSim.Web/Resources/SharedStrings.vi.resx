@@ -616,4 +616,10 @@
   <data name="SectorAiDifficulty" xml:space="preserve"><value>Độ khó của bot AI trong ngành này</value></data>
   <data name="SetupExerciseDifficulty" xml:space="preserve"><value>Giống cài đặt chung của bài tập</value></data>
   <data name="ExchangeRate_X_Y" xml:space="preserve"><value>1 đơn vị tiền trong kịch bản = {0} {1}</value></data>
+  <data name="IntensityBenchmark" xml:space="preserve"><value>Định mức năm nay</value></data>
+  <data name="IntensityBenchmark_X_Y" xml:space="preserve"><value>{0} t trên một đơn vị lợi nhuận thông thường, {1} mỗi năm</value></data>
+  <data name="SectorAiCompanies" xml:space="preserve"><value>Do AI vận hành</value></data>
+  <data name="SectorAiCompanies_X_Y" xml:space="preserve"><value>{0} trên {1} công ty</value></data>
+  <data name="AdminSectorIntensity_X" xml:space="preserve"><value>Định mức của ngành {0}</value></data>
+  <data name="AdminSectorAi_X" xml:space="preserve"><value>AI trong ngành {0}</value></data>
 </root>
