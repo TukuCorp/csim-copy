@@ -129,6 +129,13 @@ public sealed class Sector
     public decimal? AiShare { get; }
 
     /// <summary>
+    /// How many of a sector's <paramref name="companies"/> an AI share hands to the bots: the nearest
+    /// whole company, half away from zero. The loader and the setup screen both count this way.
+    /// </summary>
+    public static int AiCompanyCount(decimal share, int companies) =>
+        (int)Math.Round(companies * share, MidpointRounding.AwayFromZero);
+
+    /// <summary>
     /// How sharp this sector's bots are, where it differs from the exercise's
     /// <see cref="Parameters.AiDifficulty"/>; null plays at the exercise's difficulty.
     /// </summary>

@@ -603,4 +603,16 @@
   <data name="AdminOtcSwitchOn" xml:space="preserve"><value>Open the OTC market</value></data>
   <data name="AdminLeaderboardSwitchOff" xml:space="preserve"><value>Hide the leaderboard</value></data>
   <data name="AdminLeaderboardSwitchOn" xml:space="preserve"><value>Show the leaderboard</value></data>
+  <data name="CurrencyCode" xml:space="preserve"><value>Currency code</value></data>
+  <data name="CurrencySymbolLabel" xml:space="preserve"><value>Currency sign</value></data>
+  <data name="ExchangeRate" xml:space="preserve"><value>Exchange rate</value></data>
+  <data name="SetupCurrencyHint" xml:space="preserve"><value>Three letters, such as VND. Leave it empty to show the host's currency.</value></data>
+  <data name="SetupExchangeRateHint" xml:space="preserve"><value>How much of this currency one unit of the scenario's amounts is worth. Leave it empty if the scenario is already written in it.</value></data>
+  <data name="CarbonIntensityTarget" xml:space="preserve"><value>Intensity benchmark (t CO2e per unit of normal profit)</value></data>
+  <data name="CarbonIntensityGrowth" xml:space="preserve"><value>Yearly change in the benchmark</value></data>
+  <data name="SetupIntensityToday_X" xml:space="preserve"><value>The sector emits {0} t per unit of normal profit today. Leave the benchmark empty to allocate by share.</value></data>
+  <data name="AIDistributionWithinSector" xml:space="preserve"><value>Share of companies run by AI</value></data>
+  <data name="SetupAiCount_X_Y" xml:space="preserve"><value>{0} of {1} companies go to AI, starting from the end of the list.</value></data>
+  <data name="SectorAiDifficulty" xml:space="preserve"><value>AI difficulty in this sector</value></data>
+  <data name="SetupExerciseDifficulty" xml:space="preserve"><value>Same as the exercise</value></data>
 </root>

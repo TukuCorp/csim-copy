@@ -603,4 +603,16 @@
   <data name="AdminOtcSwitchOn" xml:space="preserve"><value>Mở thị trường OTC</value></data>
   <data name="AdminLeaderboardSwitchOff" xml:space="preserve"><value>Ẩn bảng xếp hạng</value></data>
   <data name="AdminLeaderboardSwitchOn" xml:space="preserve"><value>Hiện bảng xếp hạng</value></data>
+  <data name="CurrencyCode" xml:space="preserve"><value>Mã tiền tệ</value></data>
+  <data name="CurrencySymbolLabel" xml:space="preserve"><value>Ký hiệu tiền tệ</value></data>
+  <data name="ExchangeRate" xml:space="preserve"><value>Tỷ giá quy đổi</value></data>
+  <data name="SetupCurrencyHint" xml:space="preserve"><value>Ba chữ cái, ví dụ VND. Để trống thì dùng tiền tệ mà máy chủ đang cài đặt.</value></data>
+  <data name="SetupExchangeRateHint" xml:space="preserve"><value>Một đơn vị tiền trong kịch bản bằng bao nhiêu đơn vị tiền tệ này. Để trống nếu kịch bản đã được viết bằng tiền tệ này.</value></data>
+  <data name="CarbonIntensityTarget" xml:space="preserve"><value>Định mức cường độ (t CO2e trên một đơn vị lợi nhuận thông thường)</value></data>
+  <data name="CarbonIntensityGrowth" xml:space="preserve"><value>Mức thay đổi định mức mỗi năm</value></data>
+  <data name="SetupIntensityToday_X" xml:space="preserve"><value>Hiện nay ngành phát thải {0} t trên một đơn vị lợi nhuận thông thường. Để trống định mức thì phân bổ theo tỷ lệ.</value></data>
+  <data name="AIDistributionWithinSector" xml:space="preserve"><value>Tỷ lệ công ty do AI vận hành</value></data>
+  <data name="SetupAiCount_X_Y" xml:space="preserve"><value>{0} trên {1} công ty giao cho AI, tính từ cuối danh sách.</value></data>
+  <data name="SectorAiDifficulty" xml:space="preserve"><value>Độ khó của bot AI trong ngành này</value></data>
+  <data name="SetupExerciseDifficulty" xml:space="preserve"><value>Giống cài đặt chung của bài tập</value></data>
 </root>

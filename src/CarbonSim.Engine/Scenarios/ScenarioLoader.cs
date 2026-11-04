@@ -76,7 +76,7 @@ public static class ScenarioLoader
         foreach (Sector sector in sectors.Where(sector => sector.AiShare is not null))
         {
             int[] indices = [.. Enumerable.Range(0, owned.Count).Where(index => ReferenceEquals(owned[index].Sector, sector))];
-            int bots = (int)Math.Round(indices.Length * sector.AiShare!.Value, MidpointRounding.AwayFromZero);
+            int bots = Sector.AiCompanyCount(sector.AiShare!.Value, indices.Length);
 
             for (int position = 0; position < indices.Length; position++)
             {
