@@ -76,6 +76,23 @@ if (CarbonSim.Data.DatabaseProviders.IsPostgres(hostOptions.Provider)
 Display.Currency = new CurrencyDisplay(hostOptions.DisplayCurrency, hostOptions.VndPerUsd);
 
 builder.Services.AddSingleton(hostOptions);
+
+// The console's server page reads the host's last log lines from this copy. Every value a secret
+// lives in is masked before a line is kept, and the mail the host logs is withheld whole.
+RecentLog recentLog = new(
+    capacity: 100,
+    secrets:
+    [
+        hostOptions.RegistrationPin,
+        hostOptions.AdminPassword,
+        .. RecentLog.SecretsOf(hostOptions.ConnectionString),
+    ]);
+builder.Logging.AddProvider(recentLog);
+
+// The database layer logs every command it runs at information level; kept, those lines would
+// push the host's own off the page within seconds. Its warnings and errors still show.
+builder.Logging.AddFilter<RecentLog>("Microsoft.EntityFrameworkCore", LogLevel.Warning);
+builder.Services.AddSingleton(recentLog);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddCarbonSimData(hostOptions.ConnectionString, hostOptions.Provider);
 
@@ -85,7 +102,9 @@ builder.Services.AddSingleton<IPasswordHasher<PlayerAccount>, PasswordHasher<Pla
 
 builder.Services.AddSingleton<ScenarioCompanyCatalog>();
 builder.Services.AddScoped<ICompanyRoster, ScenarioCompanyRoster>();
-builder.Services.AddSingleton(provider => new RegistrationPolicy(provider.GetRequiredService<CarbonSimHostOptions>()));
+builder.Services.AddSingleton(provider => new RegistrationPolicy(
+    provider.GetRequiredService<CarbonSimHostOptions>(),
+    provider.GetRequiredService<RecentLog>().AddSecret));
 builder.Services.AddScoped<PlayerAccountService>();
 AddEmailSender(builder.Services, hostOptions);
 builder.Services.AddSingleton(TimeProvider.System);
@@ -130,6 +149,7 @@ builder.Services.AddSingleton(new PlayerViewOptions { RefreshInterval = TimeSpan
 builder.Services.AddScoped<AdminSession>();
 builder.Services.AddScoped<IAdminSession>(provider => provider.GetRequiredService<AdminSession>());
 builder.Services.AddScoped<AdminContext>();
+builder.Services.AddScoped<ServerStatusReader>();
 builder.Services.AddSingleton(new AdminContextOptions { RefreshInterval = TimeSpan.FromSeconds(1) });
 builder.Services.AddHostedService<AdminAccountSeeder>();
 

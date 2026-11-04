@@ -216,6 +216,8 @@ abatement, four auctions, exchange trading, OTC, and a short debrief.
 
 The clock, the halt and the market switches are on the Controls page (/admin/run/{id}). The console's menu has a page for each other function: **Message to players** (with the messaging switch), **Fine a unit**, **Hand out offsets**, **Add abatement for a unit** (with the sector project form), **End-of-year modification**, **End-of-year system modifications** (with the changes to the years still to come and the collar) and **Automatic trading**.
 
+Outside any run, the menu's **Server** page (/admin/server) is a read-only check on the host: whether the database answers, the build version, the database size and the last log lines. Use it before a session or when a screen misbehaves; the build version there is the one a tester's report quotes.
+
 - **Start the year** / **Open the next year** — begins the year and grants its free allocation.
 - **Pause the clock** / **Let the clock run** — freezes and resumes the year; nothing is lost.
 - **Set the clock** — on a paused (or halted) clock, pick a month and a day and the clock moves to

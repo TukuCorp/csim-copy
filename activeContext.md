@@ -2209,7 +2209,7 @@ recount files below once they exist. Do not re-read the audits from scratch.
   Batch G, decisions taken as assumptions:
   - [x] B12 + admin #32 intensity targets (assumption: an optional per-sector tCO2e per unit of output benchmark sets free allocation)
   - [x] Admin #30 AI distribution within a sector (assumption: share of a sector's companies run by bots, and their difficulty)
-  - [ ] Admin #25 server page: health, version, database size, recent log lines (read-only, admin only)
+  - [x] Admin #25 server page: health, version, database size, recent log lines (read-only, admin only) -> /admin/server
   - [x] Admin #38 currency per exercise (code and symbol) instead of host-wide
 - [ ] Build test-first; gate (build 0 warnings, format clean, each test project green after the last
       edit); docs (runbook, tester guide, handover); review and re-score here
@@ -2285,3 +2285,14 @@ on main untouched. One commit per fix, each test seen red first.
 - Gate after the last code edit, Linux: build 0 warnings 0 errors; format exit 0; Engine 490 passed +
   1 skipped; Data 29/29; Web 394 passed + 2 skipped (LoadFullTests opt-in; published-demo restart needs
   Windows PowerShell), 0 failed.
+
+## Admin #25 server page review (2026-11-04)
+
+Item ticked in "Toward 95%" (Batch G). /admin/server: read-only, administrators only. It shows health (whether the database answers, when the host started, uptime, exercises loaded), the build version, runtime, OS and environment, the database engine and size, and the last 100 log lines. No migration, no engine change, golden untouched.
+
+- Access: `[Authorize(AdministratorPolicy)]` on the page means an anonymous visitor gets a 302 to /sign-in and a player a 302 to /access-denied before anything renders (host-level tests in tests/CarbonSim.Web.Tests/Admin/ServerPageTests.cs). AdminLayout also refuses a non-administrator who navigates in-app, and `ServerStatusReader` returns null to anyone but an administrator.
+- Secrets: `RecentLog` (a logger provider) keeps the copy the page reads. It withholds whole any mail written by `LoggingEmailSender`, which is how reset codes reach the log. It masks the configured registration PIN, AdminPassword and the connection string (plus the password inside it). It also masks any PIN set later from the console: `RegistrationPolicy` reports each one, a gap the second review pass found. Exceptions show their type only. The database size is asked of the database (SQLite page_count * page_size, PostgreSQL pg_database_size), so no path is involved. The host's real log files are unchanged; the deployment notes still send operators there for reset codes.
+- Found live: EF Core logs every command at information level and flooded the page within seconds. The page's copy now keeps Microsoft.EntityFrameworkCore from warning up. Long messages wrap.
+- Assumptions: "healthy" means the database answers. Six-digit codes are not pattern-masked in other categories, because no other path logs a code and the pattern would hide tonnages. A future mail sender with a different class name must be added to `RecentLog`'s mail categories.
+- Not checked: the PostgreSQL size query (no server here). Playwright axe and phone-width walks include the page (Linux, real Chromium); the page was also checked live at 1280 and 390 px.
+- Gate before merging main, Linux: build 0 warnings 0 errors; format exit 0; Engine 465 passed + 1 skipped; Data 26/26; Web 393 passed + 2 skipped (LoadFullTests by design; the published-demo restart test needs Windows), 0 failed. Batch E (PR #3) was merged in afterwards; the gate after that merge is in the PR description.
