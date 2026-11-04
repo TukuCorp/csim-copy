@@ -116,6 +116,18 @@ public sealed class AbatementTimelineTests : ScreenTestContext
     }
 
     [Fact]
+    public void The_comparison_labels_say_the_company_s_cost_per_tonne_and_the_leaderboard_average()
+    {
+        // Both sides are the board's own figure, overall cost per tonne: the company's, and the plain
+        // average of every row on the leaderboard the player was given.
+        IElement comparison = RenderDashboard().Find("#compliance-comparison");
+        string[] labels = [.. comparison.QuerySelectorAll("dt").Select(term => term.TextContent.Trim())];
+
+        labels.Should().Equal("Your company's cost per tonne to date", "Leaderboard average cost per tonne");
+        Charts.Options.Should().Contain(option => option.Contains("Leaderboard average cost per tonne"));
+    }
+
+    [Fact]
     public void The_comparison_holds_when_the_company_is_above_the_average_and_when_its_cost_is_negative()
     {
         View = View with
