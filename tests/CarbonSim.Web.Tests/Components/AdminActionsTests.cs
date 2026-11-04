@@ -93,6 +93,17 @@ public sealed class AdminActionsTests : AdminScreenTestContext
     }
 
     [Fact]
+    public void The_abatement_picker_describes_each_project_in_the_trainer_s_language()
+    {
+        using CultureScope scope = new("vi-VN");
+
+        string option = RenderPage<AdminAbatement>().Find("#abatement-option option").TextContent;
+
+        option.Should().Contain("chi phí").And.Contain("mỗi năm");
+        option.Should().NotContain("cost").And.NotContain("t/yr");
+    }
+
+    [Fact]
     public void An_end_of_year_modification_sends_the_year_and_the_change()
     {
         IRenderedComponent<AdminShocks> page = RenderPage<AdminShocks>();

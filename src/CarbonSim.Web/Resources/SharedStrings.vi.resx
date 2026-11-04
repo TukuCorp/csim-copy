@@ -378,6 +378,7 @@
   <data name="AdminSelectRunHint" xml:space="preserve"><value>Chọn một bài tập để xem bảng điều khiển.</value></data>
   <data name="AdminShockYear" xml:space="preserve"><value>Năm cần điều chỉnh</value></data>
   <data name="AdminAbatementFor" xml:space="preserve"><value>Biện pháp giảm phát thải cho đơn vị đã chọn</value></data>
+  <data name="AdminAbatementOption_X_Y_Z_W" xml:space="preserve"><value>{0} {1} (chi phí {2}, giảm {3} t mỗi năm)</value></data>
   <data name="DisplayCurrency" xml:space="preserve"><value>Đơn vị tiền hiển thị</value></data>
   <data name="VndPerUsdRate" xml:space="preserve"><value>VND trên 1 USD</value></data>
   <data name="SetupPercentHint" xml:space="preserve"><value>Nhập theo phần trăm: 3 và 3% đều là ba phần trăm.</value></data>
