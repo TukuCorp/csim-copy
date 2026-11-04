@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace CarbonSim.Data.Migrations
 {
     [DbContext(typeof(CarbonSimDbContext))]
-    [Migration("20261104022903_OtcOfferGroups")]
+    [Migration("20261104040755_OtcOfferGroups")]
     partial class OtcOfferGroups
     {
         /// <inheritdoc />
@@ -962,6 +962,9 @@ namespace CarbonSim.Data.Migrations
 
                     b.Property<decimal>("Volume")
                         .HasColumnType("TEXT");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("INTEGER");
 
                     b.HasKey("SimulationId", "OrderId");
 

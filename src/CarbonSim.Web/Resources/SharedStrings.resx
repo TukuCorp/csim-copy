@@ -384,6 +384,7 @@
   <data name="AdminSelectRunHint" xml:space="preserve"><value>Choose an exercise to see its console.</value></data>
   <data name="AdminShockYear" xml:space="preserve"><value>Year to change</value></data>
   <data name="AdminAbatementFor" xml:space="preserve"><value>Abatement for the chosen unit</value></data>
+  <data name="AdminAbatementOption_X_Y_Z_W" xml:space="preserve"><value>{0} {1} (cost {2}, cuts {3} t a year)</value></data>
   <data name="DisplayCurrency" xml:space="preserve"><value>Display currency</value></data>
   <data name="VndPerUsdRate" xml:space="preserve"><value>VND per USD</value></data>
   <data name="SetupPercentHint" xml:space="preserve"><value>Type a percentage: 3 and 3% both mean three hundredths.</value></data>
@@ -591,4 +592,22 @@
   <data name="OfferState_Missed" xml:space="preserve"><value>Taken by another buyer</value></data>
   <data name="OffersReceived" xml:space="preserve"><value>Offers made to you</value></data>
   <data name="OfferToSeveralHint" xml:space="preserve"><value>Hold Ctrl (or Cmd) to choose more than one unit. The first to accept takes the whole offer.</value></data>
+  <data name="Comparison" xml:space="preserve"><value>How you compare</value></data>
+  <data name="ComparisonYourCost" xml:space="preserve"><value>Your company's cost per tonne to date</value></data>
+  <data name="ComparisonBoardAverage" xml:space="preserve"><value>Leaderboard average cost per tonne</value></data>
+  <data name="LimitPrice" xml:space="preserve"><value>Limit or stop price</value></data>
+  <data name="OrderState_Open" xml:space="preserve"><value>Working</value></data>
+  <data name="OrderState_PartiallyFilled" xml:space="preserve"><value>Part filled, still working</value></data>
+  <data name="OrderState_Filled" xml:space="preserve"><value>Filled</value></data>
+  <data name="OrderState_Cancelled" xml:space="preserve"><value>Cancelled</value></data>
+  <data name="OtcHighestOpenOffer" xml:space="preserve"><value>Top open offer</value></data>
+  <data name="AuctionLowest" xml:space="preserve"><value>Lowest price</value></data>
+  <data name="AuctionLastCleared" xml:space="preserve"><value>Latest price</value></data>
+  <data name="AuctionHighest" xml:space="preserve"><value>Highest price</value></data>
+  <data name="AdminExchangeSwitchOff" xml:space="preserve"><value>Close the exchange</value></data>
+  <data name="AdminExchangeSwitchOn" xml:space="preserve"><value>Open the exchange</value></data>
+  <data name="AdminOtcSwitchOff" xml:space="preserve"><value>Close the OTC market</value></data>
+  <data name="AdminOtcSwitchOn" xml:space="preserve"><value>Open the OTC market</value></data>
+  <data name="AdminLeaderboardSwitchOff" xml:space="preserve"><value>Hide the leaderboard</value></data>
+  <data name="AdminLeaderboardSwitchOn" xml:space="preserve"><value>Show the leaderboard</value></data>
 </root>

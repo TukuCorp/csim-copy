@@ -960,6 +960,9 @@ namespace CarbonSim.Data.Migrations
                     b.Property<decimal>("Volume")
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("Year")
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("SimulationId", "OrderId");
 
                     b.HasIndex("SimulationId", "CompanyId");

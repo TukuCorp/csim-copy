@@ -22,10 +22,8 @@ else
         <EChart Option="@Charts.Prices(view.Books, view.Years, view.System.AuctionFloorPrice, Strings)" Height="260px" Label="@Strings["PriceChart"]" />
         <h3>@Strings["AllowanceAuction"]</h3>
         <dl class="metrics">
-            <div><dt>@Strings["AuctionFloorPrice"]</dt><dd>@Display.Price(view.AuctionPrices.Low ?? view.System.AuctionFloorPrice)</dd></div>
-            <div><dt>@Strings["ClearedAt"]</dt><dd>@Display.Price(view.AuctionPrices.Last)</dd></div>
-            <div><dt>@Strings["AuctionCeilingPrice"]</dt><dd>@Display.Price(view.AuctionPrices.High ?? view.System.AuctionCeilingPrice)</dd></div>
-            <div><dt>@Strings["Average"]</dt><dd>@Display.Price(view.AuctionPrices.Average)</dd></div>
+            <div><dt>@Strings["AuctionFloorPrice"]</dt><dd>@Display.Price(view.System.AuctionFloorPrice)</dd></div>
+            <div><dt>@Strings["AuctionCeilingPrice"]</dt><dd>@Display.Price(view.System.AuctionCeilingPrice)</dd></div>
         </dl>
 
         <h3>@Strings["ExchangeMarket"]</h3>
@@ -33,11 +31,21 @@ else
         <table class="grid" id="market-summary">
             <thead>
                 <tr>
-                    <th>@Strings["Product"]</th>
+                    <th rowspan="2">@Strings["Product"]</th>
+                    <th colspan="3" scope="colgroup">@Strings["ExchangeMarket"]</th>
+                    <th colspan="2" scope="colgroup">@Strings["OtcMarket"]</th>
+                    <th colspan="4" scope="colgroup">@Strings["AllowanceAuction"]</th>
+                </tr>
+                <tr>
                     <th>@Strings["BestBid"]</th>
                     <th>@Strings["LastTrade"]</th>
                     <th>@Strings["BestOffer"]</th>
                     <th>@Strings["OtcLastTrade"]</th>
+                    <th>@Strings["OtcHighestOpenOffer"]</th>
+                    <th>@Strings["AuctionLowest"]</th>
+                    <th>@Strings["AuctionLastCleared"]</th>
+                    <th>@Strings["AuctionHighest"]</th>
+                    <th>@Strings["Average"]</th>
                 </tr>
             </thead>
             <tbody>
@@ -49,6 +57,11 @@ else
                         <td>@Display.Price(book.LastTrade)</td>
                         <td>@Display.Price(book.BestOffer)</td>
                         <td>@Display.Price(book.OtcLastTrade)</td>
+                        <td>@Display.Price(book.OtcBestBid)</td>
+                        <td>@Display.Price(book.AuctionPrices?.Low)</td>
+                        <td>@Display.Price(book.AuctionPrices?.Cleared)</td>
+                        <td>@Display.Price(book.AuctionPrices?.High)</td>
+                        <td>@Display.Price(book.AuctionPrices?.Average)</td>
                     </tr>
                 }
             </tbody>

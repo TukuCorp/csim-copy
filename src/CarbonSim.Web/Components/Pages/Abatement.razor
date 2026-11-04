@@ -50,7 +50,7 @@ else
         </ul>
     </section>
 
-    <section class="card wide" tabindex="0">
+    <section class="card wide" tabindex="0" id="abatement-undertaken">
         <h2>@Strings["AbatementUndertaken"]</h2>
         @if (view.Abatements.Count == 0)
         {
@@ -58,14 +58,7 @@ else
         }
         else
         {
-            <QuickGrid Items="@view.Abatements.AsQueryable()" Class="grid">
-                <TemplateColumn Title="@Strings["Project"]" Context="row">@row.Code @row.Name</TemplateColumn>
-                <TemplateColumn Title="@Strings["UnitName"]" Context="row">@row.UnitName</TemplateColumn>
-                <TemplateColumn Title="@Strings["Year"]" Context="row">@row.ImplementedIn</TemplateColumn>
-                <TemplateColumn Title="@Strings["State"]" Context="row"><span class="pill pill-@row.Status.ToLowerInvariant()">@Strings[row.Status]</span></TemplateColumn>
-                <TemplateColumn Title="@Strings["AnnualEmissionReductions"]" Context="row">@Display.Tonnes(row.AnnualReduction)</TemplateColumn>
-                <TemplateColumn Title="@Strings["UpfrontCapitalCost"]" Context="row">@Display.Money(row.UpfrontCost)</TemplateColumn>
-            </QuickGrid>
+            <AbatementTimeline Projects="view.Abatements" Years="view.Years" Now="view.RunPosition" />
         }
     </section>
 

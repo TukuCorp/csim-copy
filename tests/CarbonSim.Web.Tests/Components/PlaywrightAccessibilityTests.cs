@@ -81,7 +81,7 @@ public sealed class PlaywrightAccessibilityTests : IClassFixture<PlaywrightHostF
         await page.WaitForSelectorAsync("#admin-begin-year");
         string runId = new Uri(page.Url).AbsolutePath.Trim('/').Split('/')[2];
 
-        foreach (string screen in new[] { "run", "reports", "surrender" })
+        foreach (string screen in new[] { "run", "messages", "fines", "offsets", "abatement", "shocks", "modifications", "auto-trade", "reports", "surrender" })
         {
             string path = screen == "run" ? "/admin/run/" + runId : "/admin/run/" + runId + "/" + screen;
             await page.GotoAsync(_host.BaseUrl + path);
@@ -117,7 +117,7 @@ public sealed class PlaywrightAccessibilityTests : IClassFixture<PlaywrightHostF
         await page.WaitForSelectorAsync("#admin-begin-year");
         string runId = new Uri(page.Url).AbsolutePath.Trim('/').Split('/')[2];
 
-        foreach (string screen in new[] { "run", "reports", "surrender" })
+        foreach (string screen in new[] { "run", "messages", "fines", "offsets", "abatement", "shocks", "modifications", "auto-trade", "reports", "surrender" })
         {
             string path = screen == "run" ? "/admin/run/" + runId : "/admin/run/" + runId + "/" + screen;
             await page.GotoAsync(_host.BaseUrl + path);

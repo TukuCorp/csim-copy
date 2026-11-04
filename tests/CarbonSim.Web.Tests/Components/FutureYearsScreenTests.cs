@@ -23,7 +23,7 @@ public sealed class FutureYearsScreenTests : AdminScreenTestContext
     [Fact]
     public void The_years_not_yet_granted_are_listed_with_their_cap_and_free_share()
     {
-        IRenderedComponent<AdminRun> page = Render();
+        IRenderedComponent<AdminModifications> page = RenderPage<AdminModifications>();
 
         List<string> rows = [.. page.FindAll("#admin-future-years tbody tr").Select(row => row.TextContent)];
 
@@ -34,7 +34,7 @@ public sealed class FutureYearsScreenTests : AdminScreenTestContext
     [Fact]
     public void The_modification_sends_only_what_the_trainer_filled_in()
     {
-        IRenderedComponent<AdminRun> page = Render();
+        IRenderedComponent<AdminModifications> page = RenderPage<AdminModifications>();
 
         page.Find("#future-cap").Change("800000");
         page.Find("#future-rate").Change("5");
@@ -50,7 +50,7 @@ public sealed class FutureYearsScreenTests : AdminScreenTestContext
     [Fact]
     public void Growth_left_blank_is_not_sent()
     {
-        IRenderedComponent<AdminRun> page = Render();
+        IRenderedComponent<AdminModifications> page = RenderPage<AdminModifications>();
 
         page.Find("#future-free-share").Change("70");
         page.Find("#admin-change-future-years").Click();
@@ -94,6 +94,11 @@ public sealed class FutureYearsScreenTests : AdminScreenTestContext
     };
 
     private IRenderedComponent<AdminRun> Render() => RenderComponent<AdminRun>(parameters => parameters
+        .AddCascadingValue(Snapshot)
+        .Add(component => component.SimulationId, SimulationId));
+
+    private IRenderedComponent<TPage> RenderPage<TPage>()
+        where TPage : AdminFunctionPage => RenderComponent<TPage>(parameters => parameters
         .AddCascadingValue(Snapshot)
         .Add(component => component.SimulationId, SimulationId));
 

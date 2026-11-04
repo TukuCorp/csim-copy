@@ -7,6 +7,13 @@
     @if (Snapshot?.RunId is { } runId)
     {
         <a href="@AdminRoute.Run(runId)">@Strings["AdminRunControls"]</a>
+        <a href="@AdminRoute.Messages(runId)">@Strings["AdminAnnouncement"]</a>
+        <a href="@AdminRoute.Fines(runId)">@Strings["AdminIssueFine"]</a>
+        <a href="@AdminRoute.Offsets(runId)">@Strings["AdminDisburseOffsets"]</a>
+        <a href="@AdminRoute.Abatement(runId)">@Strings["AdminAddAbatement"]</a>
+        <a href="@AdminRoute.Shocks(runId)">@Strings["AdminShock"]</a>
+        <a href="@AdminRoute.Modifications(runId)">@Strings["SystemModifications"]</a>
+        <a href="@AdminRoute.AutoTrade(runId)">@Strings["AdminAutomaticTrading"]</a>
         <a href="@AdminRoute.Markets(runId)">@Strings["LiveMarkets"]</a>
         <a href="@AdminRoute.Reports(runId)">@Strings["AdminReports"]</a>
         <a href="@AdminRoute.Surrender(runId)">@Strings["AdminSurrenderStatus"]</a>

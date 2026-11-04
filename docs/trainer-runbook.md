@@ -131,9 +131,9 @@ not have to guess. When you explain the collar from the deck, give it in the cur
    once; fix them and press again. The exercise is created in the waiting-to-start state.
 6. Open it from the exercise list. The console shows the clock, the controls, and the parameters
    read-only. The roster is fixed when the exercise is built, and the sectors' abatement menus can be
-   added to or changed from the Controls page (section 4); the cap,
+   added to or changed from the abatement page (section 4); the cap,
    its reduction, the free share, the growth bands and the offset supply of the years not yet
-   granted can be changed from the Controls page (section 4).
+   granted can be changed from the modifications page (section 4).
 
 The console's run header also shows the virtual date in the year (a quarter per auction section),
 the same date the players read on their top bar.
@@ -196,7 +196,7 @@ abatement, four auctions, exchange trading, OTC, and a short debrief.
 
 ## 4. Driving the clock and the market
 
-Everything is on the exercise page (/admin/run/{id}).
+The clock, the halt and the market switches are on the Controls page (/admin/run/{id}). The console's menu has a page for each other function: **Message to players** (with the messaging switch), **Fine a unit**, **Hand out offsets**, **Add abatement for a unit** (with the sector project form), **End-of-year modification**, **End-of-year system modifications** (with the changes to the years still to come and the collar) and **Automatic trading**.
 
 - **Start the year** / **Open the next year** — begins the year and grants its free allocation.
 - **Pause the clock** / **Let the clock run** — freezes and resumes the year; nothing is lost.

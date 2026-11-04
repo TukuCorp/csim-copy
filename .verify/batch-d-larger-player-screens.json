@@ -1,0 +1,65 @@
+{
+  "task": "Batch D: larger player screens",
+  "claims": [
+    {
+      "id": "abatement-phases",
+      "claim": "the engine gives a project's phases for the timeline, agreeing with its status",
+      "run": "dotnet test tests/CarbonSim.Engine.Tests --nologo -v q --filter FullyQualifiedName~AbatementPhaseTests",
+      "expect_output": "Passed!.*Passed:\\s+7"
+    },
+    {
+      "id": "timeline-and-comparison-screens",
+      "claim": "dashboard and Abatement page draw one timeline, and the dashboard has the comparison bar, through the real host view",
+      "run": "dotnet test tests/CarbonSim.Web.Tests --nologo -v q --filter FullyQualifiedName~AbatementTimeline",
+      "expect_output": "Passed!"
+    },
+    {
+      "id": "one-timeline-component",
+      "claim": "both pages use the one AbatementTimeline component",
+      "run": "grep -c '<AbatementTimeline ' src/CarbonSim.Web/Components/Pages/Dashboard.razor src/CarbonSim.Web/Components/Pages/Abatement.razor",
+      "expect_output": "Dashboard.razor:1\\s+.*Abatement.razor:1"
+    },
+    {
+      "id": "engine-keeps-closed-orders",
+      "claim": "the exchange keeps closed orders across a snapshot, with cost and counterparties",
+      "run": "dotnet test tests/CarbonSim.Engine.Tests --nologo -v q --filter \"FullyQualifiedName~OrderHistoryTests|FullyQualifiedName~SnapshotRoundTrip\"",
+      "expect_output": "Passed!"
+    },
+    {
+      "id": "closed-orders-persist",
+      "claim": "closed orders survive a save and reload through the database, with the new migration",
+      "run": "dotnet test tests/CarbonSim.Data.Tests --nologo -v q --filter FullyQualifiedName~Closed_orders_survive",
+      "expect_output": "Passed!.*Passed:\\s+1"
+    },
+    {
+      "id": "trade-history-screen",
+      "claim": "the dashboard's trade history is one row per order through the real host, OTC offers included",
+      "run": "dotnet test tests/CarbonSim.Web.Tests --nologo -v q --filter \"FullyQualifiedName~OrderHistoryHost|FullyQualifiedName~DashboardHistory\"",
+      "expect_output": "Passed!"
+    },
+    {
+      "id": "console-functions-split",
+      "claim": "the console's fines, offsets, messages, abatement, shocks, modifications and auto trade each have a page and a menu link, and still act, including in a browser",
+      "run": "dotnet test tests/CarbonSim.Web.Tests --nologo -v q --filter \"FullyQualifiedName~ConsoleFunctions|FullyQualifiedName~AdminActions|FullyQualifiedName~AbatementEditScreen|FullyQualifiedName~FutureYearsScreen|FullyQualifiedName~PlaywrightFeedback\"",
+      "expect_output": "Passed!"
+    },
+    {
+      "id": "market-summary-engine",
+      "claim": "the engine gives a vintage's auction low, cleared, high and average, and the OTC best bid as the highest open offer for the product",
+      "run": "dotnet test tests/CarbonSim.Engine.Tests --nologo -v q --filter FullyQualifiedName~MarketSummaryTests",
+      "expect_output": "Passed!.*Passed:\\s+3"
+    },
+    {
+      "id": "market-summary-screen",
+      "claim": "the exchange strip shows those figures per product through the real host",
+      "run": "dotnet test tests/CarbonSim.Web.Tests --nologo -v q --filter \"FullyQualifiedName~MarketSummaryHost|FullyQualifiedName~ExchangeSummary\"",
+      "expect_output": "Passed!"
+    },
+    {
+      "id": "golden-unchanged",
+      "claim": "the fidelity golden has not moved from main, and the fidelity suite still passes against it",
+      "run": "git diff --exit-code origin/main -- tests/CarbonSim.Engine.Tests/Golden && dotnet test tests/CarbonSim.Engine.Tests --nologo -v q --filter FullyQualifiedName~FidelityTests",
+      "expect_output": "Passed!"
+    }
+  ]
+}

@@ -39,6 +39,17 @@ else
                     &middot; @Strings["Shortfall"]: @Display.Tonnes(view.Compliance.Shortfall)
                 </p>
             }
+            @if (view.BoardAverageMarginalCost is { } average)
+            {
+                <div id="compliance-comparison">
+                    <h3>@Strings["Comparison"]</h3>
+                    <EChart Option="@Charts.Comparison(view.Compliance.OverallMarginalCost, average, Strings["ComparisonYourCost"], Strings["ComparisonBoardAverage"])" Height="110px" Label="@Strings["Comparison"]" />
+                    <dl class="metrics">
+                        <div><dt>@Strings["ComparisonYourCost"]</dt><dd id="comparison-mine">@Display.Signed(view.Compliance.OverallMarginalCost)</dd></div>
+                        <div><dt>@Strings["ComparisonBoardAverage"]</dt><dd id="comparison-average">@Display.Signed(average)</dd></div>
+                    </dl>
+                </div>
+            }
         </section>
 
         <section class="card">
@@ -52,7 +63,7 @@ else
             </dl>
         </section>
 
-        <section class="card">
+        <section class="card wide" tabindex="0">
             <h2>@Strings["MyAbatementImplementationStatus"]</h2>
             @if (view.Abatements.Count == 0)
             {
@@ -60,16 +71,7 @@ else
             }
             else
             {
-                <ul class="timeline">
-                    @foreach (AbatementView project in view.Abatements)
-                    {
-                        <li>
-                            <span class="pill pill-@project.Status.ToLowerInvariant()">@Strings[project.Status]</span>
-                            @project.Code @project.Name &middot; @project.UnitName
-                            <span class="muted small">@Strings["Year_X", project.OperatingFromYear] - @project.ExpiresAfterYear &middot; @Display.Tonnes(project.AnnualReduction) t</span>
-                        </li>
-                    }
-                </ul>
+                <AbatementTimeline Projects="view.Abatements" Years="view.Years" Now="view.RunPosition" />
             }
         </section>
 
@@ -115,7 +117,7 @@ else
 
         <section class="card wide" tabindex="0">
             <h2>@Strings["MyTradeHistory"]</h2>
-            @if (view.MyTrades.Count == 0)
+            @if (view.MyOrders.Count == 0)
             {
                 <p class="muted">@Strings["NoRows"]</p>
             }
@@ -126,27 +128,36 @@ else
                         <tr>
                             <th>@Strings["Year"]</th>
                             <th>@Strings["Channel"]</th>
-                            <th>@Strings["Product"]</th>
+                            <th>@Strings["Vintage"]</th>
+                            <th>@Strings["Offset"]</th>
+                            <th>@Strings["OrderType"]</th>
                             <th>@Strings["BuySell"]</th>
-                            <th>@Strings["Price"]</th>
-                            <th>@Strings["Volume"]</th>
+                            <th>@Strings["PartialFillsAccepted"]</th>
+                            <th>@Strings["LimitPrice"]</th>
+                            <th>@Strings["TargetVolume"]</th>
                             <th>@Strings["Cost"]</th>
+                            <th>@Strings["Filled"]</th>
+                            <th>@Strings["Status"]</th>
                             <th>@Strings["Counterparty"]</th>
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach (TradeRow trade in view.MyTrades)
+                        @foreach (OrderHistoryView order in view.MyOrders)
                         {
-                            bool bought = string.Equals(trade.Buyer, view.CompanyName, StringComparison.Ordinal);
                             <tr>
-                                <td>@trade.Year</td>
-                                <td>@Display.Channel(trade.Channel, Strings)</td>
-                                <td>@Display.Product(trade.Product, Strings)</td>
-                                <td>@(bought ? Strings["Buy"] : Strings["Sell"])</td>
-                                <td>@Display.Price(trade.Price)</td>
-                                <td>@Display.Tonnes(trade.Volume)</td>
-                                <td>@Display.Money(trade.Price * trade.Volume)</td>
-                                <td>@((bought ? trade.Seller : trade.Buyer) is { Length: > 0 } name ? name : "-")</td>
+                                <td>@(order.Year > 0 ? order.Year : "-")</td>
+                                <td>@Strings[order.Kind == "Otc" ? "OtcMarket" : "ExchangeMarket"]</td>
+                                <td>@(order.Product.IsOffset ? "-" : Display.Product(order.Product, Strings))</td>
+                                <td>@(order.Product.IsOffset ? Strings["Yes"] : "-")</td>
+                                <td>@(order.Kind == "Otc" ? "-" : Strings[order.Kind])</td>
+                                <td>@Strings[order.Side]</td>
+                                <td>@PartialFill(order)</td>
+                                <td>@Display.Price(order.Price)</td>
+                                <td>@Display.Tonnes(order.TargetVolume)</td>
+                                <td>@Display.Money(order.Cost)</td>
+                                <td>@Display.Tonnes(order.Filled)</td>
+                                <td>@Strings[order.Kind == "Otc" ? $"OfferState_{order.Status}" : $"OrderState_{order.Status}"]</td>
+                                <td>@(order.Counterparty.Length > 0 ? order.Counterparty : "-")</td>
                             </tr>
                         }
                     </tbody>
@@ -162,6 +173,13 @@ else
     [Parameter] public Guid SimulationId { get; set; }
 
     private PlayerView? View => Screen?.View;
+
+    private string PartialFill(OrderHistoryView order) => order.FillPolicy switch
+    {
+        "AllowPartial" => Strings["Yes"],
+        "ImmediateOrCancel" => Strings["ImmediateOrCancel"],
+        _ => Strings["No"],
+    };
 
     /// <summary>Every bid the company placed, oldest auction first, each with the auction it was in.</summary>
     private static List<(AuctionView Auction, MyBidView Bid)> MyBids(PlayerView view) =>

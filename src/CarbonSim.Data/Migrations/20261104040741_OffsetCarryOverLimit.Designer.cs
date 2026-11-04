@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace CarbonSim.Data.Migrations
 {
     [DbContext(typeof(CarbonSimDbContext))]
-    [Migration("20261104021010_OffsetCarryOverLimit")]
+    [Migration("20261104040741_OffsetCarryOverLimit")]
     partial class OffsetCarryOverLimit
     {
         /// <inheritdoc />
@@ -962,6 +962,9 @@ namespace CarbonSim.Data.Migrations
 
                     b.Property<decimal>("Volume")
                         .HasColumnType("TEXT");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("INTEGER");
 
                     b.HasKey("SimulationId", "OrderId");
 
