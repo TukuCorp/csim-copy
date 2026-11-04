@@ -1,3 +1,5 @@
+using CarbonSim.Engine.Bots;
+
 namespace CarbonSim.Engine.Domain;
 
 /// <summary>A sector of the economy whose units are covered by a trading system.</summary>
@@ -12,7 +14,9 @@ public sealed class Sector
         decimal? freeAllocationShare = null,
         decimal? emissionVariationRange = null,
         decimal? carbonIntensityTarget = null,
-        decimal carbonIntensityGrowth = 0m)
+        decimal carbonIntensityGrowth = 0m,
+        decimal? aiShare = null,
+        BotDifficulty? aiDifficulty = null)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
@@ -59,6 +63,14 @@ public sealed class Sector
                 "A sector's carbon intensity target cannot fall by 100% or more in a year.");
         }
 
+        if (aiShare is < 0m or > 1m)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(aiShare),
+                aiShare,
+                "The share of a sector's companies the bots run must be between 0 and 1.");
+        }
+
         Name = name.Trim();
         EmissionShare = emissionShare;
         _abatementMenu = [.. abatementMenu ?? []];
@@ -66,6 +78,8 @@ public sealed class Sector
         EmissionVariationRange = emissionVariationRange;
         CarbonIntensityTarget = carbonIntensityTarget;
         CarbonIntensityGrowth = carbonIntensityGrowth;
+        AiShare = aiShare;
+        AiDifficulty = aiDifficulty;
     }
 
     public string Name { get; }
@@ -105,6 +119,20 @@ public sealed class Sector
     /// negative tightens it. Ignored without a <see cref="CarbonIntensityTarget"/>.
     /// </summary>
     public decimal CarbonIntensityGrowth { get; }
+
+    /// <summary>
+    /// The share of this sector's companies the bots run (catalog `AIDistributionWithinSector`).
+    /// Assumption: the scenario loader hands the last companies of the sector, in file order, to the
+    /// bots and the rest to people, rounding to the nearest company; null keeps the owner each company
+    /// names. Kept here once the owners are set, so the exercise can say what it asked for.
+    /// </summary>
+    public decimal? AiShare { get; }
+
+    /// <summary>
+    /// How sharp this sector's bots are, where it differs from the exercise's
+    /// <see cref="Parameters.AiDifficulty"/>; null plays at the exercise's difficulty.
+    /// </summary>
+    public BotDifficulty? AiDifficulty { get; }
 
     /// <summary>The benchmark for a year, or null when the sector is allocated by share.</summary>
     public decimal? CarbonIntensityTargetFor(int year) =>

@@ -98,7 +98,9 @@ public sealed record SectorSnapshot(
     decimal? FreeAllocationShare = null,
     decimal? EmissionVariationRange = null,
     decimal? CarbonIntensityTarget = null,
-    decimal CarbonIntensityGrowth = 0m);
+    decimal CarbonIntensityGrowth = 0m,
+    decimal? AiShare = null,
+    BotDifficulty? AiDifficulty = null);
 
 /// <summary>An abatement project as the scenario defines it for a sector, before being sized for a unit.</summary>
 public sealed record AbatementMenuSnapshot(

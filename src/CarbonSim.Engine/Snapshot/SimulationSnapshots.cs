@@ -80,7 +80,9 @@ public static class SimulationSnapshots
                 sector.FreeAllocationShare,
                 sector.EmissionVariationRange,
                 sector.CarbonIntensityTarget,
-                sector.CarbonIntensityGrowth))],
+                sector.CarbonIntensityGrowth,
+                sector.AiShare,
+                sector.AiDifficulty))],
             [.. simulation.Players.Select(player => new PlayerSnapshot(player.Id, player.Name, player.Kind))],
             [.. simulation.Companies.Select(company => new CompanySnapshot(
                 company.Id,
@@ -170,7 +172,9 @@ public static class SimulationSnapshots
                 sector.FreeAllocationShare,
                 sector.EmissionVariationRange,
                 sector.CarbonIntensityTarget,
-                sector.CarbonIntensityGrowth);
+                sector.CarbonIntensityGrowth,
+                sector.AiShare,
+                sector.AiDifficulty);
 
             sectorList.Add(rebuilt);
             sectors[sector.Name] = rebuilt;

@@ -61,7 +61,31 @@ public static class ScenarioLoader
             throw new ScenarioLoadException(sourceName, errors);
         }
 
-        return Build(name!, file.Seed ?? 0UL, parameters!, sectors, companies);
+        return Build(name!, file.Seed ?? 0UL, parameters!, sectors, WithAiShares(sectors, companies));
+    }
+
+    /// <summary>
+    /// Hands each sector that names an AI share that share of its companies, rounded to the nearest
+    /// company: the last ones in the file go to the bots and the earlier ones to people. A sector
+    /// without a share leaves every company with the owner it names.
+    /// </summary>
+    private static List<CompanyTemplate> WithAiShares(IReadOnlyList<Sector> sectors, IReadOnlyList<CompanyTemplate> companies)
+    {
+        List<CompanyTemplate> owned = [.. companies];
+
+        foreach (Sector sector in sectors.Where(sector => sector.AiShare is not null))
+        {
+            int[] indices = [.. Enumerable.Range(0, owned.Count).Where(index => ReferenceEquals(owned[index].Sector, sector))];
+            int bots = (int)Math.Round(indices.Length * sector.AiShare!.Value, MidpointRounding.AwayFromZero);
+
+            for (int position = 0; position < indices.Length; position++)
+            {
+                int index = indices[position];
+                owned[index] = owned[index] with { OwnerKind = position >= indices.Length - bots ? PlayerKind.Ai : PlayerKind.Human };
+            }
+        }
+
+        return owned;
     }
 
     private static ScenarioFile Parse(string json, string sourceName)
@@ -268,6 +292,25 @@ public static class ScenarioLoader
                 continue;
             }
 
+            if (file.AiShare is < 0m or > 1m)
+            {
+                errors.Add($"{path}: aiShare must be between 0 and 1 (was {Invariant(file.AiShare.Value)}).");
+                continue;
+            }
+
+            BotDifficulty? aiDifficulty = null;
+
+            if (file.AiDifficulty is { } named)
+            {
+                if (!Enum.TryParse(named.Trim(), ignoreCase: true, out BotDifficulty parsed) || !Enum.IsDefined(parsed))
+                {
+                    errors.Add($"{path}: aiDifficulty must be Easy, Normal or Hard (got \"{named}\").");
+                    continue;
+                }
+
+                aiDifficulty = parsed;
+            }
+
             sectors.Add(new Sector(
                 name,
                 file.EmissionShare.Value,
@@ -275,7 +318,9 @@ public static class ScenarioLoader
                 file.FreeAllocationShare,
                 file.EmissionVariationRange,
                 file.CarbonIntensityTarget,
-                file.CarbonIntensityGrowth ?? 0m));
+                file.CarbonIntensityGrowth ?? 0m,
+                file.AiShare,
+                aiDifficulty));
         }
 
         if (sharesKnown && names.Count > 0 && shareTotal != 1m)

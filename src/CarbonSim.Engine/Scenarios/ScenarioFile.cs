@@ -141,6 +141,12 @@ internal sealed class SectorFile
     /// <summary>How the intensity target moves each year, as a share; absent means it stays where it is.</summary>
     public decimal? CarbonIntensityGrowth { get; set; }
 
+    /// <summary>The share of the sector's companies the bots run, the last ones first; absent keeps each company's ownerKind.</summary>
+    public decimal? AiShare { get; set; }
+
+    /// <summary>Easy, Normal or Hard, in any case, for this sector's bots; absent takes the exercise's difficulty.</summary>
+    public string? AiDifficulty { get; set; }
+
     public List<AbatementOptionFile>? AbatementOptions { get; set; }
 }
 
