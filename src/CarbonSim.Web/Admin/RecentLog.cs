@@ -41,7 +41,7 @@ public sealed class RecentLog : ILoggerProvider
     };
 
     private readonly int _capacity;
-    private readonly string[] _secrets;
+    private string[] _secrets;
     private readonly Queue<RecentLogLine> _lines = new();
     private readonly Lock _sync = new();
     private readonly TimeProvider _clock;
@@ -54,11 +54,7 @@ public sealed class RecentLog : ILoggerProvider
         _capacity = capacity;
         _clock = clock ?? TimeProvider.System;
 
-        // The longest first, so a connection string is masked whole before the password inside it.
-        _secrets = [.. secrets
-            .Where(secret => !string.IsNullOrWhiteSpace(secret))
-            .Distinct(StringComparer.Ordinal)
-            .OrderByDescending(secret => secret.Length)];
+        _secrets = Ordered(secrets);
     }
 
     /// <summary>The kept lines, newest first.</summary>
@@ -106,6 +102,23 @@ public sealed class RecentLog : ILoggerProvider
         return secrets;
     }
 
+    /// <summary>
+    /// Masks a secret the host learns while it runs - a registration PIN the administrator sets
+    /// from the console, say - from every line kept after this. Earlier secrets stay masked.
+    /// </summary>
+    public void AddSecret(string secret)
+    {
+        if (string.IsNullOrWhiteSpace(secret))
+        {
+            return;
+        }
+
+        lock (_sync)
+        {
+            _secrets = Ordered([.. _secrets, secret]);
+        }
+    }
+
     public ILogger CreateLogger(string categoryName) => new Writer(this, categoryName);
 
     public void Dispose()
@@ -135,9 +148,23 @@ public sealed class RecentLog : ILoggerProvider
         }
     }
 
+    // The longest first, so a connection string is masked whole before the password inside it.
+    private static string[] Ordered(IEnumerable<string> secrets) =>
+        [.. secrets
+            .Where(secret => !string.IsNullOrWhiteSpace(secret))
+            .Distinct(StringComparer.Ordinal)
+            .OrderByDescending(secret => secret.Length)];
+
     private string Scrub(string message)
     {
-        foreach (string secret in _secrets)
+        string[] secrets;
+
+        lock (_sync)
+        {
+            secrets = _secrets;
+        }
+
+        foreach (string secret in secrets)
         {
             message = message.Replace(secret, Mask, StringComparison.Ordinal);
         }

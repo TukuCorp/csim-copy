@@ -74,6 +74,33 @@ public sealed partial class ServerPageTests : IClassFixture<ServerPageHost>
     }
 
     [Fact]
+    public async Task A_registration_pin_the_administrator_sets_while_the_host_runs_is_masked_too()
+    {
+        const string ConsolePin = "pin-set-from-the-console-55";
+        RegistrationPolicy registration = _host.Services.GetRequiredService<RegistrationPolicy>();
+        string configured = registration.Pin;
+
+        try
+        {
+            // Where the console's registration form lands (AdminSession.SetRegistrationAsync).
+            registration.SetPin(ConsolePin);
+
+            _host.Services.GetRequiredService<ILoggerFactory>()
+                .CreateLogger("CarbonSim.Web.Tests.Careless")
+                .LogWarning("A careless line quoting the new PIN {Pin}.", ConsolePin);
+
+            string page = await AdministratorPageAsync();
+
+            page.Should().NotContain(ConsolePin);
+            page.Should().Contain($"A careless line quoting the new PIN {RecentLog.Mask}.");
+        }
+        finally
+        {
+            registration.SetPin(configured);
+        }
+    }
+
+    [Fact]
     public async Task The_reader_answers_nothing_outside_an_administrators_request()
     {
         using IServiceScope scope = _host.Services.CreateScope();

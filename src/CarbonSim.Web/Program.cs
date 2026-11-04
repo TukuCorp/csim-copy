@@ -102,7 +102,9 @@ builder.Services.AddSingleton<IPasswordHasher<PlayerAccount>, PasswordHasher<Pla
 
 builder.Services.AddSingleton<ScenarioCompanyCatalog>();
 builder.Services.AddScoped<ICompanyRoster, ScenarioCompanyRoster>();
-builder.Services.AddSingleton(provider => new RegistrationPolicy(provider.GetRequiredService<CarbonSimHostOptions>()));
+builder.Services.AddSingleton(provider => new RegistrationPolicy(
+    provider.GetRequiredService<CarbonSimHostOptions>(),
+    provider.GetRequiredService<RecentLog>().AddSecret));
 builder.Services.AddScoped<PlayerAccountService>();
 AddEmailSender(builder.Services, hostOptions);
 builder.Services.AddSingleton(TimeProvider.System);

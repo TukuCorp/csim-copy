@@ -70,6 +70,19 @@ public sealed class RecentLogTests
     }
 
     [Fact]
+    public void Masks_a_secret_it_learns_after_start_up_and_still_masks_the_old_one()
+    {
+        using RecentLog log = new(capacity: 10, secrets: ["first-pin"]);
+        ILogger logger = log.CreateLogger(Category);
+
+        log.AddSecret("second-pin");
+        log.AddSecret(" ");
+        logger.LogWarning("Quoted first-pin and second-pin.");
+
+        log.Lines.Should().ContainSingle().Which.Text.Should().Be($"Quoted {RecentLog.Mask} and {RecentLog.Mask}.");
+    }
+
+    [Fact]
     public void Masks_a_connection_string_and_the_password_inside_it()
     {
         const string connection = "Host=db.internal;Username=carbonsim;Password=hunter2-db;Database=carbonsim";
