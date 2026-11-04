@@ -81,22 +81,26 @@ public sealed class AuctionSchedule
     /// <summary>
     /// The lots every auction from <paramref name="fromYear"/> on offers: a year's own vintage, less
     /// whatever earlier years already sold of it forward, and a slice of each later vintage on the run's
-    /// schedule of sales. Refused when a year would be left with less than nothing of its own vintage.
+    /// schedule of sales. The government's reserve share of each vintage is never scheduled: it stays
+    /// in the reserve (<see cref="Parameters.GovernmentReservePercent"/>). Refused when a year would be
+    /// left with less than nothing of its own vintage.
     /// </summary>
     private static List<PlannedAuction> LayOut(
         Simulation simulation,
         int fromYear,
-        Func<int, decimal> auctionable,
+        Func<int, decimal> issued,
         Dictionary<int, decimal> soldForward)
     {
         Parameters parameters = simulation.Rules;
+        decimal withheld = parameters.GovernmentReservePercent;
+        decimal Scheduled(int vintage) => issued(vintage) - Round(withheld * issued(vintage));
         IReadOnlyList<decimal> schedule = parameters.ForwardSchedule;
         int years = simulation.Allocation.Years.Count;
         List<PlannedAuction> planned = [];
 
         for (int year = fromYear; year <= years; year++)
         {
-            decimal available = auctionable(year) - soldForward.GetValueOrDefault(year);
+            decimal available = Scheduled(year) - soldForward.GetValueOrDefault(year);
 
             if (available < 0m)
             {
@@ -113,7 +117,7 @@ public sealed class AuctionSchedule
                     continue;
                 }
 
-                decimal forward = Round(schedule[ahead - 1] * auctionable(year + ahead));
+                decimal forward = Round(schedule[ahead - 1] * Scheduled(year + ahead));
                 soldForward[year + ahead] = soldForward.GetValueOrDefault(year + ahead) + forward;
                 forwards.Add((year + ahead, SplitEvenly(forward, parameters.AuctionsPerYear)));
             }

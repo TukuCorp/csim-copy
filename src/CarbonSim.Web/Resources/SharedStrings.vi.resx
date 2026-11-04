@@ -214,7 +214,7 @@
   <data name="Buying" xml:space="preserve"><value>Mua</value></data>
   <data name="Selling" xml:space="preserve"><value>Bán</value></data>
   <data name="OtcBestPrice" xml:space="preserve"><value>Giá OTC tốt nhất</value></data>
-  <data name="FillOrKillHint" xml:space="preserve"><value>Bỏ chọn khớp một phần để lệnh được khớp toàn bộ ngay hoặc không khớp. Khớp ngay hoặc hủy sẽ khớp phần có thể khớp ngay và hủy phần còn lại thay vì để lại trên sổ lệnh.</value></data>
+  <data name="FillOrKillHint" xml:space="preserve"><value>Khi không chấp nhận khớp một phần, lệnh chỉ khớp với một đối tác nhận được toàn bộ khối lượng và chờ trên sổ lệnh cho đến khi có đối tác như vậy. Khớp ngay hoặc hủy sẽ khớp phần có thể khớp ngay và hủy phần còn lại; chọn cả hai thì lệnh phải khớp toàn bộ ngay hoặc không khớp.</value></data>
   <data name="Dismiss" xml:space="preserve"><value>Đóng</value></data>
   <data name="Compliant" xml:space="preserve"><value>Đã tuân thủ</value></data>
   <data name="AdminSwitchOff" xml:space="preserve"><value>Tắt nhắn tin</value></data>
@@ -585,6 +585,13 @@
   <data name="UnitAbatementConfiguration" xml:space="preserve"><value>Dự án riêng</value></data>
   <data name="UnitAbatementConfigurationFor_X" xml:space="preserve"><value>Dự án giảm phát thải riêng của {0}</value></data>
   <data name="UnitAbatementHint" xml:space="preserve"><value>Được chào cho cơ sở này bên cạnh danh mục của ngành. Mức giảm là tỷ lệ của phát thải cơ sở, viết dưới dạng phân số (0,1 là 10%).</value></data>
+  <data name="OffsetCarryOverLimitPercent" xml:space="preserve"><value>Tín chỉ bù trừ được giữ sang năm sau (tỷ lệ nghĩa vụ)</value></data>
+  <data name="OffsetCarryOverHint" xml:space="preserve"><value>Để trống thì mọi tín chỉ bù trừ chưa dùng đều được giữ sang năm sau; phần vượt tỷ lệ sẽ bị hủy vào cuối năm.</value></data>
+  <data name="GovernmentReservePercent" xml:space="preserve"><value>Dự trữ chính phủ không đưa ra đấu giá (tỷ lệ)</value></data>
+  <data name="GovernmentReserveHint" xml:space="preserve"><value>Tỷ lệ khối lượng đấu giá mỗi năm mà chính phủ giữ lại. Phần này chỉ được bán khi tỷ lệ đấu giá lại bên dưới đưa nó vào một phiên đấu giá sau.</value></data>
+  <data name="OfferState_Missed" xml:space="preserve"><value>Đã được bên mua khác nhận</value></data>
+  <data name="OffersReceived" xml:space="preserve"><value>Chào bán gửi đến bạn</value></data>
+  <data name="OfferToSeveralHint" xml:space="preserve"><value>Giữ Ctrl (hoặc Cmd) để chọn nhiều cơ sở. Bên chấp nhận đầu tiên sẽ nhận toàn bộ chào bán.</value></data>
   <data name="Comparison" xml:space="preserve"><value>Bạn so với các doanh nghiệp khác</value></data>
   <data name="ComparisonYourCost" xml:space="preserve"><value>Chi phí mỗi tấn của doanh nghiệp bạn đến nay</value></data>
   <data name="ComparisonBoardAverage" xml:space="preserve"><value>Chi phí mỗi tấn bình quân trên bảng xếp hạng</value></data>

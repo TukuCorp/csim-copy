@@ -88,6 +88,14 @@ public sealed record Parameters
     /// <summary>Share of the obligation a company may carry into the next year (1.0 = all of it).</summary>
     public decimal BankingLimit { get; internal set; }
 
+    /// <summary>
+    /// The most offsets a company may carry into the next year, as a share of the year's obligation
+    /// (audit A5; glossary: offsets carry over "subject to limitations set by the Administrator").
+    /// Null, the default, carries every offset over; the excess above the limit is forfeited at the
+    /// year end, the way unbankable allowances are.
+    /// </summary>
+    public decimal? OffsetCarryOverLimit { get; init; }
+
     /// <summary>Cash penalty per tonne of uncovered obligation, in simulation currency.</summary>
     public decimal PenaltyPerTonne { get; internal set; }
 
@@ -151,6 +159,14 @@ public sealed record Parameters
 
     /// <summary>Yearly interest charged on a negative balance (0.07 = 7%/yr).</summary>
     public required decimal OverdraftInterestRate { get; init; }
+
+    /// <summary>
+    /// Share of each vintage's auctionable volume the government withholds when the auctions are laid
+    /// out (audit E12; catalog `GovernmentReservePercent`). It stays in the reserve, where
+    /// <see cref="GovernmentReserveToAuctionPercent"/> may offer it again. Zero, the default, schedules
+    /// the whole volume.
+    /// </summary>
+    public decimal GovernmentReservePercent { get; init; }
 
     /// <summary>
     /// Share of the government's reserve, including volume an auction could not sell, that is
@@ -314,6 +330,11 @@ public sealed record Parameters
             errors.Add(Message("bankingLimit", "must be between 0 and 1", BankingLimit));
         }
 
+        if (OffsetCarryOverLimit is { } carryOver and (< 0m or > 1m))
+        {
+            errors.Add(Message("offsetCarryOverLimit", "must be between 0 and 1", carryOver));
+        }
+
         if (PenaltyPerTonne < 0m)
         {
             errors.Add(Message("penaltyPerTonne", "must not be negative", PenaltyPerTonne));
@@ -389,6 +410,11 @@ public sealed record Parameters
                 "governmentReserveToAuctionPercent",
                 "must be between 0 and 1",
                 GovernmentReserveToAuctionPercent));
+        }
+
+        if (GovernmentReservePercent is < 0m or > 1m)
+        {
+            errors.Add(Message("governmentReservePercent", "must be between 0 and 1", GovernmentReservePercent));
         }
 
         if (AutoResumeAfterAuction < TimeSpan.Zero)

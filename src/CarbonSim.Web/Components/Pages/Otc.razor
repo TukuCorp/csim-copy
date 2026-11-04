@@ -30,7 +30,7 @@ else
             <label>
                 @Strings["UnitToTradeWith"]
                 <input id="counterparty-filter" type="text" placeholder="@Strings["FilterUnits"]" @bind="_counterpartyFilter" @bind:event="oninput" />
-                <select id="counterparty-unit" @bind="_buyerUnitId">
+                <select id="counterparty-unit" multiple @bind="_buyerUnitIds">
                     @foreach ((string Group, IReadOnlyList<CounterpartyView> Units) group in CounterpartyGroups)
                     {
                         <optgroup label="@group.Group">
@@ -41,6 +41,7 @@ else
                         </optgroup>
                     }
                 </select>
+                <span class="muted small hint">@Strings["OfferToSeveralHint"]</span>
             </label>
             <label>
                 @Strings["Product"]
@@ -60,7 +61,7 @@ else
                 <input id="offer-price" type="text" inputmode="decimal" @bind="_price" @bind:culture="CultureInfo.CurrentCulture" />
             </label>
             <p id="offer-capital-cost" class="small muted">@Strings["CapitalCost"]: @Currency.Money(Currency.ToInternal(_price ?? 0m) * _volume)</p>
-            <button id="send-offer" class="button" disabled="@(view.Counterparties.Count == 0)" @onclick="SendAsync">@Strings["SendOffer"]</button>
+            <button id="send-offer" class="button" disabled="@(_buyerUnitIds.Length == 0)" @onclick="SendAsync">@Strings["SendOffer"]</button>
         </section>
 
         <section class="card wide" tabindex="0">
@@ -85,6 +86,23 @@ else
             }
         </section>
     </div>
+
+    @if (view.OffersReceived.Count > 0)
+    {
+        <section class="card wide" tabindex="0">
+            <h2>@Strings["OffersReceived"]</h2>
+            <div id="offers-received">
+                <QuickGrid Items="@view.OffersReceived.AsQueryable()" Class="grid">
+                    <TemplateColumn Title="@Strings["Seller"]" Context="row">@row.SellerCompany - @row.SellerUnit</TemplateColumn>
+                    <TemplateColumn Title="@Strings["Buyer"]" Context="row">@row.BuyerUnit</TemplateColumn>
+                    <TemplateColumn Title="@Strings["Product"]" Context="row">@Display.Product(row.Product, Strings)</TemplateColumn>
+                    <TemplateColumn Title="@Strings["Volume"]" Context="row">@Display.Tonnes(row.Volume)</TemplateColumn>
+                    <TemplateColumn Title="@Strings["Price"]" Context="row">@Currency.Price(row.Price)</TemplateColumn>
+                    <TemplateColumn Title="@Strings["State"]" Context="row">@Display.OfferState(row.State, Strings)</TemplateColumn>
+                </QuickGrid>
+            </div>
+        </section>
+    }
 
     <section class="card wide" tabindex="0">
         <h2>@Strings["MyOffers"]</h2>
@@ -123,7 +141,8 @@ else
         view.Holdings.FirstOrDefault(holding => holding.Product.Key == product.Key)?.Available ?? 0m;
 
     private int _sellerUnitId;
-    private int _buyerUnitId;
+    private int[] _buyerUnitIds = [];
+    private bool _buyerSuggested;
     private string? _productKey;
     private decimal _volume = 1_000m;
     private decimal? _price;
@@ -160,9 +179,11 @@ else
             _sellerUnitId = view.Units[0].Id;
         }
 
-        if (_buyerUnitId == 0 && view.Counterparties.Count > 0)
+        // The first partner is suggested once; a player who clears the list keeps it cleared.
+        if (!_buyerSuggested && view.Counterparties.Count > 0)
         {
-            _buyerUnitId = view.Counterparties[0].UnitId;
+            _buyerUnitIds = [view.Counterparties[0].UnitId];
+            _buyerSuggested = true;
         }
 
         _productKey ??= view.TradableProducts.FirstOrDefault()?.Key;
@@ -174,7 +195,7 @@ else
     {
         string product = _productKey ?? "Vintage 1";
         return Context.ActAsync(
-            session => session.SendOtcOfferAsync(SimulationId, _sellerUnitId, _buyerUnitId, product, Currency.ToInternal(_price ?? 0m), _volume),
+            session => session.SendOtcOfferAsync(SimulationId, _sellerUnitId, _buyerUnitIds, product, Currency.ToInternal(_price ?? 0m), _volume),
             Strings["SendOffer"]);
     }
 

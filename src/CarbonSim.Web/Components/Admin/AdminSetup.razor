@@ -91,6 +91,13 @@ else
                     </dd>
                 </div>
                 <div>
+                    <dt><label for="setup-government-reserve">@Strings["GovernmentReservePercent"]</label></dt>
+                    <dd>
+                        <input id="setup-government-reserve" type="text" inputmode="decimal" value="@Percent(Draft.Parameters.GovernmentReservePercent ?? 0m)" @onchange="e => SetPercent(e.Value?.ToString(), v => Draft.Parameters.GovernmentReservePercent = v)" />
+                        <span class="muted small hint">@Strings["GovernmentReserveHint"]</span>
+                    </dd>
+                </div>
+                <div>
                     <dt><label for="setup-reserve-to-auction">@Strings["GovernmentReserveToAuctionPercent"]</label></dt>
                     <dd>
                         <input id="setup-reserve-to-auction" type="text" inputmode="decimal" value="@Percent(Draft.Parameters.GovernmentReserveToAuctionPercent)" @onchange="e => SetPercent(e.Value?.ToString(), v => Draft.Parameters.GovernmentReserveToAuctionPercent = v)" />
@@ -187,6 +194,13 @@ else
                     <dd>
                         <input id="setup-offset-limit" type="text" inputmode="decimal" value="@Percent(Draft.Parameters.OffsetUsageLimit)" @onchange="e => SetPercent(e.Value?.ToString(), v => Draft.Parameters.OffsetUsageLimit = v)" />
                         <span class="muted small hint">@Strings["SetupPercentHint"]</span>
+                    </dd>
+                </div>
+                <div>
+                    <dt><label for="setup-offset-carry-over">@Strings["OffsetCarryOverLimitPercent"]</label></dt>
+                    <dd>
+                        <input id="setup-offset-carry-over" type="text" inputmode="decimal" value="@Percent(Draft.Parameters.OffsetCarryOverLimit)" @onchange="e => SetOptionalPercent(e.Value?.ToString(), v => Draft.Parameters.OffsetCarryOverLimit = v)" />
+                        <span class="muted small hint">@Strings["OffsetCarryOverHint"]</span>
                     </dd>
                 </div>
                 <div>

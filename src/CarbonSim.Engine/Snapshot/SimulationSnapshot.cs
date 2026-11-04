@@ -86,6 +86,8 @@ public sealed record ParametersSnapshot(
     IReadOnlyList<decimal>? ForwardVintageShares = null,
     bool AutomaticBanking = true,
     bool UnlimitedBudget = false,
+    decimal? OffsetCarryOverLimit = null,
+    decimal GovernmentReservePercent = 0m,
     string? CurrencyCode = null,
     string? CurrencySymbol = null,
     decimal ExchangeRate = 1m);

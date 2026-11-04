@@ -202,8 +202,8 @@ public sealed class PlayerSession : IPlayerSession
     public Task ImplementAbatementAsync(Guid simulationId, int unitId, int optionIndex, CancellationToken cancellationToken = default) =>
         ActAsync(actor => _runs.ImplementAbatementAsync(simulationId, actor, unitId, optionIndex));
 
-    public Task SendOtcOfferAsync(Guid simulationId, int sellerUnitId, int buyerUnitId, string product, decimal price, decimal volume, CancellationToken cancellationToken = default) =>
-        ActAsync(actor => _runs.SendOtcOfferAsync(simulationId, actor, sellerUnitId, buyerUnitId, product, price, volume));
+    public Task SendOtcOfferAsync(Guid simulationId, int sellerUnitId, IReadOnlyList<int> buyerUnitIds, string product, decimal price, decimal volume, CancellationToken cancellationToken = default) =>
+        ActAsync(actor => _runs.SendOtcOfferAsync(simulationId, actor, sellerUnitId, buyerUnitIds, product, price, volume));
 
     public Task CancelOtcOfferAsync(Guid simulationId, long offerId, CancellationToken cancellationToken = default) =>
         ActAsync(actor => _runs.CancelOtcOfferAsync(simulationId, actor, offerId));
@@ -343,6 +343,7 @@ public sealed class PlayerSession : IPlayerSession
         {
             Currency = CurrencyDisplay.For(parameters, Display.Currency),
             TimeToHalt = run.Clock.TimeToHalt,
+            OffersReceived = BuildOffersReceived(run, company),
             MyOrders = BuildMyOrders(run, company),
             CompanyReports = started ? [.. Enumerable.Range(1, year).Select(each => simulation.Finance.YearReport(company, each))] : [],
             LeaderboardYears = parameters.LeaderboardVisible && started
@@ -796,6 +797,21 @@ public sealed class PlayerSession : IPlayerSession
             .Select(offer => ToView(offer, company)),
     ];
 
+    /// <summary>
+    /// Offers made to the company that are no longer waiting. A copy missed because another of the
+    /// company's own units took the offer is left out: the company did not miss it.
+    /// </summary>
+    private static List<OtcOfferView> BuildOffersReceived(HostedRun run, Company company) =>
+    [
+        .. run.Otc.Offers
+            .Where(offer => ReferenceEquals(offer.Buyer.Company, company) && offer.State != OtcOfferState.Pending)
+            .Where(offer => offer.State != OtcOfferState.Missed || !run.Otc.Offers.Any(taken =>
+                taken.GroupId == offer.GroupId && taken.State == OtcOfferState.Accepted && ReferenceEquals(taken.Buyer.Company, company)))
+            .TakeLast(HistoryCount)
+            .Reverse()
+            .Select(offer => ToView(offer, company)),
+    ];
+
     private static List<OtcOfferView> BuildMyOffers(HostedRun run, Company company) =>
     [
         .. run.Otc.Offers
@@ -989,6 +1005,8 @@ public sealed class PlayerSession : IPlayerSession
             TotalOffsetsAvailable = report?.TotalOffsetsAvailable ?? 0m,
             CarbonPenaltyMultiplier = parameters.CarbonPenaltyMultiplier,
             MarketOrderVariationLimit = parameters.MarketOrderVariationLimit,
+            OffsetCarryOverLimit = parameters.OffsetCarryOverLimit,
+            GovernmentReservePercent = parameters.GovernmentReservePercent,
             EmissionVariationRange = parameters.EmissionVariationRange,
             ExchangeAccess = parameters.ExchangeAccess,
             OtcAccess = parameters.OtcAccess,

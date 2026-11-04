@@ -333,6 +333,8 @@ public static class SimulationSnapshots
             [.. parameters.ForwardVintageShares],
             parameters.AutomaticBanking,
             parameters.UnlimitedBudget,
+            parameters.OffsetCarryOverLimit,
+            parameters.GovernmentReservePercent,
             parameters.CurrencyCode,
             parameters.CurrencySymbol,
             parameters.ExchangeRate);
@@ -381,6 +383,8 @@ public static class SimulationSnapshots
             ForwardVintageShares = [.. snapshot.ForwardVintageShares ?? []],
             AutomaticBanking = snapshot.AutomaticBanking,
             UnlimitedBudget = snapshot.UnlimitedBudget,
+            OffsetCarryOverLimit = snapshot.OffsetCarryOverLimit,
+            GovernmentReservePercent = snapshot.GovernmentReservePercent,
             CurrencyCode = snapshot.CurrencyCode,
             CurrencySymbol = snapshot.CurrencySymbol,
             ExchangeRate = snapshot.ExchangeRate,
@@ -503,7 +507,8 @@ public static class SimulationSnapshots
                 offer.Price,
                 offer.Volume,
                 offer.State,
-                offer.Year))]);
+                offer.Year,
+                offer.GroupId == offer.Id ? null : offer.GroupId))]);
     }
 
     private static AuctionSnapshot CaptureAuction(Auction auction)

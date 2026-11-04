@@ -27,13 +27,15 @@ public sealed class RuleSettingsTests
         rules.MarketOrderBand.Should().Be(rules.VolatilityBand);
         rules.FreeAllocationShareByYear.Should().BeEmpty();
         rules.EmissionVariationRange.Should().Be(0m);
+        rules.OffsetCarryOverLimit.Should().BeNull("offsets carry over without limit unless the trainer sets one");
+        rules.GovernmentReservePercent.Should().Be(0m, "nothing is withheld from the schedule unless the trainer says so");
     }
 
     [Fact]
     public void A_scenario_names_each_rule_and_a_save_keeps_them()
     {
         Simulation simulation = ScenarioLoader.LoadJson(
-            Json("\"carbonPenaltyMultiplier\": 3, \"marketOrderVariationLimit\": 0.05, \"freeAllocationShareByYear\": [0.9, 0.85, 0.8], \"emissionVariationRange\": 0.04"),
+            Json("\"carbonPenaltyMultiplier\": 3, \"marketOrderVariationLimit\": 0.05, \"freeAllocationShareByYear\": [0.9, 0.85, 0.8], \"emissionVariationRange\": 0.04, \"offsetCarryOverLimit\": 0.05, \"governmentReservePercent\": 0.1"),
             "rule-settings");
         SimulationRun run = SimulationRun.Create(simulation, new TestTimeProvider());
 
@@ -47,6 +49,8 @@ public sealed class RuleSettingsTests
             rules.MarketOrderVariationLimit.Should().Be(0.05m);
             rules.FreeAllocationShareByYear.Should().Equal(0.9m, 0.85m, 0.8m);
             rules.EmissionVariationRange.Should().Be(0.04m);
+            rules.OffsetCarryOverLimit.Should().Be(0.05m);
+            rules.GovernmentReservePercent.Should().Be(0.1m);
         }
     }
 
