@@ -691,7 +691,7 @@ public sealed class PlayerSession : IPlayerSession
                 MarketLastTrade = last.Market,
                 OrdersAccepted = activity.OrdersAccepted,
                 TotalVolume = activity.TotalVolume,
-                OtcBestBid = run.Otc.BestBidFor(product),
+                OtcBestBid = run.Otc.BestBidFor(product, company),
                 AuctionPrices = AuctionPricesOf(run, view),
             });
         }

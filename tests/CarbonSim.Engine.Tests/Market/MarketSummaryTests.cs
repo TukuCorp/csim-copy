@@ -7,7 +7,7 @@ namespace CarbonSim.Engine.Tests.Market;
 
 /// <summary>
 /// The figures behind the exchange screen's strip, one product at a time: where a vintage has cleared
-/// at auction (each vintage clears on its own), and the highest price among the OTC offers still open.
+/// at auction (each vintage clears on its own), and the highest price among the open OTC offers the viewer is a party to.
 /// </summary>
 public sealed class MarketSummaryTests
 {
@@ -54,30 +54,33 @@ public sealed class MarketSummaryTests
     }
 
     [Fact]
-    public void The_otc_best_bid_is_the_highest_price_among_the_offers_still_open_for_that_product()
+    public void The_otc_best_bid_is_the_highest_price_among_the_open_offers_the_viewer_is_a_party_to()
     {
         Simulation simulation = TestSimulation.Build();
         TestSimulation.Running(simulation);
         Unit seller = simulation.FindUnit(1);
         Unit buyer = simulation.FindUnit(4);
+        Company bystander = simulation.FindUnit(3).Company;
         OtcMarket otc = new(simulation);
         simulation.Ledger.Grant(seller.Company, Vintage1, 10_000m);
         simulation.Ledger.Grant(seller.Company, Vintage2, 10_000m);
 
-        otc.BestBidFor(Vintage1).Should().BeNull("there is no open offer");
+        otc.BestBidFor(Vintage1, buyer.Company).Should().BeNull("there is no open offer");
 
         otc.Send(seller, buyer, Vintage1, price: 105m, volume: 10m);
         OtcOffer highest = otc.Send(seller, buyer, Vintage1, price: 112m, volume: 10m);
         otc.Send(seller, buyer, Vintage1, price: 108m, volume: 10m);
         otc.Send(seller, buyer, Vintage2, price: 150m, volume: 10m);
 
-        otc.BestBidFor(Vintage1).Should().Be(112m);
-        otc.BestBidFor(Vintage2).Should().Be(150m);
+        otc.BestBidFor(Vintage1, buyer.Company).Should().Be(112m);
+        otc.BestBidFor(Vintage1, seller.Company).Should().Be(112m, "the seller sees its own offers");
+        otc.BestBidFor(Vintage1, bystander).Should().BeNull("an offer addressed to another company is private to its two parties");
+        otc.BestBidFor(Vintage2, buyer.Company).Should().Be(150m);
 
         otc.Reject(buyer, highest.Id);
 
-        otc.BestBidFor(Vintage1).Should().Be(108m, "an answered offer is no longer open");
-        otc.BestBidFor(Product.Offset).Should().BeNull();
+        otc.BestBidFor(Vintage1, buyer.Company).Should().Be(108m, "an answered offer is no longer open");
+        otc.BestBidFor(Product.Offset, buyer.Company).Should().BeNull();
     }
 
     /// <summary>Clears both lots of an auction on oversubscribed bids; returns vintage 1's price.</summary>
