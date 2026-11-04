@@ -46,6 +46,18 @@ public sealed record PlayerView(
     IReadOnlyList<ChatLine> Messages,
     bool MessagingEnabled)
 {
+    private readonly CurrencyDisplay? _currency;
+
+    /// <summary>
+    /// The currency this run's money is written in: its exercise's own where it names one, and
+    /// otherwise the host's, read when the screen renders.
+    /// </summary>
+    public CurrencyDisplay Currency
+    {
+        get => _currency ?? Display.Currency;
+        init => _currency = value;
+    }
+
     /// <summary>
     /// The auction the run cleared most recently. A section's result is worth reading after the
     /// clock has moved on to the next one, so the screen shows this rather than the current
@@ -453,7 +465,32 @@ public sealed record LeaderboardYearView(int Year, IReadOnlyList<LeaderboardRow>
 
 public sealed record ChatLine(int Year, string From, string Text);
 
-public sealed record SectorView(string Name, decimal EmissionShare, int Units, decimal FreeAllocationThisYear);
+public sealed record SectorView(string Name, decimal EmissionShare, int Units, decimal FreeAllocationThisYear)
+{
+    /// <summary>The sector's benchmark and AI settings; none for a sector that sets neither.</summary>
+    public SectorSettingsView Settings { get; init; } = SectorSettingsView.None;
+}
+
+/// <summary>
+/// A sector's intensity benchmark and AI distribution as the screens read them: this year's benchmark
+/// (null when the sector is allocated by share) and its yearly change, and the AI share it asked for
+/// (null when each company named its own owner) with how many of its companies the AI runs and at
+/// what difficulty (null for the exercise's).
+/// </summary>
+public sealed record SectorSettingsView(
+    decimal? IntensityBenchmark,
+    decimal IntensityGrowth,
+    decimal? AiShare,
+    int AiCompanies,
+    int Companies,
+    string? AiDifficulty)
+{
+    public static SectorSettingsView None { get; } = new(null, 0m, null, 0, 0, null);
+
+    public bool HasBenchmark => IntensityBenchmark is not null;
+
+    public bool HasAi => AiShare is not null || AiDifficulty is not null;
+}
 
 public sealed record SystemInfoView(
     string Name,

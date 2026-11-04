@@ -55,6 +55,13 @@ too, and each price box names its currency. An export keeps the internal unit so
 not have to guess. When you explain the collar from the deck, give it in the currency on screen
 (100 USD is 2,500,000 dong at 25,000 to the dollar).
 
+An exercise may also name its own currency on **New exercise** (**Three-letter currency code**, **Currency sign**,
+**Conversion rate**), which then replaces the host's for that exercise alone: every screen of that run
+writes and reads money in it, and a run beside it on the same host keeps the host's currency. The
+rate is how much of that currency one unit of the scenario's amounts is worth; leave it empty when the
+scenario is already written in that currency. An empty code leaves the currency to the host, as
+before.
+
 ### 2.2 Build the exercise
 
 1. Start the host with `powershell -File scripts/run-demo.ps1` (docs/deployment.md, section 2). The
@@ -112,6 +119,17 @@ not have to guess. When you explain the collar from the deck, give it in the cur
    - **Penalty as a multiple of the average allowance price**, **Market order price limit** and
      **Emission variation (either way)** set the three optional rules a scenario file could already
      name; left empty they are off (the market order limit then follows the volatility band).
+   - Each sector may also take an **Intensity benchmark** (tonnes CO2e per unit of normal profit):
+     set, each of its units is given the benchmark times its normal operating profit free, instead of
+     the sector's share of the cap, and **Yearly change in the benchmark** moves it each year
+     (negative tightens it). The hint beside the box gives the sector's intensity today, the scale to
+     set it on. A benchmark that hands out more than the cap leaves nothing to auction. Empty
+     allocates by share, as before.
+   - **Share of companies run by AI** hands that share of a sector's companies to the bots, the last
+     ones in the company list first (rounded to the nearest company); the company table follows it
+     and its owner boxes for that sector are locked. **AI difficulty in this sector** sets how that
+     sector's bots play, a unit switched to AutoTrade later included; empty plays at the exercise's
+     AI difficulty. Both empty keep each company's own owner, as before.
    - Each sector may also take its own **Emission variation**; empty takes the system's. **Add
      sector** creates a sector with no share of the cap, a 0% growth band and no projects: give it a
      share (the shares must add up to 100%) and at least one abatement option before creating.
@@ -520,8 +538,9 @@ unit, so a spreadsheet reads them as numbers. The surrender status page
 - **A run that will not start a year.** A year can only start from waiting-to-start or year-ended;
   pause, halt or close the year first. Creating a second exercise on a seed already under way is
   refused, so change the seed.
-- **Wrong currency on screen.** The display currency is host configuration; restart the host with
-  DisplayCurrency set as intended. The engine's numbers never changed.
+- **Wrong currency on screen.** If the exercise names no currency, the display currency is host
+  configuration; restart the host with DisplayCurrency set as intended. If the exercise names one
+  (System info then lists it), that is what its screens show. The engine's numbers never changed.
 
 ## 8. Fidelity: what this clone promises, and what it does not
 

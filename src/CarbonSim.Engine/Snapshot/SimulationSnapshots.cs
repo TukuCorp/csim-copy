@@ -78,7 +78,11 @@ public static class SimulationSnapshots
                     menu.ImplementationYears,
                     menu.LifetimeYears))],
                 sector.FreeAllocationShare,
-                sector.EmissionVariationRange))],
+                sector.EmissionVariationRange,
+                sector.CarbonIntensityTarget,
+                sector.CarbonIntensityGrowth,
+                sector.AiShare,
+                sector.AiDifficulty))],
             [.. simulation.Players.Select(player => new PlayerSnapshot(player.Id, player.Name, player.Kind))],
             [.. simulation.Companies.Select(company => new CompanySnapshot(
                 company.Id,
@@ -166,7 +170,11 @@ public static class SimulationSnapshots
                     menu.ImplementationYears,
                     menu.LifetimeYears))],
                 sector.FreeAllocationShare,
-                sector.EmissionVariationRange);
+                sector.EmissionVariationRange,
+                sector.CarbonIntensityTarget,
+                sector.CarbonIntensityGrowth,
+                sector.AiShare,
+                sector.AiDifficulty);
 
             sectorList.Add(rebuilt);
             sectors[sector.Name] = rebuilt;
@@ -326,7 +334,10 @@ public static class SimulationSnapshots
             parameters.AutomaticBanking,
             parameters.UnlimitedBudget,
             parameters.OffsetCarryOverLimit,
-            parameters.GovernmentReservePercent);
+            parameters.GovernmentReservePercent,
+            parameters.CurrencyCode,
+            parameters.CurrencySymbol,
+            parameters.ExchangeRate);
     }
 
     private static Parameters Rebuild(ParametersSnapshot snapshot)
@@ -374,6 +385,9 @@ public static class SimulationSnapshots
             UnlimitedBudget = snapshot.UnlimitedBudget,
             OffsetCarryOverLimit = snapshot.OffsetCarryOverLimit,
             GovernmentReservePercent = snapshot.GovernmentReservePercent,
+            CurrencyCode = snapshot.CurrencyCode,
+            CurrencySymbol = snapshot.CurrencySymbol,
+            ExchangeRate = snapshot.ExchangeRate,
         };
     }
 

@@ -93,8 +93,8 @@ public sealed class AllocationPlan
         Sector[] sectors = [.. simulation.Sectors];
         decimal shareTotal = sectors.Sum(sector => sector.EmissionShare);
 
-        return sectors.Any(sector => sector.FreeAllocationShare is not null)
-            ? SectorCakes(cap, sectors, shareTotal, rules.FreeAllocationShareFor(year)).Sum()
+        return PerSector(sectors)
+            ? SectorCakes(simulation, year, cap, sectors, shareTotal, rules.FreeAllocationShareFor(year)).Sum()
             : Round(cap * rules.FreeAllocationShareFor(year));
     }
 
@@ -110,7 +110,7 @@ public sealed class AllocationPlan
         Parameters parameters = simulation.Rules;
         Sector[] yearSectors = [.. simulation.Sectors];
         decimal shareTotal = yearSectors.Sum(sector => sector.EmissionShare);
-        bool perSector = yearSectors.Any(sector => sector.FreeAllocationShare is not null);
+        bool perSector = PerSector(yearSectors);
 
         for (int year = fromYear; year <= parameters.Years; year++)
         {
@@ -119,9 +119,10 @@ public sealed class AllocationPlan
 
             decimal freeCake = _freeAllocation[year - 1];
             // One share for every sector splits one cake by emission share; a sector with a share of
-            // its own is given that share of its own slice of the cap instead.
+            // its own is given that share of its own slice of the cap instead, and a sector with an
+            // intensity target is given what its benchmark comes to.
             decimal[] sectorCakes = perSector
-                ? SectorCakes(_caps[year - 1], yearSectors, shareTotal, parameters.FreeAllocationShareFor(year))
+                ? SectorCakes(simulation, year, _caps[year - 1], yearSectors, shareTotal, parameters.FreeAllocationShareFor(year))
                 : shareTotal > 0m
                     ? Split(freeCake, [.. yearSectors.Select(sector => sector.EmissionShare / shareTotal)])
                     : new decimal[yearSectors.Length];
@@ -134,7 +135,10 @@ public sealed class AllocationPlan
                 // allocation factor, so units on a generous historic basis come out long and the
                 // rest short while the sector's total is what it always was.
                 decimal sectorWeight = units.Sum(unit => unit.BaselineEmissions * unit.AllocationFactor);
-                decimal[] unitCakes = units.Length > 0 && sectorWeight > 0m
+                // A benchmark allocates each unit on its own, so its sector's cake is just their sum.
+                decimal[] unitCakes = sector.CarbonIntensityTargetFor(year) is { } benchmark
+                    ? [.. units.Select(unit => BenchmarkAllocation(unit, benchmark))]
+                    : units.Length > 0 && sectorWeight > 0m
                     ? Split(sectorCakes[index], [.. units.Select(unit => unit.BaselineEmissions * unit.AllocationFactor / sectorWeight)])
                     : new decimal[units.Length];
 
@@ -179,11 +183,26 @@ public sealed class AllocationPlan
         }
     }
 
-    /// <summary>Each sector's free cake when shares are set per sector: its slice of the cap times its share.</summary>
-    private static decimal[] SectorCakes(decimal cap, Sector[] sectors, decimal shareTotal, decimal systemShare) =>
-        shareTotal > 0m
-            ? [.. sectors.Select(sector => Round(cap * sector.EmissionShare / shareTotal * (sector.FreeAllocationShare ?? systemShare)))]
-            : new decimal[sectors.Length];
+    /// <summary>
+    /// Whether the cake is worked out sector by sector: some sector has a free share of its own or an
+    /// intensity target. Otherwise one cake is split by emission share, the way it always was.
+    /// </summary>
+    private static bool PerSector(Sector[] sectors) =>
+        sectors.Any(sector => sector.FreeAllocationShare is not null || sector.CarbonIntensityTarget is not null);
+
+    /// <summary>
+    /// Each sector's free cake when it is worked out per sector: what its benchmark comes to across its
+    /// units where it has an intensity target, and otherwise its slice of the cap times its share.
+    /// </summary>
+    private static decimal[] SectorCakes(Simulation simulation, int year, decimal cap, Sector[] sectors, decimal shareTotal, decimal systemShare) =>
+        [.. sectors.Select(sector => sector.CarbonIntensityTargetFor(year) is { } benchmark
+            ? simulation.Units.Where(unit => ReferenceEquals(unit.Sector, sector)).Sum(unit => BenchmarkAllocation(unit, benchmark))
+            : shareTotal > 0m
+                ? Round(cap * sector.EmissionShare / shareTotal * (sector.FreeAllocationShare ?? systemShare))
+                : 0m)];
+
+    /// <summary>A unit's free allocation under its sector's benchmark: tonnes per unit of normal profit times its normal profit.</summary>
+    private static decimal BenchmarkAllocation(Unit unit, decimal benchmark) => Round(benchmark * Math.Max(0m, unit.NormalOperatingProfit));
 
     /// <summary>The virtual years the plan covers, in order.</summary>
     public IReadOnlyList<int> Years { get; }
@@ -194,8 +213,11 @@ public sealed class AllocationPlan
     /// <summary>The part of the cap handed out free across all sectors in a year.</summary>
     public decimal FreeAllocationForYear(int year) => _freeAllocation[YearIndex(year)];
 
-    /// <summary>The part of the cap the government keeps to auction, in a year.</summary>
-    public decimal AuctionableVolumeForYear(int year) => CapForYear(year) - FreeAllocationForYear(year);
+    /// <summary>
+    /// The part of the cap the government keeps to auction, in a year. An intensity benchmark can hand
+    /// out more than the cap, and then there is nothing left to auction rather than a negative lot.
+    /// </summary>
+    public decimal AuctionableVolumeForYear(int year) => Math.Max(0m, CapForYear(year) - FreeAllocationForYear(year));
 
     /// <summary>A unit's free allocation for a year; fixed up front and identical every year in share.</summary>
     public decimal FreeAllocationFor(Unit unit, int year)

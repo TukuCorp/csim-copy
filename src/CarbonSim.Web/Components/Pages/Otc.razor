@@ -57,10 +57,10 @@ else
                 <input id="offer-volume" type="text" inputmode="decimal" @bind="_volume" @bind:culture="CultureInfo.CurrentCulture" />
             </label>
             <label>
-                @Strings["Price"] (@Display.Currency.Code)
+                @Strings["Price"] (@Currency.Code)
                 <input id="offer-price" type="text" inputmode="decimal" @bind="_price" @bind:culture="CultureInfo.CurrentCulture" />
             </label>
-            <p id="offer-capital-cost" class="small muted">@Strings["CapitalCost"]: @Display.Money(Display.PriceFromInput(_price ?? 0m) * _volume)</p>
+            <p id="offer-capital-cost" class="small muted">@Strings["CapitalCost"]: @Currency.Money(Currency.ToInternal(_price ?? 0m) * _volume)</p>
             <button id="send-offer" class="button" disabled="@(_buyerUnitIds.Length == 0)" @onclick="SendAsync">@Strings["SendOffer"]</button>
         </section>
 
@@ -76,8 +76,8 @@ else
                     <TemplateColumn Title="@Strings["Seller"]" Context="row">@row.SellerCompany - @row.SellerUnit</TemplateColumn>
                     <TemplateColumn Title="@Strings["Product"]" Context="row">@Display.Product(row.Product, Strings)</TemplateColumn>
                     <TemplateColumn Title="@Strings["Volume"]" Context="row">@Display.Tonnes(row.Volume)</TemplateColumn>
-                    <TemplateColumn Title="@Strings["Price"]" Context="row">@Display.Price(row.Price)</TemplateColumn>
-                    <TemplateColumn Title="@Strings["CapitalCost"]" Context="row">@Display.Money(row.Consideration)</TemplateColumn>
+                    <TemplateColumn Title="@Strings["Price"]" Context="row">@Currency.Price(row.Price)</TemplateColumn>
+                    <TemplateColumn Title="@Strings["CapitalCost"]" Context="row">@Currency.Money(row.Consideration)</TemplateColumn>
                     <TemplateColumn Title="@Strings["Accept"]" Context="row">
                         <button class="button small-button" @onclick="() => AnswerAsync(row, true)">@Strings["Accept"]</button>
                         <button class="button small-button ghost" @onclick="() => AnswerAsync(row, false)">@Strings["Reject"]</button>
@@ -97,7 +97,7 @@ else
                     <TemplateColumn Title="@Strings["Buyer"]" Context="row">@row.BuyerUnit</TemplateColumn>
                     <TemplateColumn Title="@Strings["Product"]" Context="row">@Display.Product(row.Product, Strings)</TemplateColumn>
                     <TemplateColumn Title="@Strings["Volume"]" Context="row">@Display.Tonnes(row.Volume)</TemplateColumn>
-                    <TemplateColumn Title="@Strings["Price"]" Context="row">@Display.Price(row.Price)</TemplateColumn>
+                    <TemplateColumn Title="@Strings["Price"]" Context="row">@Currency.Price(row.Price)</TemplateColumn>
                     <TemplateColumn Title="@Strings["State"]" Context="row">@Display.OfferState(row.State, Strings)</TemplateColumn>
                 </QuickGrid>
             </div>
@@ -117,7 +117,7 @@ else
                     <TemplateColumn Title="@Strings["Buyer"]" Context="row">@row.BuyerCompany - @row.BuyerUnit</TemplateColumn>
                     <TemplateColumn Title="@Strings["Product"]" Context="row">@Display.Product(row.Product, Strings)</TemplateColumn>
                     <TemplateColumn Title="@Strings["Volume"]" Context="row">@Display.Tonnes(row.Volume)</TemplateColumn>
-                    <TemplateColumn Title="@Strings["Price"]" Context="row">@Display.Price(row.Price)</TemplateColumn>
+                    <TemplateColumn Title="@Strings["Price"]" Context="row">@Currency.Price(row.Price)</TemplateColumn>
                     <TemplateColumn Title="@Strings["State"]" Context="row">@Display.OfferState(row.State, Strings)</TemplateColumn>
                     <TemplateColumn Title="" Context="row">
                         @if (row.State == "Pending")
@@ -149,6 +149,9 @@ else
     private string _counterpartyFilter = string.Empty;
 
     private PlayerView? View => Screen?.View;
+
+    /// <summary>The run's currency, which every amount on this screen is written and typed in.</summary>
+    private CurrencyDisplay Currency => View?.Currency ?? Display.Currency;
 
     /// <summary>
     /// The units an offer may be addressed to, named once each and narrowed by whatever the player
@@ -185,14 +188,14 @@ else
 
         _productKey ??= view.TradableProducts.FirstOrDefault()?.Key;
         // The price box holds what the player typed, in the currency on screen.
-        _price ??= Display.PriceInput(100m);
+        _price ??= Currency.ToDisplay(100m);
     }
 
     private Task SendAsync()
     {
         string product = _productKey ?? "Vintage 1";
         return Context.ActAsync(
-            session => session.SendOtcOfferAsync(SimulationId, _sellerUnitId, _buyerUnitIds, product, Display.PriceFromInput(_price ?? 0m), _volume),
+            session => session.SendOtcOfferAsync(SimulationId, _sellerUnitId, _buyerUnitIds, product, Currency.ToInternal(_price ?? 0m), _volume),
             Strings["SendOffer"]);
     }
 

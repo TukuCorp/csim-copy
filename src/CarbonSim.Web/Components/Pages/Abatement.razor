@@ -58,7 +58,7 @@ else
         }
         else
         {
-            <AbatementTimeline Projects="view.Abatements" Years="view.Years" Now="view.RunPosition" />
+            <AbatementTimeline Projects="view.Abatements" Years="view.Years" Now="view.RunPosition" Currency="view.Currency" />
         }
     </section>
 
@@ -72,7 +72,7 @@ else
         <QuickGrid Items="@Items(view).AsQueryable()" Class="grid grid-wide">
             <TemplateColumn Title="@Strings["Project"]" Context="row">@row.Code @row.Name</TemplateColumn>
             <TemplateColumn Title="@Strings["UnitName"]" Context="row">@row.UnitName</TemplateColumn>
-            <TemplateColumn Title="@Strings["UpfrontCapitalCost"]" Context="row">@Display.Money(row.UpfrontCost)</TemplateColumn>
+            <TemplateColumn Title="@Strings["UpfrontCapitalCost"]" Context="row">@Currency.Money(row.UpfrontCost)</TemplateColumn>
             <TemplateColumn Title="@Strings["AnnualEmissionReductions"]" Context="row">@Display.Tonnes(row.AnnualReduction)</TemplateColumn>
             <TemplateColumn Title="@Strings["ImplementationTime"]" Context="row">@row.ImplementationYears</TemplateColumn>
             <TemplateColumn Title="@Strings["ProjectLifetime"]" Context="row">@row.LifetimeYears</TemplateColumn>
@@ -106,6 +106,9 @@ else
     [Parameter] public Guid SimulationId { get; set; }
 
     private PlayerView? View => Screen?.View;
+
+    /// <summary>The run's currency, which every amount on this screen is written and typed in.</summary>
+    private CurrencyDisplay Currency => View?.Currency ?? Display.Currency;
 
     // The original opens the table over the simulation; the lifetime view is the one players switch to.
     private bool _lifetime;

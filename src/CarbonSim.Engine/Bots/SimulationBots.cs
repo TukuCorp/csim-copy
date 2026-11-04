@@ -30,7 +30,10 @@ public sealed class SimulationBots
         return new SimulationBots([.. bots]);
     }
 
-    /// <summary>Builds one bot per company that has anything to automate.</summary>
+    /// <summary>
+    /// Builds one bot per company that has anything to automate. <paramref name="settings"/> stands in
+    /// for the exercise's difficulty; a sector with a difficulty of its own plays at that instead.
+    /// </summary>
     public static SimulationBots Create(Simulation simulation, BotSettings? settings = null)
     {
         ArgumentNullException.ThrowIfNull(simulation);
@@ -45,7 +48,7 @@ public sealed class SimulationBots
 
             if (units.Count > 0)
             {
-                bots.Add(new ComplianceBot(company, units, settings, simulation.Random, referencePrice));
+                bots.Add(new ComplianceBot(company, units, SettingsFor(company, settings), simulation.Random, referencePrice));
             }
         }
 
@@ -56,14 +59,17 @@ public sealed class SimulationBots
     /// The fleet after AutoTrade switches have changed which units are automated. A company whose
     /// automated units are unchanged keeps its bot - progress, trigger times and all - so only a
     /// company that was switched draws from the seeded stream. A new bot plays at the fleet's
-    /// difficulty and starts from the price the company's old bot expected, if it had one.
+    /// difficulty, or at its sector's where the sector has one, and starts from the price the
+    /// company's old bot expected, if it had one.
     /// </summary>
     public static SimulationBots Refresh(Simulation simulation, SimulationBots? current)
     {
         ArgumentNullException.ThrowIfNull(simulation);
 
         IReadOnlyList<ComplianceBot> existing = current?.Bots ?? [];
-        BotSettings settings = existing.Count > 0 ? existing[0].Settings : BotSettings.For(simulation.Rules.AiDifficulty);
+        // The fleet's own settings are those of a bot that is not playing at a sector's difficulty.
+        BotSettings settings = existing.FirstOrDefault(bot => bot.Company.Sector.AiDifficulty is null)?.Settings
+            ?? BotSettings.For(simulation.Rules.AiDifficulty);
         List<ComplianceBot> bots = [];
 
         foreach (Company company in simulation.Companies)
@@ -81,13 +87,16 @@ public sealed class SimulationBots
                 : new ComplianceBot(
                     company,
                     units,
-                    kept?.Settings ?? settings,
+                    kept?.Settings ?? SettingsFor(company, settings),
                     simulation.Random,
                     kept?.ExpectedAllowancePrice ?? simulation.Rules.AuctionFloorPrice));
         }
 
         return new SimulationBots(bots);
     }
+
+    private static BotSettings SettingsFor(Company company, BotSettings fleet) =>
+        company.Sector.AiDifficulty is { } difficulty ? BotSettings.For(difficulty) : fleet;
 
     private static List<Unit> Automated(Company company) =>
         [.. company.Units.Where(unit => company.Owner.Kind == PlayerKind.Ai || unit.AutoTrade)];

@@ -1,4 +1,5 @@
 using CarbonSim.Web.Admin;
+using CarbonSim.Web.Components.Shared;
 using CarbonSim.Web.Resources;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Localization;
@@ -20,6 +21,9 @@ public abstract class AdminFunctionPage : ComponentBase
     [Inject] protected AdminContext Context { get; set; } = null!;
 
     protected AdminRunDetail? Run => Snapshot?.RunId == SimulationId ? Snapshot?.Run : null;
+
+    /// <summary>The run's currency, which every amount on the page is written and typed in.</summary>
+    protected CurrencyDisplay Currency => Run?.Currency ?? Display.Currency;
 
     /// <summary>A form opens on its first choice, so the trainer is never looking at a blank box wondering whether it worked.</summary>
     protected static int Selected(int chosen, IEnumerable<int> available) =>

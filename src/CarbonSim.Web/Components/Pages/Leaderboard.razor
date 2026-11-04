@@ -58,7 +58,7 @@ else
                         <td>@Display.Signed(row.OverallCostOfCompliance)</td>
                         <td>@Display.Signed(row.MarginalCostOfCompliance)</td>
                         <td>@Display.Position(row.FinalPosition, Strings)</td>
-                        <td>@Display.Money(row.Penalties)</td>
+                        <td>@Currency.Money(row.Penalties)</td>
                         <td>@view.System.Name</td>
                     </tr>
                 }
@@ -73,6 +73,9 @@ else
     [Parameter] public Guid SimulationId { get; set; }
 
     private PlayerView? View => Screen?.View;
+
+    /// <summary>The run's currency, which every amount on this screen is written and typed in.</summary>
+    private CurrencyDisplay Currency => View?.Currency ?? Display.Currency;
 
     // 0 is the whole run; a year number is that year's board.
     private int _period;

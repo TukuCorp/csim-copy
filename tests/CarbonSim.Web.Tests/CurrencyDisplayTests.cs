@@ -1,3 +1,4 @@
+using CarbonSim.Engine.Domain;
 using CarbonSim.Web;
 using FluentAssertions;
 
@@ -80,4 +81,56 @@ public sealed class CurrencyDisplayTests
 
         display.Code.Should().Be(CurrencyDisplay.Usd);
     }
+
+    [Fact]
+    public void An_exercise_that_names_no_currency_is_shown_in_the_hosts()
+    {
+        CurrencyDisplay host = new(CurrencyDisplay.Vnd, 25_000m);
+
+        CurrencyDisplay.For(Rules(), host).Should().BeSameAs(host);
+        CurrencyDisplay.ForExercise(Rules()).Should().BeNull();
+    }
+
+    [Fact]
+    public void An_exercises_own_currency_writes_its_sign_number_and_code_at_its_rate()
+    {
+        using CultureScope culture = new("en-US");
+
+        CurrencyDisplay euro = CurrencyDisplay.For(Rules() with { CurrencyCode = "EUR", CurrencySymbol = "€" }, CurrencyDisplay.UsdDefault);
+        CurrencyDisplay dong = CurrencyDisplay.For(Rules() with { CurrencyCode = "VND", ExchangeRate = 25_000m }, CurrencyDisplay.UsdDefault);
+
+        euro.Code.Should().Be("EUR");
+        euro.Money(1_250m).Should().Be("€1,250 EUR");
+        euro.Price(104.5m).Should().Be("€104.50 EUR");
+        euro.Price(null).Should().Be("-");
+        euro.ToDisplay(10m).Should().Be(10m, "a scenario written in euros is shown one to one");
+        dong.Money(1_000m).Should().Be("25,000,000 VND");
+        dong.Price(104.5m).Should().Be("2,612,500 VND", "a rate of a hundred or more drops the cents");
+        dong.ToInternal(25_000_000m).Should().Be(1_000m);
+        dong.IsExercise.Should().BeTrue();
+        CurrencyDisplay.UsdDefault.IsExercise.Should().BeFalse();
+    }
+
+    [Fact]
+    public void The_host_currency_reads_exactly_as_before()
+    {
+        using CultureScope culture = new("en-US");
+
+        CurrencyDisplay.UsdDefault.Money(1_250m).Should().Be("1,250 USD");
+        CurrencyDisplay.UsdDefault.Rate.Should().Be(1m);
+        new CurrencyDisplay(CurrencyDisplay.Vnd, 25_000m).Rate.Should().Be(25_000m);
+    }
+
+    private static Parameters Rules() => new()
+    {
+        Cap = 1m,
+        FreeAllocationShare = 0.9m,
+        Years = 1,
+        PenaltyAllowanceDebit = 1m,
+        AuctionsPerYear = 1,
+        YearLength = TimeSpan.FromMinutes(10),
+        AuctionDuration = TimeSpan.FromMinutes(1),
+        VolatilityBand = 0.1m,
+        OverdraftInterestRate = 0m,
+    };
 }

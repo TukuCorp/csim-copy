@@ -53,7 +53,7 @@ public sealed class FeedbackScreensTests : ScreenTestContext
             $">{Localizer(Services)["AllowanceAuction"].Value} {floor}<",
             "the strip used to read Allowance auction Auction floor price");
         page.Markup.Should().Contain(
-            $">{Localizer(Services)["OtcBestPrice"].Value}</dt><dd>{Display.Price(110m)}</dd>");
+            $">{Localizer(Services)["OtcBestPrice"].Value}</dt><dd>{Display.Currency.Price(110m)}</dd>");
     }
 
     [Fact]
@@ -67,8 +67,8 @@ public sealed class FeedbackScreensTests : ScreenTestContext
         page.Markup.Should().Contain($"<th>{Localizer(Services)["Selling"].Value}</th>");
         // A price level carries every order at that price added together, and the asks are on the
         // selling side of the same row: the book is read by price, not order by order.
-        page.Markup.Should().Contain($"5,000 @ {Display.Price(108m)}");
-        page.Markup.Should().Contain($"5,000 @ {Display.Price(112m)}");
+        page.Markup.Should().Contain($"5,000 @ {Display.Currency.Price(108m)}");
+        page.Markup.Should().Contain($"5,000 @ {Display.Currency.Price(112m)}");
     }
 
     [Fact]
@@ -83,7 +83,7 @@ public sealed class FeedbackScreensTests : ScreenTestContext
         // The cleared auction is section 1 even though the clock is on section 2.
         page.Markup.Should().Contain(Localizer(Services)["AuctionHasEnded"].Value);
         page.Markup.Should().Contain($"<dt>{won}</dt><dd>20,000</dd>");
-        page.Markup.Should().Contain($"<dt>{paid}</dt><dd>{Display.Money(2_000_000m)}</dd>");
+        page.Markup.Should().Contain($"<dt>{paid}</dt><dd>{Display.Currency.Money(2_000_000m)}</dd>");
 
         List<string> headers = [.. page.FindAll("th").Select(header => header.TextContent.Trim())];
 

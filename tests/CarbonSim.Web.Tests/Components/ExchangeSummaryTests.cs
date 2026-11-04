@@ -93,9 +93,9 @@ public sealed class ExchangeSummaryTests : ScreenTestContext
             .Add(component => component.SimulationId, SimulationId));
 
         page.Markup.Should().Contain(
-            $">{Localizer(Services)["AuctionFloorPrice"].Value}</dt><dd>{CarbonSim.Web.Components.Shared.Display.Price(View.System.AuctionFloorPrice)}</dd>");
+            $">{Localizer(Services)["AuctionFloorPrice"].Value}</dt><dd>{CarbonSim.Web.Components.Shared.Display.Currency.Price(View.System.AuctionFloorPrice)}</dd>");
         page.Markup.Should().Contain(
-            $">{Localizer(Services)["AuctionCeilingPrice"].Value}</dt><dd>{CarbonSim.Web.Components.Shared.Display.Price(View.System.AuctionCeilingPrice)}</dd>");
+            $">{Localizer(Services)["AuctionCeilingPrice"].Value}</dt><dd>{CarbonSim.Web.Components.Shared.Display.Currency.Price(View.System.AuctionCeilingPrice)}</dd>");
     }
 
     [Fact]

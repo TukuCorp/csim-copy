@@ -25,7 +25,7 @@ else
                     <div><dt>@Strings["MaximumOffsetsAbleToBeSurrendered"]</dt><dd>@Display.Tonnes(plan.OffsetLimit)</dd></div>
                     <div><dt>@Strings["ResultingLongShortPosition"]</dt><dd>@Display.Position(-plan.ResultingPosition, Strings)</dd></div>
                     <div><dt>@Strings["TotalToBeSurrendered"]</dt><dd>@Display.Tonnes(plan.Allowances + plan.Offsets)</dd></div>
-                    <div><dt>@Strings["EstimatedPenalty"]</dt><dd id="surrender-estimated-penalty">@Display.Money(plan.EstimatedPenalty)</dd></div>
+                    <div><dt>@Strings["EstimatedPenalty"]</dt><dd id="surrender-estimated-penalty">@Currency.Money(plan.EstimatedPenalty)</dd></div>
                     <div><dt>@Strings["AllowancesBankedForTheNextYear"]</dt><dd id="surrender-banked">@Display.Tonnes(plan.Banked)</dd></div>
                 </dl>
                 @if (plan.Shortfall > 0m)
@@ -113,6 +113,9 @@ else
     [Parameter] public Guid SimulationId { get; set; }
 
     private PlayerView? View => Screen?.View;
+
+    /// <summary>The run's currency, which every amount on this screen is written and typed in.</summary>
+    private CurrencyDisplay Currency => View?.Currency ?? Display.Currency;
 
     private decimal _allowances;
     private decimal _offsets;

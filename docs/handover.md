@@ -74,7 +74,7 @@ which in production is a hosted service ticking once a second.
 | The save/restore boundary (every drawn value is carried) | src/CarbonSim.Engine/Snapshot/ |
 | EF model and the engine-to-table map | src/CarbonSim.Data/CarbonSimDbContext.cs, Persistence/SimulationMapper.cs |
 | Live runs, the per-run gate, the one ApplyAsync primitive, the event feed | src/CarbonSim.Web/Simulations/SimulationRegistry.cs |
-| Run-view helpers both sessions share (year-of, reserve) | src/CarbonSim.Web/Simulations/RunViews.cs |
+| Run-view helpers both sessions share (year-of, reserve, a sector's benchmark and AI settings) | src/CarbonSim.Web/Simulations/RunViews.cs |
 | The tick loop and admin controls | src/CarbonSim.Web/Simulations/SimulationClockService.cs |
 | Player read model and its shared view cache | src/CarbonSim.Web/Player/PlayerSession.cs |
 | Admin read model and controls | src/CarbonSim.Web/Admin/ |
@@ -120,8 +120,11 @@ tests/CarbonSim.Engine.Tests/Golden/fidelity-golden.md, which the suite asserts 
 **A crash loses the year in progress.** Runs are saved when created and at each year end. A reload
 replays that year; the pending notice queues are not saved, so one auction notice may repeat.
 
-**Single display currency per deployment.** Display.Currency is ambient host state; two languages
-wanting different currencies on one box is not supported (one currency, two languages is).
+**One currency per exercise.** The host's DisplayCurrency is the default; an exercise may name its
+own (Parameters.CurrencyCode, CurrencySymbol, ExchangeRate), and every screen of that run writes money
+through PlayerView.Currency or AdminRunDetail.Currency (CurrencyDisplay.For). Two languages wanting
+different currencies for one exercise is not supported (one currency, two languages is). Exports keep
+the engine's unit.
 
 **PostgreSQL is switchable but unexercised.** The provider is chosen in configuration and the model
 scripts as PostgreSQL SQL, but the schema has not been applied to a live server. The shipped

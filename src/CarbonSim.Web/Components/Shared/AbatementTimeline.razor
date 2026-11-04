@@ -17,7 +17,7 @@
                 <div class="timeline-label">
                     <span class="pill pill-@project.Status.ToLowerInvariant()">@Strings[project.Status]</span>
                     @project.Code @project.Name &middot; @project.UnitName
-                    <span class="muted small">@Strings["Year_X", project.ImplementedIn] &middot; @Display.Tonnes(project.AnnualReduction) t &middot; @Display.Money(project.UpfrontCost)</span>
+                    <span class="muted small">@Strings["Year_X", project.ImplementedIn] &middot; @Display.Tonnes(project.AnnualReduction) t &middot; @Money.Money(project.UpfrontCost)</span>
                 </div>
                 <div class="timeline-bar" role="img" aria-label="@Description(project)">
                     @foreach (AbatementPhaseView phase in project.Phases)
@@ -50,6 +50,11 @@
 
     /// <summary>Where the run has got to, or null before it starts.</summary>
     [Parameter] public decimal? Now { get; set; }
+
+    /// <summary>The run's currency; a screen that passes none is written in the host's.</summary>
+    [Parameter] public CurrencyDisplay? Currency { get; set; }
+
+    private CurrencyDisplay Money => Currency ?? Display.Currency;
 
     private string Percent(decimal years) =>
         (years / Math.Max(Years, 1) * 100m).ToString("0.00", CultureInfo.InvariantCulture) + "%";

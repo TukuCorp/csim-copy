@@ -10,13 +10,13 @@
         </div>
 
         <dl class="metrics">
-            <div><dt>@Strings["Capital"]</dt><dd>@Display.Money(view.Finance.Capital)</dd></div>
-            <div><dt>@Strings["AvailableOverdraft"]</dt><dd id="topbar-overdraft">@(view.System.UnlimitedBudget ? Strings["UnlimitedCredit"] : Strings["AvailableOverdraft_X_Y", Display.Money(view.Finance.AvailableOverdraft), Display.Percent(view.System.OverdraftInterestRate)])</dd></div>
+            <div><dt>@Strings["Capital"]</dt><dd>@Currency.Money(view.Finance.Capital)</dd></div>
+            <div><dt>@Strings["AvailableOverdraft"]</dt><dd id="topbar-overdraft">@(view.System.UnlimitedBudget ? Strings["UnlimitedCredit"] : Strings["AvailableOverdraft_X_Y", Currency.Money(view.Finance.AvailableOverdraft), Display.Percent(view.System.OverdraftInterestRate)])</dd></div>
             <div><dt>@Strings["CurrentPosition"]</dt><dd>@Display.Position(view.Position, Strings)</dd></div>
             <div><dt>@Strings["OverallMarginalCostOfCompliance"]</dt><dd>@Display.Signed(view.Compliance.OverallMarginalCost)</dd></div>
-            <div><dt>@Strings["BestOffer"]</dt><dd>@Display.Price(Quote?.BestOffer)</dd></div>
-            <div><dt>@Strings["LastTrade"]</dt><dd>@Display.Price(Quote?.MarketLastTrade ?? Quote?.LastTrade)</dd></div>
-            <div><dt>@Strings["BestBid"]</dt><dd>@Display.Price(Quote?.BestBid)</dd></div>
+            <div><dt>@Strings["BestOffer"]</dt><dd>@Currency.Price(Quote?.BestOffer)</dd></div>
+            <div><dt>@Strings["LastTrade"]</dt><dd>@Currency.Price(Quote?.MarketLastTrade ?? Quote?.LastTrade)</dd></div>
+            <div><dt>@Strings["BestBid"]</dt><dd>@Currency.Price(Quote?.BestBid)</dd></div>
             <div><dt>@Strings["NetRevenue"]</dt><dd>@Display.Signed(view.Finance.NetRevenueThisYear)</dd></div>
         </dl>
 
@@ -48,6 +48,9 @@
     [CascadingParameter] private PlayerScreenSnapshot? Screen { get; set; }
 
     private PlayerView? View => Screen?.View;
+
+    /// <summary>The run's currency, which every amount on this screen is written and typed in.</summary>
+    private CurrencyDisplay Currency => View?.Currency ?? Display.Currency;
 
     private ProductBookView? Quote => View?.Books.FirstOrDefault(book => book.Product.Vintage == View.Year)
         ?? View?.Books.FirstOrDefault();

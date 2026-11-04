@@ -16,10 +16,12 @@ public sealed record SystemReportRow(string Label, string ThisYear, string ToDat
 /// </summary>
 public static class SystemReportRows
 {
+    /// <param name="currency">The run's currency, which the money lines are written in.</param>
     /// <param name="totalOffsetsAvailable">The offsets the scenario hands out over the whole run, one figure shown under To date.</param>
-    public static IReadOnlyList<SystemReportRow> For(IStringLocalizer<SharedStrings> strings, SystemTotals now, SystemTotals all, decimal totalOffsetsAvailable)
+    public static IReadOnlyList<SystemReportRow> For(IStringLocalizer<SharedStrings> strings, CurrencyDisplay currency, SystemTotals now, SystemTotals all, decimal totalOffsetsAvailable)
     {
         ArgumentNullException.ThrowIfNull(strings);
+        ArgumentNullException.ThrowIfNull(currency);
         ArgumentNullException.ThrowIfNull(now);
         ArgumentNullException.ThrowIfNull(all);
 
@@ -38,17 +40,17 @@ public static class SystemReportRows
             Tonnes(strings["Forfeited"], now.Forfeited, all.Forfeited),
             Tonnes(strings["AllowancesSoldByGovernment"], now.AuctionVolume, all.AuctionVolume),
             Tonnes(strings["AllowancesSoldInSecondaryMarket"], now.AllowancesSold, all.AllowancesSold),
-            new(strings["AuctionRevenueCollectedByGovernment"], Display.Money(now.AuctionRevenue), Display.Money(all.AuctionRevenue)),
-            new(strings["AverageAllowancePriceAllChannels"], Display.Price(now.AverageAllowancePrice), Display.Price(all.AverageAllowancePrice)),
-            new(strings["AuctionAveragePrice"], Display.Price(now.AuctionAveragePrice), Display.Price(all.AuctionAveragePrice)),
-            new(strings["Average"] + " " + strings["Offset"], Display.Price(now.AverageOffsetPrice), Display.Price(all.AverageOffsetPrice)),
+            new(strings["AuctionRevenueCollectedByGovernment"], currency.Money(now.AuctionRevenue), currency.Money(all.AuctionRevenue)),
+            new(strings["AverageAllowancePriceAllChannels"], currency.Price(now.AverageAllowancePrice), currency.Price(all.AverageAllowancePrice)),
+            new(strings["AuctionAveragePrice"], currency.Price(now.AuctionAveragePrice), currency.Price(all.AuctionAveragePrice)),
+            new(strings["Average"] + " " + strings["Offset"], currency.Price(now.AverageOffsetPrice), currency.Price(all.AverageOffsetPrice)),
             Tonnes(strings["AbatementUndertaken"], now.AbatementTonnes, all.AbatementTonnes),
             Tonnes(strings["EmissionReductions"], now.EmissionsReduced, all.EmissionsReduced),
             new(
                 strings["NumberOfCompliancePenaltiesApplied"],
                 now.PenaltyCount.ToString(CultureInfo.CurrentCulture),
                 all.PenaltyCount.ToString(CultureInfo.CurrentCulture)),
-            new(strings["ValueOfGovtPenaltiesApplied"], Display.Money(now.PenaltyValue), Display.Money(all.PenaltyValue)),
+            new(strings["ValueOfGovtPenaltiesApplied"], currency.Money(now.PenaltyValue), currency.Money(all.PenaltyValue)),
         ];
     }
 

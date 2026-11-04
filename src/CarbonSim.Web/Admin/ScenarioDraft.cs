@@ -159,6 +159,15 @@ public sealed class DraftParameters
     /// <summary>How far a year's emissions may land from the forecast, either way (absent means not at all).</summary>
     public decimal? EmissionVariationRange { get; set; }
 
+    /// <summary>The three-letter code the exercise's money is shown in (absent leaves it to the host).</summary>
+    public string? CurrencyCode { get; set; }
+
+    /// <summary>The sign written before an amount (absent writes none).</summary>
+    public string? CurrencySymbol { get; set; }
+
+    /// <summary>How many of the exercise's currency one unit of the scenario's amounts is worth (absent means 1).</summary>
+    public decimal? ExchangeRate { get; set; }
+
     public List<DraftGrowth> BausGrowthBySector { get; set; } = [];
 }
 
@@ -182,6 +191,18 @@ public sealed class DraftSector
 
     /// <summary>The sector's own emission variation range (absent takes the system's).</summary>
     public decimal? EmissionVariationRange { get; set; }
+
+    /// <summary>Tonnes per unit of normal operating profit each unit is allocated in year 1 (absent allocates by share).</summary>
+    public decimal? CarbonIntensityTarget { get; set; }
+
+    /// <summary>How the intensity target moves each year (absent means it stays).</summary>
+    public decimal? CarbonIntensityGrowth { get; set; }
+
+    /// <summary>The share of the sector's companies the bots run, the last ones first (absent keeps each company's owner).</summary>
+    public decimal? AiShare { get; set; }
+
+    /// <summary>Easy, Normal or Hard for this sector's bots (absent takes the exercise's).</summary>
+    public string? AiDifficulty { get; set; }
 
     public List<DraftAbatementOption> AbatementOptions { get; set; } = [];
 }

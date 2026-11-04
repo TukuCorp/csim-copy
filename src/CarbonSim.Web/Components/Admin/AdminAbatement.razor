@@ -29,7 +29,7 @@ else
                 <select id="abatement-option" @bind="_abatementIndex">
                     @foreach (AdminAbatementOptionView option in OptionsFor(run))
                     {
-                        <option value="@option.Index">@Strings["AdminAbatementOption_X_Y_Z_W", option.Code, option.Name, Display.Money(option.UpfrontCost), Display.Tonnes(option.AnnualReduction)]</option>
+                        <option value="@option.Index">@Strings["AdminAbatementOption_X_Y_Z_W", option.Code, option.Name, Currency.Money(option.UpfrontCost), Display.Tonnes(option.AnnualReduction)]</option>
                     }
                 </select>
             </label>

@@ -7,6 +7,9 @@ using CarbonSim.Engine.Market.Otc;
 using CarbonSim.Engine.Reporting;
 using CarbonSim.Engine.Snapshot;
 using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace CarbonSim.Data.Tests;
 
@@ -326,6 +329,84 @@ public sealed class RoundTripTests
     }
 
     [Fact]
+    public async Task The_batch_g_settings_survive_the_trip()
+    {
+        using SqliteTestDatabase database = new();
+        TrainingRun run = TrainingRun.Start(Scenario);
+        SimulationSnapshot captured = SimulationSnapshots.Capture(
+            run.Simulation, run.Clock, run.Exchange, run.Otc, run.Auctions, run.Bots);
+        SimulationSnapshot saved = captured with
+        {
+            TradingSystem = captured.TradingSystem with
+            {
+                Parameters = captured.TradingSystem.Parameters with
+                {
+                    CurrencyCode = "VND",
+                    CurrencySymbol = "₫",
+                    ExchangeRate = 25_000m,
+                },
+            },
+            Sectors =
+            [
+                captured.Sectors[0] with
+                {
+                    CarbonIntensityTarget = 0.021m,
+                    CarbonIntensityGrowth = -0.03m,
+                    AiShare = 0.4m,
+                    AiDifficulty = BotDifficulty.Hard,
+                },
+                .. captured.Sectors.Skip(1),
+            ],
+        };
+
+        SimulationSnapshot loaded = await SaveAndLoad(database, saved);
+        ParametersSnapshot rules = loaded.TradingSystem.Parameters;
+        SectorSnapshot first = loaded.Sectors.Single(sector => sector.Name == captured.Sectors[0].Name);
+
+        rules.CurrencyCode.Should().Be("VND");
+        rules.CurrencySymbol.Should().Be("₫");
+        rules.ExchangeRate.Should().Be(25_000m);
+        first.CarbonIntensityTarget.Should().Be(0.021m);
+        first.CarbonIntensityGrowth.Should().Be(-0.03m);
+        first.AiShare.Should().Be(0.4m);
+        first.AiDifficulty.Should().Be(BotDifficulty.Hard);
+        loaded.Sectors.Where(sector => sector.Name != first.Name).Should().OnlyContain(sector =>
+            sector.CarbonIntensityTarget == null && sector.CarbonIntensityGrowth == 0m && sector.AiShare == null && sector.AiDifficulty == null);
+    }
+
+    [Fact]
+    public async Task A_run_saved_before_the_batch_g_settings_comes_back_at_one_to_one_and_allocated_by_share()
+    {
+        using SqliteTestDatabase database = new();
+        TrainingRun run = TrainingRun.Start(Scenario);
+        SimulationSnapshot saved = SimulationSnapshots.Capture(run.Simulation, run.Clock, run.Exchange, run.Otc, run.Auctions, run.Bots);
+
+        await using (CarbonSimDbContext context = database.CreateContext())
+        {
+            await new EfSimulationRepository(context).SaveAsync(saved);
+
+            // Take the schema back to before the columns existed and forward again, so the saved
+            // row is given whatever the migration fills an old row with.
+            IMigrator migrator = context.GetService<IMigrator>();
+            await migrator.MigrateAsync(PreviousMigration);
+            await migrator.MigrateAsync();
+        }
+
+        await using (CarbonSimDbContext context = database.CreateContext())
+        {
+            SimulationSnapshot? loaded = await new EfSimulationRepository(context).LoadAsync(saved.Id);
+
+            loaded!.TradingSystem.Parameters.ExchangeRate.Should().Be(1m);
+            loaded.TradingSystem.Parameters.CurrencyCode.Should().BeNull();
+            loaded.Sectors.Should().OnlyContain(sector =>
+                sector.CarbonIntensityTarget == null && sector.CarbonIntensityGrowth == 0m && sector.AiShare == null && sector.AiDifficulty == null);
+        }
+    }
+
+    /// <summary>The migration before the Batch G columns.</summary>
+    private const string PreviousMigration = "20261104040755_OtcOfferGroups";
+
+    [Fact]
     public async Task Closed_orders_survive_the_trip_apart_from_the_ones_still_resting()
     {
         using SqliteTestDatabase database = new();
@@ -362,6 +443,11 @@ public sealed class RoundTripTests
         rules.ForwardVintageShares.Should().BeNullOrEmpty();
         rules.AutomaticBanking.Should().BeTrue();
         rules.UnlimitedBudget.Should().BeFalse();
+        rules.CurrencyCode.Should().BeNull();
+        rules.CurrencySymbol.Should().BeNull();
+        rules.ExchangeRate.Should().Be(1m);
+        loaded.Sectors.Should().OnlyContain(sector =>
+            sector.CarbonIntensityTarget == null && sector.CarbonIntensityGrowth == 0m && sector.AiShare == null && sector.AiDifficulty == null);
         rules.OffsetCarryOverLimit.Should().BeNull();
         rules.GovernmentReservePercent.Should().Be(0m);
     }

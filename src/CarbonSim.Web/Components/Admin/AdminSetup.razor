@@ -169,6 +169,25 @@ else
                         </select>
                     </dd>
                 </div>
+                @* The exercise's own currency; an empty code shows the host's, as every exercise did before. *@
+                <div>
+                    <dt><label for="setup-currency-code">@Strings["CurrencyCode"]</label></dt>
+                    <dd>
+                        <input id="setup-currency-code" type="text" maxlength="3" value="@(Draft.Parameters.CurrencyCode ?? string.Empty)" @onchange="e => Draft.Parameters.CurrencyCode = Blank(e.Value?.ToString())?.ToUpperInvariant()" />
+                        <span class="muted small hint">@Strings["SetupCurrencyHint"]</span>
+                    </dd>
+                </div>
+                <div>
+                    <dt><label for="setup-currency-symbol">@Strings["CurrencySymbolLabel"]</label></dt>
+                    <dd><input id="setup-currency-symbol" type="text" maxlength="4" value="@(Draft.Parameters.CurrencySymbol ?? string.Empty)" @onchange="e => Draft.Parameters.CurrencySymbol = Blank(e.Value?.ToString())" /></dd>
+                </div>
+                <div>
+                    <dt><label for="setup-exchange-rate">@Strings["ExchangeRate"]</label></dt>
+                    <dd>
+                        <input id="setup-exchange-rate" type="text" inputmode="decimal" value="@Number(Draft.Parameters.ExchangeRate)" @onchange="e => SetOptionalNumber(e.Value?.ToString(), v => Draft.Parameters.ExchangeRate = v)" />
+                        <span class="muted small hint">@Strings["SetupExchangeRateHint"]</span>
+                    </dd>
+                </div>
                 <div><dt><label for="setup-years">@Strings["NumberOfYears"]</label></dt><dd><input id="setup-years" type="text" inputmode="decimal" @bind="Draft.Parameters.Years" @bind:culture="CultureInfo.CurrentCulture" /></dd></div>
                 <div>
                     <dt><label for="setup-offset-limit">@Strings["OffsetUsageLimit"]</label></dt>
@@ -272,7 +291,7 @@ else
                             <td><label class="sr-only" for="@(companyId + "-name")">@Strings["AdminCompanyName"]</label><input id="@(companyId + "-name")" type="text" @bind="company.Name" /></td>
                             <td>
                                 <label class="sr-only" for="@(companyId + "-sector")">@Strings["AssignSector"]</label>
-                                <select id="@(companyId + "-sector")" value="@company.Sector" @onchange="e => company.Sector = e.Value?.ToString()">
+                                <select id="@(companyId + "-sector")" value="@company.Sector" @onchange="e => { company.Sector = e.Value?.ToString(); ApplyAiShares(); }">
                                     @foreach (DraftSector sector in Draft.Sectors)
                                     {
                                         <option value="@sector.Name">@sector.Name</option>
@@ -281,14 +300,15 @@ else
                             </td>
                             <td>
                                 <label class="sr-only" for="@(companyId + "-owner")">@Strings["OwnerKind"]</label>
-                                <select id="@(companyId + "-owner")" value="@company.OwnerKind" @onchange="e => company.OwnerKind = e.Value?.ToString()">
+                                @* A sector with an AI share decides who runs its companies, so their owner is not picked here. *@
+                                <select id="@(companyId + "-owner")" value="@company.OwnerKind" disabled="@(SectorOf(company)?.AiShare is not null)" @onchange="e => company.OwnerKind = e.Value?.ToString()">
                                     <option value="human">@Strings["OwnerHuman"]</option>
                                     <option value="ai">@Strings["OwnerAi"]</option>
                                 </select>
                             </td>
                             <td><label class="sr-only" for="@(companyId + "-capital")">@Strings["Capital"]</label><input id="@(companyId + "-capital")" type="text" inputmode="decimal" @bind="company.Capital" @bind:culture="CultureInfo.CurrentCulture" /></td>
                             <td><label class="sr-only" for="@(companyId + "-credit")">@Strings["CreditLimit"]</label><input id="@(companyId + "-credit")" type="text" inputmode="decimal" @bind="company.OverdraftLimit" @bind:culture="CultureInfo.CurrentCulture" /></td>
-                            <td><button class="button ghost small-button" id="@(companyId + "-delete")" @onclick="() => Draft.Companies.Remove(company)">@Strings["Delete"]</button></td>
+                            <td><button class="button ghost small-button" id="@(companyId + "-delete")" @onclick="() => { Draft.Companies.Remove(company); ApplyAiShares(); }">@Strings["Delete"]</button></td>
                         </tr>
                     }
                 </tbody>
@@ -409,12 +429,37 @@ else
                 string sectorShareId = $"setup-sector-{s}-share";
                 string sectorFreeShareId = $"setup-sector-{s}-free-share";
                 string sectorVariationId = $"setup-sector-{s}-variation";
+                string sectorIntensityId = $"setup-sector-{s}-intensity";
+                string sectorAiShareId = $"setup-sector-{s}-ai-share";
+                string sectorAiDifficultyId = $"setup-sector-{s}-ai-difficulty";
 
                 <fieldset class="card">
                     <label for="@sectorNameId">@Strings["AdminSectorName"]<input id="@sectorNameId" type="text" @bind="sector.Name" /></label>
                     <label for="@sectorShareId">@Strings["AdminEmissionShare"]<input id="@sectorShareId" type="text" inputmode="decimal" step="0.01" @bind="sector.EmissionShare" @bind:culture="CultureInfo.CurrentCulture" /></label>
                     <label for="@sectorFreeShareId">@Strings["FreeAllowanceSectorAllocation"]<input id="@sectorFreeShareId" type="text" inputmode="decimal" placeholder="@Percent(Draft.Parameters.FreeAllocationShare)" value="@Percent(sector.FreeAllocationShare)" @onchange="e => SetOptionalPercent(e.Value?.ToString(), v => sector.FreeAllocationShare = v)" /></label>
                     <label for="@sectorVariationId">@Strings["EmissionVariationRange"]<input id="@sectorVariationId" type="text" inputmode="decimal" placeholder="@Percent(Draft.Parameters.EmissionVariationRange ?? 0m)" value="@Percent(sector.EmissionVariationRange)" @onchange="e => SetOptionalPercent(e.Value?.ToString(), v => sector.EmissionVariationRange = v)" /></label>
+                    @* An intensity benchmark allocates each unit by what it earns in a normal year; empty
+                       allocates the sector by share, as before. Today's intensity is the guide to a level. *@
+                    <label for="@sectorIntensityId">@Strings["CarbonIntensityTarget"]<input id="@sectorIntensityId" type="text" inputmode="decimal" value="@Number(sector.CarbonIntensityTarget)" @onchange="e => SetOptionalNumber(e.Value?.ToString(), v => sector.CarbonIntensityTarget = v)" /></label>
+                    <span class="muted small hint" id="@(sectorIntensityId + "-today")">@Strings["SetupIntensityToday_X", IntensityToday(sector)]</span>
+                    <label for="@(sectorIntensityId + "-growth")">@Strings["CarbonIntensityGrowth"]<input id="@(sectorIntensityId + "-growth")" type="text" inputmode="decimal" placeholder="0%" value="@Percent(sector.CarbonIntensityGrowth)" @onchange="e => SetOptionalPercent(e.Value?.ToString(), v => sector.CarbonIntensityGrowth = v)" /></label>
+                    @* The share of the sector's companies the bots run, the last ones in the list first;
+                       empty keeps the owner chosen for each company. *@
+                    <label for="@sectorAiShareId">@Strings["AIDistributionWithinSector"]<input id="@sectorAiShareId" type="text" inputmode="decimal" value="@Percent(sector.AiShare)" @onchange="e => SetOptionalPercent(e.Value?.ToString(), v => SetAiShare(sector, v))" /></label>
+                    @if (sector.AiShare is { } aiShare)
+                    {
+                        int sectorCompanies = Draft.Companies.Count(company => company.Sector == sector.Name);
+                        <span class="muted small hint" id="@($"setup-sector-{s}-ai-count")">@Strings["SetupAiCount_X_Y", Sector.AiCompanyCount(aiShare, sectorCompanies), sectorCompanies]</span>
+                    }
+                    <label for="@sectorAiDifficultyId">@Strings["SectorAiDifficulty"]
+                        <select id="@sectorAiDifficultyId" value="@SectorDifficulty(sector.AiDifficulty)" @onchange="e => sector.AiDifficulty = Blank(e.Value?.ToString())">
+                            <option value="">@Strings["SetupExerciseDifficulty"]</option>
+                            @foreach (BotDifficulty level in Enum.GetValues<BotDifficulty>())
+                            {
+                                <option value="@level">@Strings["AiDifficulty" + level]</option>
+                            }
+                        </select>
+                    </label>
 
                     <table class="grid">
                         <thead>
@@ -524,6 +569,7 @@ else
         _pin = Context.Snapshot.Registration.Pin;
         _draft = await Session.SetupDraftAsync();
         _auctionShare = AuctionShareOf(_draft);
+        ApplyAiShares();
     }
 
     private static decimal? AuctionShareOf(ScenarioDraft? draft) =>
@@ -685,7 +731,75 @@ else
             OverdraftLimit = first?.OverdraftLimit ?? 0m,
         });
         _newCompanyName = string.Empty;
+        ApplyAiShares();
     }
+
+    private DraftSector? SectorOf(DraftCompany company) =>
+        Draft?.Sectors.FirstOrDefault(sector => sector.Name == company.Sector);
+
+    /// <summary>Sets a sector's AI share and shows the owners it gives on the company table.</summary>
+    private void SetAiShare(DraftSector sector, decimal? share)
+    {
+        sector.AiShare = share;
+        ApplyAiShares();
+    }
+
+    /// <summary>
+    /// Gives each sector with an AI share the owners the engine's loader will give it, so the company
+    /// table shows the run the trainer is about to start: the last companies of the sector to the bots.
+    /// </summary>
+    private void ApplyAiShares()
+    {
+        foreach (DraftSector sector in Draft?.Sectors ?? [])
+        {
+            if (sector.AiShare is not { } share || share is < 0m or > 1m)
+            {
+                continue;
+            }
+
+            DraftCompany[] companies = [.. Draft!.Companies.Where(company => company.Sector == sector.Name)];
+            int bots = Sector.AiCompanyCount(share, companies.Length);
+
+            for (int position = 0; position < companies.Length; position++)
+            {
+                companies[position].OwnerKind = position >= companies.Length - bots ? "ai" : "human";
+            }
+        }
+    }
+
+    /// <summary>What the sector's units emit per unit of normal profit today, the scale an intensity target is set on.</summary>
+    private string IntensityToday(DraftSector sector)
+    {
+        DraftUnit[] units = [.. (Draft?.Companies ?? []).Where(company => company.Sector == sector.Name).SelectMany(company => company.Units)];
+        decimal profit = units.Sum(unit => unit.NormalOperatingProfit ?? 0m);
+
+        return profit > 0m
+            ? (units.Sum(unit => unit.BaselineEmissions ?? 0m) / profit).ToString("0.####", CultureInfo.CurrentCulture)
+            : "-";
+    }
+
+    /// <summary>A plain number as a box shows it; an unset one is an empty box.</summary>
+    private static string Number(decimal? value) =>
+        value is null ? string.Empty : value.Value.ToString("0.######", CultureInfo.CurrentCulture);
+
+    /// <summary>Reads a plain number back; an empty box clears the value and one that does not read changes nothing.</summary>
+    private static void SetOptionalNumber(string? text, Action<decimal?> set)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            set(null);
+        }
+        else if (decimal.TryParse(text.Trim(), NumberStyles.Number, CultureInfo.CurrentCulture, out decimal value))
+        {
+            set(value);
+        }
+    }
+
+    private static string? Blank(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+
+    /// <summary>The level a sector's select shows: empty plays at the exercise's difficulty.</summary>
+    private static string SectorDifficulty(string? named) =>
+        named is null ? string.Empty : Difficulty(named);
 
     /// <summary>Adds a unit to the chosen company; its emissions and profit are typed in the row it arrives in.</summary>
     private void AddUnit()
@@ -740,6 +854,7 @@ else
             _openUnit = null;
             _auctionShare = AuctionShareOf(draft);
             _reductionTarget = null;
+            ApplyAiShares();
         }
         catch (ScenarioLoadException exception)
         {
