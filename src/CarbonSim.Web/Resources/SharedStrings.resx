@@ -588,4 +588,7 @@
   <data name="OffsetCarryOverHint" xml:space="preserve"><value>Leave it empty and every unused offset stays for next year; above the share, the rest is lost at the year end.</value></data>
   <data name="GovernmentReservePercent" xml:space="preserve"><value>Government reserve kept out of the auctions (share)</value></data>
   <data name="GovernmentReserveHint" xml:space="preserve"><value>The share of each year's auction volume the government holds back. It is only sold if the re-offer share below puts it into a later auction.</value></data>
+  <data name="OfferState_Missed" xml:space="preserve"><value>Taken by another buyer</value></data>
+  <data name="OffersReceived" xml:space="preserve"><value>Offers made to you</value></data>
+  <data name="OfferToSeveralHint" xml:space="preserve"><value>Hold Ctrl (or Cmd) to choose more than one unit. The first to accept takes the whole offer.</value></data>
 </root>

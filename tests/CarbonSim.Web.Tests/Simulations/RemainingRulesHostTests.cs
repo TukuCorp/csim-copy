@@ -76,6 +76,35 @@ public sealed class RemainingRulesHostTests : IClassFixture<SimulationTestHost>
             .Should().ContainSingle().Which.Volume.Should().Be(100m);
     }
 
+    [Fact]
+    public async Task One_offer_to_two_units_is_taken_by_the_first_to_accept_and_the_other_sees_it_missed()
+    {
+        JsonNode scenario = JsonNode.Parse(TestRunFactory.ScenarioJson)!;
+        JsonArray redRiverUnits = scenario["companies"]![1]!["units"]!.AsArray();
+        redRiverUnits.Add(JsonNode.Parse("""{ "name": "Red River Unit 2", "baselineEmissions": 100000, "normalOperatingProfit": 4000000 }"""));
+        Simulation simulation = ScenarioLoader.LoadJson(scenario.ToJsonString(), "otc-several");
+        Guid id = Registry().Start(simulation);
+        SignedIn delta = await _host.SignInAsync(TestRunFactory.DeltaCompany);
+        SignedIn redRiver = await _host.SignInAsync(TestRunFactory.RedRiverCompany);
+        await _host.CreateDriver().StartAsync(id);
+        Unit seller = simulation.Units.Single(unit => unit.Name == "Delta Unit 1");
+        Unit first = simulation.Units.Single(unit => unit.Name == "Red River Unit 1");
+        Unit second = simulation.Units.Single(unit => unit.Name == "Red River Unit 2");
+        simulation.Ledger.Grant(seller.Company, Product.Allowance(1), 1_000m);
+        decimal before = simulation.Ledger.Available(seller.Company, Product.Allowance(1));
+
+        IReadOnlyList<long> offers = await Registry().SendOtcOfferAsync(id, delta.Actor, seller.Id, [first.Id, second.Id], "Vintage 1", 110m, 100m);
+        await Registry().AnswerOtcOfferAsync(id, redRiver.Actor, second.Id, offers[1], accept: true);
+
+        PlayerView buyerView = (await Session(redRiver.AccountId).ForPlayerAsync(id))!;
+        PlayerView sellerView = (await Session(delta.AccountId).ForPlayerAsync(id))!;
+
+        buyerView.OffersToAnswer.Should().BeEmpty("the copy to the first unit can no longer be taken");
+        buyerView.OffersReceived.Should().Contain(offer => offer.Id == offers[0] && offer.State == "Missed");
+        sellerView.MyOffers.Select(offer => (offer.Id, offer.State)).Should().Contain([(offers[0], "Missed"), (offers[1], "Accepted")]);
+        simulation.Ledger.Available(seller.Company, Product.Allowance(1)).Should().Be(before - 100m, "the 100 t were sold once");
+    }
+
     private SimulationRegistry Registry() => _host.Server.Services.GetRequiredService<SimulationRegistry>();
 
     private PlayerSession Session(int accountId) => new(

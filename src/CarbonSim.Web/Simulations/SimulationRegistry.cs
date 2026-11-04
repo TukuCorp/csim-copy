@@ -438,38 +438,62 @@ public sealed class SimulationRegistry
         int buyerUnitId,
         string product,
         decimal price,
+        decimal volume) =>
+        (await SendOtcOfferAsync(simulationId, actor, sellerUnitId, [buyerUnitId], product, price, volume).ConfigureAwait(false))[0];
+
+    /// <summary>
+    /// Sends one offer to several named units, a copy each, and tells the watchers about every copy.
+    /// Returns the copies' ids in the order the units were given.
+    /// </summary>
+    public async Task<IReadOnlyList<long>> SendOtcOfferAsync(
+        Guid simulationId,
+        string actor,
+        int sellerUnitId,
+        IReadOnlyList<int> buyerUnitIds,
+        string product,
+        decimal price,
         decimal volume)
     {
+        ArgumentNullException.ThrowIfNull(buyerUnitIds);
+
         string company = await ResolveCompanyAsync(actor).ConfigureAwait(false);
+        List<OtcOffer> copies = [];
 
         RunResult facts = await ApplyAsync(simulationId, run =>
         {
             Unit seller = run.Simulation.FindUnit(sellerUnitId);
-            Unit buyer = run.Simulation.FindUnit(buyerUnitId);
+            List<Unit> buyers = [.. buyerUnitIds.Select(run.Simulation.FindUnit)];
             RequireOwner(company, seller);
 
-            return run.Module.SendOffer(seller, buyer, ParseProduct(product), price, volume);
+            RunResult result = run.Module.SendOffer(seller, buyers, ParseProduct(product), price, volume);
+            copies.AddRange(run.Otc.Offers.Where(offer => offer.GroupId == result.Offer!.GroupId));
+
+            return result;
         }).ConfigureAwait(false);
 
-        OtcOffer offer = facts.Offer
-            ?? throw new InvalidOperationException("The OTC market did not report the offer it took.");
+        _ = facts.Offer ?? throw new InvalidOperationException("The OTC market did not report the offer it took.");
 
-        await _hub.Clients.Group(Group(simulationId)).OtcOfferReceived(
-            offer.Id, offer.Seller.Name, offer.Buyer.Name, Describe(offer.Product), offer.Price, offer.Volume).ConfigureAwait(false);
+        foreach (OtcOffer offer in copies)
+        {
+            await _hub.Clients.Group(Group(simulationId)).OtcOfferReceived(
+                offer.Id, offer.Seller.Name, offer.Buyer.Name, Describe(offer.Product), offer.Price, offer.Volume).ConfigureAwait(false);
+        }
 
-        return offer.Id;
+        return [.. copies.Select(offer => offer.Id)];
     }
 
     /// <summary>Withdraws one of the caller's company's offers and tells its watchers.</summary>
     public async Task CancelOtcOfferAsync(Guid simulationId, string actor, long offerId)
     {
         string company = await ResolveCompanyAsync(actor).ConfigureAwait(false);
+        List<OtcOffer> copies = [];
 
         RunResult facts = await ApplyAsync(simulationId, run =>
         {
             OtcOffer offer = run.Otc.Offers.FirstOrDefault(candidate => candidate.Id == offerId)
                 ?? throw new KeyNotFoundException($"This market has no offer {offerId}.");
             RequireOwner(company, offer.Seller);
+            copies.AddRange(PendingCopies(run, offer));
 
             return run.Module.WithdrawOffer(offer.Seller, offerId);
         }).ConfigureAwait(false);
@@ -478,17 +502,37 @@ public sealed class SimulationRegistry
             ?? throw new InvalidOperationException("The OTC market did not report the offer it withdrew.");
 
         await _hub.Clients.Group(Group(simulationId)).OtcOfferResolved(withdrawn.Id, withdrawn.State.ToString()).ConfigureAwait(false);
+        await AnnounceCopiesAsync(simulationId, copies).ConfigureAwait(false);
+    }
+
+    /// <summary>The other copies of an offer sent to several partners that are still waiting for an answer.</summary>
+    private static List<OtcOffer> PendingCopies(HostedRun run, OtcOffer offer) =>
+        [.. run.Otc.Offers.Where(other => other.GroupId == offer.GroupId && other.Id != offer.Id && other.State == OtcOfferState.Pending)];
+
+    /// <summary>Tells the watchers how the other copies of an offer ended, once one answer settled them.</summary>
+    private async Task AnnounceCopiesAsync(Guid simulationId, IReadOnlyList<OtcOffer> copies)
+    {
+        foreach (OtcOffer copy in copies.Where(copy => copy.State != OtcOfferState.Pending))
+        {
+            await _hub.Clients.Group(Group(simulationId)).OtcOfferResolved(copy.Id, copy.State.ToString()).ConfigureAwait(false);
+        }
     }
 
     /// <summary>Answers an offer and tells its watchers how it was resolved.</summary>
     public async Task AnswerOtcOfferAsync(Guid simulationId, string actor, int buyerUnitId, long offerId, bool accept)
     {
         string company = await ResolveCompanyAsync(actor).ConfigureAwait(false);
+        List<OtcOffer> copies = [];
 
         RunResult facts = await ApplyAsync(simulationId, run =>
         {
             Unit buyer = run.Simulation.FindUnit(buyerUnitId);
             RequireOwner(company, buyer);
+
+            if (run.Otc.Offers.FirstOrDefault(candidate => candidate.Id == offerId) is { } answered)
+            {
+                copies.AddRange(PendingCopies(run, answered));
+            }
 
             return run.Module.AnswerOffer(buyer, offerId, accept);
         }).ConfigureAwait(false);
@@ -497,6 +541,7 @@ public sealed class SimulationRegistry
             ?? throw new InvalidOperationException("The OTC market did not report the offer it answered.");
 
         await _hub.Clients.Group(Group(simulationId)).OtcOfferResolved(offer.Id, offer.State.ToString()).ConfigureAwait(false);
+        await AnnounceCopiesAsync(simulationId, copies).ConfigureAwait(false);
 
         if (offer.State == OtcOfferState.Accepted)
         {

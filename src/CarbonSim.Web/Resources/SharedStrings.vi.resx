@@ -588,4 +588,7 @@
   <data name="OffsetCarryOverHint" xml:space="preserve"><value>Để trống thì mọi tín chỉ bù trừ chưa dùng đều được giữ sang năm sau; phần vượt tỷ lệ sẽ bị hủy vào cuối năm.</value></data>
   <data name="GovernmentReservePercent" xml:space="preserve"><value>Dự trữ chính phủ không đưa ra đấu giá (tỷ lệ)</value></data>
   <data name="GovernmentReserveHint" xml:space="preserve"><value>Tỷ lệ khối lượng đấu giá mỗi năm mà chính phủ giữ lại. Phần này chỉ được bán khi tỷ lệ đấu giá lại bên dưới đưa nó vào một phiên đấu giá sau.</value></data>
+  <data name="OfferState_Missed" xml:space="preserve"><value>Đã được bên mua khác nhận</value></data>
+  <data name="OffersReceived" xml:space="preserve"><value>Chào bán gửi đến bạn</value></data>
+  <data name="OfferToSeveralHint" xml:space="preserve"><value>Giữ Ctrl (hoặc Cmd) để chọn nhiều cơ sở. Bên chấp nhận đầu tiên sẽ nhận toàn bộ chào bán.</value></data>
 </root>

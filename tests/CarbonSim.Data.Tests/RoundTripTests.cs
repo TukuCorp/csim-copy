@@ -3,6 +3,7 @@ using CarbonSim.Engine.Bots;
 using CarbonSim.Engine.Domain;
 using CarbonSim.Engine.Market;
 using CarbonSim.Engine.Market.Exchange;
+using CarbonSim.Engine.Market.Otc;
 using CarbonSim.Engine.Reporting;
 using CarbonSim.Engine.Snapshot;
 using FluentAssertions;
@@ -296,6 +297,32 @@ public sealed class RoundTripTests
 
         loaded.Exchange.Books.SelectMany(entry => entry.RestingOrders).Single(order => order.Id == waiting.Id)
             .FillPolicy.Should().Be(FillPolicy.AllOrNone);
+    }
+
+    [Fact]
+    public async Task The_copies_of_an_offer_to_several_partners_stay_together_through_the_trip()
+    {
+        using SqliteTestDatabase database = new();
+        TrainingRun run = TrainingRun.Start(Scenario);
+        SimulationSnapshot captured = SimulationSnapshots.Capture(
+            run.Simulation, run.Clock, run.Exchange, run.Otc, run.Auctions, run.Bots);
+        int seller = captured.Units[0].Id;
+        SimulationSnapshot saved = captured with
+        {
+            Otc = new OtcMarketSnapshot(
+            [
+                new OtcOfferSnapshot(1, seller, captured.Units[1].Id, ProductSnapshot.Allowance(1), 110m, 100m, OtcOfferState.Accepted, 1, GroupId: 1),
+                new OtcOfferSnapshot(2, seller, captured.Units[2].Id, ProductSnapshot.Allowance(1), 110m, 100m, OtcOfferState.Missed, 1, GroupId: 1),
+                new OtcOfferSnapshot(3, seller, captured.Units[1].Id, ProductSnapshot.Allowance(1), 120m, 50m, OtcOfferState.Pending, 1),
+            ]),
+        };
+
+        SimulationSnapshot loaded = await SaveAndLoad(database, saved);
+
+        loaded.Otc.Offers.Select(offer => (offer.Id, offer.State, offer.GroupId)).Should().Equal(
+            (1L, OtcOfferState.Accepted, (long?)1L),
+            (2L, OtcOfferState.Missed, (long?)1L),
+            (3L, OtcOfferState.Pending, (long?)null));
     }
 
     [Fact]

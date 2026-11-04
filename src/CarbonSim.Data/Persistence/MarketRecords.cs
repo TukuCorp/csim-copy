@@ -108,6 +108,9 @@ public sealed class OtcOfferRecord
 
     /// <summary>The virtual year the offer was sent in.</summary>
     public int Year { get; set; }
+
+    /// <summary>The first copy's id when the offer went to several partners; null for a single offer.</summary>
+    public long? GroupId { get; set; }
 }
 
 /// <summary>One auction: what it offered, and what clearing did to it.</summary>

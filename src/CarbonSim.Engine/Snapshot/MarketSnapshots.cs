@@ -63,7 +63,8 @@ public sealed record OtcOfferSnapshot(
     decimal Price,
     decimal Volume,
     OtcOfferState State,
-    int Year);
+    int Year,
+    long? GroupId = null);
 
 /// <summary>The whole run's auctions, in year and section order.</summary>
 public sealed record AuctionScheduleSnapshot(IReadOnlyList<AuctionSnapshot> Auctions);

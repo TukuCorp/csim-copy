@@ -457,6 +457,7 @@ public static class SimulationMapper
                         Volume = offer.Volume,
                         State = offer.State,
                         Year = offer.Year,
+                        GroupId = offer.GroupId,
                     }),
             ],
             Auctions =
@@ -972,7 +973,8 @@ public static class SimulationMapper
                             offer.Price,
                             offer.Volume,
                             offer.State,
-                            offer.Year)),
+                            offer.Year,
+                            offer.GroupId)),
                 ]),
             new AuctionScheduleSnapshot(
                 [
