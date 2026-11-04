@@ -795,10 +795,16 @@ public sealed class PlayerSession : IPlayerSession
             .Select(offer => ToView(offer, company)),
     ];
 
+    /// <summary>
+    /// Offers made to the company that are no longer waiting. A copy missed because another of the
+    /// company's own units took the offer is left out: the company did not miss it.
+    /// </summary>
     private static List<OtcOfferView> BuildOffersReceived(HostedRun run, Company company) =>
     [
         .. run.Otc.Offers
             .Where(offer => ReferenceEquals(offer.Buyer.Company, company) && offer.State != OtcOfferState.Pending)
+            .Where(offer => offer.State != OtcOfferState.Missed || !run.Otc.Offers.Any(taken =>
+                taken.GroupId == offer.GroupId && taken.State == OtcOfferState.Accepted && ReferenceEquals(taken.Buyer.Company, company)))
             .TakeLast(HistoryCount)
             .Reverse()
             .Select(offer => ToView(offer, company)),

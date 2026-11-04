@@ -77,7 +77,7 @@ public sealed class RemainingRulesHostTests : IClassFixture<SimulationTestHost>
     }
 
     [Fact]
-    public async Task One_offer_to_two_units_is_taken_by_the_first_to_accept_and_the_other_sees_it_missed()
+    public async Task One_offer_to_two_units_of_one_company_is_taken_once_and_that_company_never_reads_it_missed()
     {
         JsonNode scenario = JsonNode.Parse(TestRunFactory.ScenarioJson)!;
         JsonArray redRiverUnits = scenario["companies"]![1]!["units"]!.AsArray();
@@ -100,9 +100,40 @@ public sealed class RemainingRulesHostTests : IClassFixture<SimulationTestHost>
         PlayerView sellerView = (await Session(delta.AccountId).ForPlayerAsync(id))!;
 
         buyerView.OffersToAnswer.Should().BeEmpty("the copy to the first unit can no longer be taken");
-        buyerView.OffersReceived.Should().Contain(offer => offer.Id == offers[0] && offer.State == "Missed");
+        buyerView.OffersReceived.Should().NotContain(offer => offer.State == "Missed", "Red River took the offer, so it did not miss it");
+        buyerView.OffersReceived.Should().Contain(offer => offer.Id == offers[1] && offer.State == "Accepted");
         sellerView.MyOffers.Select(offer => (offer.Id, offer.State)).Should().Contain([(offers[0], "Missed"), (offers[1], "Accepted")]);
         simulation.Ledger.Available(seller.Company, Product.Allowance(1)).Should().Be(before - 100m, "the 100 t were sold once");
+    }
+
+    [Fact]
+    public async Task Only_a_partner_that_did_not_get_the_offer_sees_it_missed()
+    {
+        JsonNode scenario = JsonNode.Parse(TestRunFactory.ScenarioJson)!;
+        JsonArray companies = scenario["companies"]!.AsArray();
+        JsonNode mekong = companies[1]!.DeepClone();
+        mekong["name"] = TestRunFactory.MekongCompany;
+        mekong["units"]![0]!["name"] = "Mekong Unit 1";
+        companies.Add(mekong);
+        Simulation simulation = ScenarioLoader.LoadJson(scenario.ToJsonString(), "otc-missed");
+        Guid id = Registry().Start(simulation);
+        SignedIn delta = await _host.SignInAsync(TestRunFactory.DeltaCompany);
+        SignedIn redRiver = await _host.SignInAsync(TestRunFactory.RedRiverCompany);
+        SignedIn mekongPlayer = await _host.SignInAsync(TestRunFactory.MekongCompany);
+        await _host.CreateDriver().StartAsync(id);
+        Unit seller = simulation.Units.Single(unit => unit.Name == "Delta Unit 1");
+        Unit taker = simulation.Units.Single(unit => unit.Name == "Red River Unit 1");
+        Unit other = simulation.Units.Single(unit => unit.Name == "Mekong Unit 1");
+        simulation.Ledger.Grant(seller.Company, Product.Allowance(1), 1_000m);
+
+        IReadOnlyList<long> offers = await Registry().SendOtcOfferAsync(id, delta.Actor, seller.Id, [taker.Id, other.Id], "Vintage 1", 110m, 100m);
+        await Registry().AnswerOtcOfferAsync(id, redRiver.Actor, taker.Id, offers[0], accept: true);
+
+        PlayerView takerView = (await Session(redRiver.AccountId).ForPlayerAsync(id))!;
+        PlayerView otherView = (await Session(mekongPlayer.AccountId).ForPlayerAsync(id))!;
+
+        otherView.OffersReceived.Select(offer => (offer.Id, offer.State)).Should().Equal((offers[1], "Missed"));
+        takerView.OffersReceived.Select(offer => (offer.Id, offer.State)).Should().Equal((offers[0], "Accepted"));
     }
 
     private SimulationRegistry Registry() => _host.Server.Services.GetRequiredService<SimulationRegistry>();
