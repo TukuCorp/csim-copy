@@ -596,4 +596,10 @@
   <data name="AuctionLowest" xml:space="preserve"><value>Giá thấp nhất</value></data>
   <data name="AuctionLastCleared" xml:space="preserve"><value>Giá gần nhất</value></data>
   <data name="AuctionHighest" xml:space="preserve"><value>Giá cao nhất</value></data>
+  <data name="AdminExchangeSwitchOff" xml:space="preserve"><value>Đóng sàn giao dịch</value></data>
+  <data name="AdminExchangeSwitchOn" xml:space="preserve"><value>Mở sàn giao dịch</value></data>
+  <data name="AdminOtcSwitchOff" xml:space="preserve"><value>Đóng thị trường OTC</value></data>
+  <data name="AdminOtcSwitchOn" xml:space="preserve"><value>Mở thị trường OTC</value></data>
+  <data name="AdminLeaderboardSwitchOff" xml:space="preserve"><value>Ẩn bảng xếp hạng</value></data>
+  <data name="AdminLeaderboardSwitchOn" xml:space="preserve"><value>Hiện bảng xếp hạng</value></data>
 </root>

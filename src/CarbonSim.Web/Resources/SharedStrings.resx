@@ -596,4 +596,10 @@
   <data name="AuctionLowest" xml:space="preserve"><value>Lowest price</value></data>
   <data name="AuctionLastCleared" xml:space="preserve"><value>Latest price</value></data>
   <data name="AuctionHighest" xml:space="preserve"><value>Highest price</value></data>
+  <data name="AdminExchangeSwitchOff" xml:space="preserve"><value>Close the exchange</value></data>
+  <data name="AdminExchangeSwitchOn" xml:space="preserve"><value>Open the exchange</value></data>
+  <data name="AdminOtcSwitchOff" xml:space="preserve"><value>Close the OTC market</value></data>
+  <data name="AdminOtcSwitchOn" xml:space="preserve"><value>Open the OTC market</value></data>
+  <data name="AdminLeaderboardSwitchOff" xml:space="preserve"><value>Hide the leaderboard</value></data>
+  <data name="AdminLeaderboardSwitchOn" xml:space="preserve"><value>Show the leaderboard</value></data>
 </root>
