@@ -2196,10 +2196,11 @@ recount files below once they exist. Do not re-read the audits from scratch.
       longer greyed out without partial fills). The OTC screen gains a multi-select and a new card.
       Not checked live in a browser.
     - Golden untouched (no file under tests/CarbonSim.Engine.Tests/Golden or scenarios/ changed).
-    - Overlap with draft PR #2 (batch-d-larger-player-screens): both touch OrderBook.cs, Order types,
-      OtcMarket.cs, snapshots, SimulationMapper.cs, MarketRecords.cs, the model snapshot (new
-      migrations on both sides: whichever merges second regenerates its migration), PlayerSession.cs,
-      PlayerView.cs, Exchange.razor, both resx files (appended keys at the end) and RoundTripTests.cs.
+    - Merged with main after PR #2 (Batch D) landed as bbe7efc (merge commit, 2026-11-04): conflicts
+      in PlayerSession.cs, both resx files and RoundTripTests.cs, each resolved by keeping both sides.
+      The three migrations were deleted and regenerated with dotnet-ef 10.0.13 on top of
+      `ClosedOrderHistory` (Orders.Year), one at a time so each designer carries only its own change;
+      a migration generated after them came out empty and was removed.
     - Left out: runbook, tester guide and handover not updated (PR #2 edits the same docs); the
       Surrender screen does not yet show offsets that would be forfeited; bots do not send AllOrNone
       orders or multi-partner offers.
@@ -2247,3 +2248,40 @@ Reviewed the whole PR #2 diff against main. One commit per fix, each with its fa
 - Left: the auction "Average" is a plain mean of clearings, not volume-weighted (as before); a stray `/// </summary>` above `SimulationMapper.IsClosed` (pre-existing, left to avoid touching a file Batch E rebases over); the menu labels "End-of-year modification" (shocks) and "End-of-year system modifications" are easy to confuse (pre-existing strings).
 - Gate: see the PR description.
 - Third pass (2026-11-04, a parallel session that reached the same six fixes): one more finding, fixed in `2a744f6`. The console Add abatement picker still built its option text in English in the markup ("(cost ..., -... t/yr)"), so the "no hard-coded UI English" check above missed one; it now uses `AdminAbatementOption_X_Y_Z_W` in both languages (AdminActionsTests.The_abatement_picker_describes_each_project_in_the_trainer_s_language, red in vi-VN first). Gate after it, Linux: build 0 warnings 0 errors; format exit 0; Engine 465 passed + 1 skipped; Data 26/26; Web 378 passed + 2 skipped, 0 failed.
+
+## Batch E merge and adversarial review (2026-11-04)
+
+Branch `batch-e-remaining-rules` (draft PR #3). Merged origin/main (Batch D, bbe7efc) with a merge commit;
+conflicts kept both sides (PlayerSession sets `OffersReceived` and `MyOrders`; both resx files carry the
+Batch E keys then the Batch D keys; RoundTripTests keeps the three Batch E trips and the closed-order
+trip). Migrations `OffsetCarryOverLimit`, `GovernmentReservePercent`, `OtcOfferGroups` regenerated after
+`ClosedOrderHistory`; a drift migration generated afterwards was empty and removed. Migrations already
+on main untouched. One commit per fix, each test seen red first.
+
+- Fixed (G3): the hub sent every OTC offer copy (seller, buyer, price, volume) and how it ended to every
+  connection in the run. Each connection now also joins its company's group in the run
+  (`SimulationGroups.ForCompany`), and `OtcOfferReceived` / `OtcOfferResolved` go to the seller's and
+  the addressed buyer's groups only (OtcBroadcastPrivacyTests).
+- Fixed (G3): an offer to two units of one company, taken by one of them, showed the other copy as
+  "Taken by another buyer" to the company that took it. "Offers made to you" now leaves that copy out;
+  a company that really missed it still sees it (host test with a third company). The host test that
+  asserted the wrong row was corrected and renamed.
+- Fixed (G3): the OTC form sent an offer to nobody (engine's English refusal on screen), and a refresh
+  after the player cleared the partner list chose the first counterparty again. The first partner is
+  suggested once; Send is disabled while nobody is chosen.
+- Added coverage (F3), passed first time and each fails with its half of the rule switched off: a
+  triggered stop order with no single counterparty big enough is cancelled, not partly filled; a resting
+  order restored from a save is still never partly filled.
+- Checked, no change: F3 cannot be partly filled by market, limit, stop or a sweep of small orders
+  (every fill goes through `OrderBook.Plan`); A5 null and E12 zero leave every number unchanged (the
+  forfeit is exactly zero without a limit; the schedule subtracts `Round(0)`), golden untouched; rounding
+  is to the tonne, away from zero, as for banking; 560 keys in each language, every new key has
+  Vietnamese; no new string matches the original's catalog (e.g. its Missed text differs from ours).
+- Left: the seller's order history lists one row per copy of a multi-partner offer; an accepted OTC
+  trade's price and both company names still go to every watcher through `TradeExecuted` (the trade
+  tape, as for the exchange, pre-existing); a hub connection that joins before its account claims a
+  company is not in a company group until it joins again; the Surrender screen still does not show
+  offsets the carry-over limit would forfeit; bots use neither rule.
+- Gate after the last code edit, Linux: build 0 warnings 0 errors; format exit 0; Engine 490 passed +
+  1 skipped; Data 29/29; Web 394 passed + 2 skipped (LoadFullTests opt-in; published-demo restart needs
+  Windows PowerShell), 0 failed.
