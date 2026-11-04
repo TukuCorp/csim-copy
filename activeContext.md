@@ -2165,11 +2165,44 @@ recount files below once they exist. Do not re-read the audits from scratch.
   - [ ] Player #32 split the Controls page into the console's separate functions (fines, messages, shocks...)
   - [ ] Player #19 OTC best bid (assumption: highest price among open offers for the product) and auction low/cleared/high/average per product
   Batch E, remaining rules:
-  - [ ] A5 offset carry-over limit (default unlimited)
-  - [ ] E12 government reserve withheld from the schedule (default 0)
-  - [ ] F3 a non-partial order rests until a counterparty can fill it whole
-  - [ ] G3 one offer to several partners; the others see it Missed once taken
+  - [x] A5 offset carry-over limit (default unlimited)
+  - [x] E12 government reserve withheld from the schedule (default 0)
+  - [x] F3 a non-partial order rests until a counterparty can fill it whole
+  - [x] G3 one offer to several partners; the others see it Missed once taken
   - [ ] A8 minimum lot one tonne, bots rounding (moves the golden; keep only if every held envelope still holds)
+  - Batch E review (2026-11-04, branch batch-e-remaining-rules; A5, E12, F3, G3 only, A8 not started;
+    one commit per item; every test written first and seen red, at compile at least):
+    - A5: `Parameters.OffsetCarryOverLimit` (null = unlimited, the old rule; else a share of the year's
+      obligation, 0..1). The year end forfeits offsets above it (`CompanyCompliance.OffsetsForfeited`,
+      `SurrenderPlan.OffsetsCarriedOver`). Assumption: measured against the obligation like the banking
+      cap, and a company with no obligation keeps all. Setup box `setup-offset-carry-over`, System info
+      line only when set. Migration `OffsetCarryOverLimit`.
+    - E12: `Parameters.GovernmentReservePercent` (default 0): `AuctionSchedule.LayOut` schedules each
+      vintage less that share (rounded to the tonne), which stays in the government reserve; the
+      existing reserve-to-auction share is what offers it again. Also applies when a trainer changes
+      future years. Setup box beside the re-offer share; System info line. Migration `GovernmentReservePercent`.
+    - F3: new `FillPolicy.AllOrNone` (appended): trades only with one counterparty that can fill it
+      whole in one trade, rests until one comes, and is never partly filled by another order (smaller
+      orders pass it by). Market and triggered stop orders with it are cancelled when nothing fills
+      them whole. Order form: the two flags are now independent; no partial fills = AllOrNone, no
+      partial fills + immediate-or-cancel = the existing FillOrKill. Bots never use it.
+    - G3: `OtcMarket.Send(seller, buyers, ...)`: a copy per partner sharing `OtcOffer.GroupId`, one
+      escrow; first acceptance takes it and the other pending copies become `OtcOfferState.Missed`
+      (appended); a decline leaves the rest open; a withdrawal withdraws every copy. OTC screen:
+      counterparty multi-select, "Offers made to you" card (`OffersReceived`) shows Missed.
+      Migration `OtcOfferGroups`. `IPlayerSession.SendOtcOfferAsync` now takes a list of units.
+    - Screen figures that moved (lesson 9): none with the defaults. The order form: unticking partial
+      fills used to kill an order that could not fill at once, now it rests (immediate-or-cancel is no
+      longer greyed out without partial fills). The OTC screen gains a multi-select and a new card.
+      Not checked live in a browser.
+    - Golden untouched (no file under tests/CarbonSim.Engine.Tests/Golden or scenarios/ changed).
+    - Overlap with draft PR #2 (batch-d-larger-player-screens): both touch OrderBook.cs, Order types,
+      OtcMarket.cs, snapshots, SimulationMapper.cs, MarketRecords.cs, the model snapshot (new
+      migrations on both sides: whichever merges second regenerates its migration), PlayerSession.cs,
+      PlayerView.cs, Exchange.razor, both resx files (appended keys at the end) and RoundTripTests.cs.
+    - Left out: runbook, tester guide and handover not updated (PR #2 edits the same docs); the
+      Surrender screen does not yet show offsets that would be forfeited; bots do not send AllOrNone
+      orders or multi-partner offers.
   Batch F, numbers: E6 leaderboard spread inside -40..+40 with the other envelopes held; levers not
   yet swept: abatement menus, offset supply per provider, BAU growth (lesson 6)
   Batch G, decisions taken as assumptions:
