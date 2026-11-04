@@ -7,7 +7,8 @@ namespace CarbonSim.Web.Tests.Components;
 /// <summary>
 /// The order form carries the original's two flags apart (deck s16; catalog `PartialFillsAccepted`,
 /// `ImmediateOrCancel`): partial fills accepted and resting by default, immediate-or-cancel to take
-/// what crosses and drop the rest, and no partial fills at all to fill in full or not at all.
+/// what crosses and drop the rest, no partial fills to wait for one counterparty that fills the
+/// order whole, and both together to fill in full at once or not at all.
 /// </summary>
 public sealed class OrderFlagsTests : ScreenTestContext
 {
@@ -40,11 +41,25 @@ public sealed class OrderFlagsTests : ScreenTestContext
     }
 
     [Fact]
-    public void Without_partial_fills_the_order_is_fill_or_kill()
+    public void Without_partial_fills_the_order_waits_for_one_counterparty_to_fill_it_whole()
+    {
+        // Audit F3: the order rests until a single counterparty can fill it whole, rather than being killed.
+        IRenderedComponent<Exchange> page = Render();
+
+        page.Find("#order-partial-fill").Change(false);
+        ClickButton(page, "PlaceOrder");
+
+        Session.Actions.Should().ContainSingle().Which.Should().EndWith(":AllOrNone");
+    }
+
+    [Fact]
+    public void Without_partial_fills_and_with_immediate_or_cancel_the_order_is_fill_or_kill()
     {
         IRenderedComponent<Exchange> page = Render();
 
         page.Find("#order-partial-fill").Change(false);
+        page.Find("#order-ioc").HasAttribute("disabled").Should().BeFalse("immediate-or-cancel applies to either choice");
+        page.Find("#order-ioc").Change(true);
         ClickButton(page, "PlaceOrder");
 
         Session.Actions.Should().ContainSingle().Which.Should().EndWith(":FillOrKill");

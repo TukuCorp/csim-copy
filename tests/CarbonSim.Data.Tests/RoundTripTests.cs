@@ -2,6 +2,7 @@ using CarbonSim.Data.Persistence;
 using CarbonSim.Engine.Bots;
 using CarbonSim.Engine.Domain;
 using CarbonSim.Engine.Market;
+using CarbonSim.Engine.Market.Exchange;
 using CarbonSim.Engine.Reporting;
 using CarbonSim.Engine.Snapshot;
 using FluentAssertions;
@@ -269,6 +270,32 @@ public sealed class RoundTripTests
         loaded.TradingSystem.Parameters.OffsetCarryOverLimit.Should().Be(0.05m);
         loaded.TradingSystem.Parameters.GovernmentReservePercent.Should().Be(0.1m);
         loaded.Compliance.Results.Should().ContainSingle().Which.OffsetsForfeited.Should().Be(300_000m);
+    }
+
+    [Fact]
+    public async Task An_order_resting_without_partial_fills_keeps_its_policy_through_the_trip()
+    {
+        using SqliteTestDatabase database = new();
+        TrainingRun run = TrainingRun.Start(Scenario);
+        SimulationSnapshot captured = SimulationSnapshots.Capture(
+            run.Simulation, run.Clock, run.Exchange, run.Otc, run.Auctions, run.Bots);
+        Unit unit = run.Simulation.Units[0];
+        OrderSnapshot waiting = new(
+            captured.Exchange.LastOrderId + 1, unit.Id, unit.Company.Id, ProductSnapshot.Allowance(1), OrderSide.Buy, OrderKind.Limit,
+            FillPolicy.AllOrNone, 100m, 100m, null, 0m, OrderStatus.Open, 10_000m);
+        SimulationSnapshot saved = captured with
+        {
+            Exchange = captured.Exchange with
+            {
+                Books = [.. captured.Exchange.Books, new OrderBookSnapshot(ProductSnapshot.Allowance(1), 100m, [waiting], [])],
+                LastOrderId = waiting.Id,
+            },
+        };
+
+        SimulationSnapshot loaded = await SaveAndLoad(database, saved);
+
+        loaded.Exchange.Books.SelectMany(entry => entry.RestingOrders).Single(order => order.Id == waiting.Id)
+            .FillPolicy.Should().Be(FillPolicy.AllOrNone);
     }
 
     [Fact]

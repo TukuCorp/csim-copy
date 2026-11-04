@@ -318,7 +318,9 @@ public sealed class OrderBook
     /// Works out what an order would take from the book before anything is settled, walking the
     /// opposite side on price and then arrival and following the volatility band as each leg
     /// moves the last price. Nothing can change between planning and executing, so an all-or-
-    /// nothing order can be killed on the strength of this plan.
+    /// nothing order can be killed on the strength of this plan. An order without partial fills
+    /// (<see cref="FillPolicy.AllOrNone"/>) passes over every counterparty that cannot fill it whole
+    /// in one trade, and a resting one is passed over by any order too small to fill it whole.
     /// </summary>
     private List<(Order Resting, decimal Volume)> Plan(Order incoming, decimal? limit)
     {
@@ -350,6 +352,12 @@ public sealed class OrderBook
             if (!IsWithinBand(projectedLast, price, incoming.Price is null ? _simulation.Rules.MarketOrderBand : VolatilityBand))
             {
                 break;
+            }
+
+            if ((incoming.FillPolicy == FillPolicy.AllOrNone && resting.Remaining < remaining)
+                || (resting.FillPolicy == FillPolicy.AllOrNone && remaining < resting.Remaining))
+            {
+                continue;
             }
 
             decimal volume = Math.Min(remaining, resting.Remaining);

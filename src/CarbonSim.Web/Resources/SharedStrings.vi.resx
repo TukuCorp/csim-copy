@@ -214,7 +214,7 @@
   <data name="Buying" xml:space="preserve"><value>Mua</value></data>
   <data name="Selling" xml:space="preserve"><value>Bán</value></data>
   <data name="OtcBestPrice" xml:space="preserve"><value>Giá OTC tốt nhất</value></data>
-  <data name="FillOrKillHint" xml:space="preserve"><value>Bỏ chọn khớp một phần để lệnh được khớp toàn bộ ngay hoặc không khớp. Khớp ngay hoặc hủy sẽ khớp phần có thể khớp ngay và hủy phần còn lại thay vì để lại trên sổ lệnh.</value></data>
+  <data name="FillOrKillHint" xml:space="preserve"><value>Khi không chấp nhận khớp một phần, lệnh chỉ khớp với một đối tác nhận được toàn bộ khối lượng và chờ trên sổ lệnh cho đến khi có đối tác như vậy. Khớp ngay hoặc hủy sẽ khớp phần có thể khớp ngay và hủy phần còn lại; chọn cả hai thì lệnh phải khớp toàn bộ ngay hoặc không khớp.</value></data>
   <data name="Dismiss" xml:space="preserve"><value>Đóng</value></data>
   <data name="Compliant" xml:space="preserve"><value>Đã tuân thủ</value></data>
   <data name="AdminSwitchOff" xml:space="preserve"><value>Tắt nhắn tin</value></data>

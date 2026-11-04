@@ -215,7 +215,7 @@
   <data name="Buying" xml:space="preserve"><value>Buying</value></data>
   <data name="Selling" xml:space="preserve"><value>Selling</value></data>
   <data name="OtcBestPrice" xml:space="preserve"><value>OTC best price</value></data>
-  <data name="FillOrKillHint" xml:space="preserve"><value>Untick partial fills to fill the whole order at once or not at all. Immediate or cancel takes what can be filled now and cancels the rest instead of leaving it on the book.</value></data>
+  <data name="FillOrKillHint" xml:space="preserve"><value>Without partial fills the order trades only with one counterparty who can take all of it, and waits on the book until one comes. Immediate or cancel takes what can be filled now and cancels the rest; with both, the order fills completely at once or not at all.</value></data>
   <data name="Dismiss" xml:space="preserve"><value>Dismiss</value></data>
   <data name="Compliant" xml:space="preserve"><value>Compliant</value></data>
   <data name="AdminSwitchOff" xml:space="preserve"><value>Switch messaging off</value></data>

@@ -804,6 +804,7 @@ public sealed class SimulationRegistry
             "allowpartial" or "partial" => FillPolicy.AllowPartial,
             "fillorkill" or "fok" => FillPolicy.FillOrKill,
             "immediateorcancel" or "ioc" => FillPolicy.ImmediateOrCancel,
+            "allornone" or "aon" => FillPolicy.AllOrNone,
             _ => throw new ArgumentException($"Unknown fill policy '{fill}'.", nameof(fill)),
         };
 }

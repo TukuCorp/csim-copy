@@ -1,5 +1,9 @@
 using System.Security.Claims;
 using System.Text.Json.Nodes;
+using CarbonSim.Engine.Domain;
+using CarbonSim.Engine.Market;
+using CarbonSim.Engine.Reporting;
+using CarbonSim.Engine.Run;
 using CarbonSim.Engine.Scenarios;
 using CarbonSim.Web.Player;
 using CarbonSim.Web.Simulations;
@@ -48,6 +52,28 @@ public sealed class RemainingRulesHostTests : IClassFixture<SimulationTestHost>
 
         system.GovernmentReservePercent.Should().Be(0.1m);
         system.GovernmentReserve.Should().Contain(holding => holding.Held > 0m, "the withheld share sits in the reserve from the start");
+    }
+
+    [Fact]
+    public async Task An_order_without_partial_fills_rests_until_one_counterparty_can_fill_it_whole()
+    {
+        Simulation simulation = TestRunFactory.Build();
+        Guid id = Registry().Start(simulation);
+        SignedIn delta = await _host.SignInAsync(TestRunFactory.DeltaCompany);
+        SignedIn redRiver = await _host.SignInAsync(TestRunFactory.RedRiverCompany);
+        await _host.CreateDriver().StartAsync(id);
+        simulation.Ledger.Grant(simulation.FindUnit(1).Company, Product.Allowance(1), 1_000m);
+
+        await Registry().PlaceOrderAsync(id, delta.Actor, 1, "Vintage 1", "Sell", "Limit", 40m, 105m);
+        OrderOutcome waiting = await Registry().PlaceOrderAsync(id, redRiver.Actor, 2, "Vintage 1", "Buy", "Limit", 100m, 110m, fillPolicy: "AllOrNone");
+
+        waiting.Filled.Should().Be(0m);
+        waiting.Resting.Should().Be(100m, "40 t cannot fill it whole, so it waits on the book");
+
+        await Registry().PlaceOrderAsync(id, delta.Actor, 1, "Vintage 1", "Sell", "Limit", 100m, 105m);
+
+        simulation.Journal.Trades.Where(trade => trade.Channel == TradeChannel.Exchange)
+            .Should().ContainSingle().Which.Volume.Should().Be(100m);
     }
 
     private SimulationRegistry Registry() => _host.Server.Services.GetRequiredService<SimulationRegistry>();
