@@ -368,15 +368,18 @@ unit, so a spreadsheet reads them as numbers. The surrender status page
 The clone is behaviourally faithful within envelopes taken from what the original was observed doing
 (set 2026-10-23), not numerically identical to it; reports/2026-10-21-fidelity-match.md checks every
 rule and screen against the sources. On the seeded three-year run of the shipped scenario the auction
-averages 126.63, 235.68 and 250.38 (the original's own demo year 1 averaged 123.55), every
-company-year complies with no penalties, later vintages price above earlier ones, abatement takes
-0.71% of the cap off year one, offsets surrendered are 2.99% of the cap, offsets trade at a 9.6%
-discount to same-year allowances on the exchange, and a mid-run collar shock moves the market inside
-one virtual month. One envelope is open and recorded as a skipped measurement rather than tuned away:
-the **leaderboard spread** runs from -109.81 to 44.29 per tonne against the lecture's +/-40, which is
-the scenario's allocation spread rather than the bots: the most negative figures are the few
-companies allocated well above their need, selling the surplus. Treat the price path and the
-leaderboard as directionally right, and do not present a specific number as the original's.
+averages 100.00, 154.17 and 157.22 (year 1 clears at the floor; the original's own demo year 1
+averaged 123.55), 717 of 726 company-years comply (nobody is penalised in year 1; 9 units end
+year 3 short; the run has every company automated), later vintages price above earlier ones, abatement takes 0.71% of the cap off year
+one, offsets surrendered are 2.99% of the cap, offsets trade at a 9.5% discount to same-year
+allowances on the exchange, and a mid-run collar shock moves the market inside one virtual month.
+The **leaderboard spread** runs from -31.32 to 28.82 per tonne, inside the lecture's +/-40 (it ran
+from -109.81 to 44.29 until the scenario was re-authored on 2026-11-04; the sweep is in
+reports/fidelity/e6-leaderboard-spread.md). The scenario's BAU growth band is 1.5-3.5% a year, not
+the 2-6% the trainer deck quotes: the wider band put the year-3 price, and with it the short
+companies' cost, above the spread. If you set 2-6% on the setup screen, expect dearer later years
+and a wider leaderboard. Treat the price path and the leaderboard as directionally right, and do not
+present a specific number as the original's.
 
 These figures are the ones in tests/CarbonSim.Engine.Tests/Golden/fidelity-golden.md, which the
 suite asserts on every run: if a change moves the seeded run, that file changes and the build says

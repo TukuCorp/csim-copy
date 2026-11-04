@@ -103,7 +103,8 @@ Sign in with the trainer account the operator gives you, then open the console a
 
 ## 6. Known limits (deliberate, please do not file these)
 
-- **Every AI company complies in the seeded run.** All 726 company-years comply with no penalties
+- **Nearly every company complies in the seeded, fully automated run.** 717 of 726 company-years
+  comply; nobody is penalised in year 1 and 9 units end year 3 short
   (tests/CarbonSim.Engine.Tests/Golden/fidelity-golden.md). Human players can still end short:
   the cap falls 3% a year while emissions grow, and late in each year the AI companies sell what
   they will not keep, so a short player who waits past the year's last auction finds fewer sellers.

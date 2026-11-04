@@ -56,7 +56,7 @@ waste (MX strategy 9: "avoid ending the simulation on a long position").
 | Cap decline | 3%/yr (15-18% over 5-6 yrs) | DECK slide 19; MX ("18% over six years", later shocked to 22% and 24%) | 0.03 | MATCH |
 | Free allocation | 90% | DECK slide 19; MX ("90% of their annual emissions") | 0.9 of each year's cap (320.3 / 310.7 / 301.3 Mt) | MATCH |
 | Year-1 BAU vs cap | Forecast emissions year 1 = 355,850,000 = cap | DEMO frame 18 | Year-1 BAU totals exactly the cap | MATCH (the scenario notes call it a placeholder; the demo confirms it) |
-| BAU growth | 2-6%/yr (MX: 2-5%) | DECK slide 19; MX | 2-6% per sector, measured fleet mean ~4% | MATCH |
+| BAU growth | 2-6%/yr (MX: 2-5%) | DECK slide 19; MX | 2-6% per sector, measured fleet mean ~4% (2026-11-04: 1.5-3.5% for E6, see e6-leaderboard-spread.md) | MATCH (now DEVIATION) |
 | Price floor / ceiling | 100 / 300 | DECK slide 19; MX | 100 / 300 | MATCH |
 | Auctions per year | 4 | DECK slides 9, 19; MX | 4 | MATCH |
 | Auction open time | 45% of the year; 2:15 per auction in a 20-min year | DECK slide 19; VID (2 min 15 s each) | 2.25 min x 4 of 20 min = 45% | MATCH |
@@ -81,7 +81,7 @@ waste (MX strategy 9: "avoid ending the simulation on a long position").
 | Abatement build time | 0.67, 0.75, 1, 1.5, 2, 5 yrs | DEMO frame 05; DECK slide 29 | integer 1-2 yrs | DIFFERENT (no in-year delivery possible) |
 | Abatement size | 47k-476k t per option, on units of ~1.5 Mt (3-30% each) | DEMO frame 05; DECK slide 29 | 1% / 5-10% / 12-20% of baseline | DIFFERENT (the original menus are deeper) |
 | Abatement cost escalation | "as time passes, abatements gradually become more expensive" | FAQ #3 | none | NOT-IN-CLONE (no magnitude in source) |
-| Allocation factors | Not documented | - | 1 unit in 10 at 1.5, rest 0.9444 | NOT-IN-SOURCE (clone invention to create sellers) |
+| Allocation factors | Not documented | - | 1 unit in 10 at 1.5, rest 0.9444 (2026-11-04: 1 in 10 at 1.25, 1 in 10 at 1.1, rest 0.9563) | NOT-IN-SOURCE (clone invention to create sellers) |
 
 The original's displayed cost per tonne, back-solved from the five rows of DECK slide 29 (a cement
 unit, year 1 of a 3-year run, "Simulation" toggle), is (upfront - annual net revenue x T) / (annual
