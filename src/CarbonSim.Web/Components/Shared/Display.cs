@@ -16,9 +16,10 @@ public static class Display
     private static readonly ResourceManager Resources = new(typeof(SharedStrings).FullName!, typeof(SharedStrings).Assembly);
 
     /// <summary>
-    /// The currency the screens show. The host sets it once from configuration; it is ambient the
-    /// way <see cref="CultureInfo.CurrentCulture"/> is, because every money figure on every screen
-    /// has to agree and the alternative is threading a currency through each one.
+    /// The host's currency, which the host sets once from configuration. A run's screens write money
+    /// through the run's own currency (<see cref="PlayerView.Currency"/>, the console's
+    /// <c>AdminRunDetail.Currency</c>), which is this one unless the exercise names its own; the
+    /// money helpers that used to read this directly were removed so no screen can skip that step.
     /// </summary>
     public static CurrencyDisplay Currency
     {
@@ -40,23 +41,50 @@ public static class Display
         return new CurrencyScope(previous);
     }
 
-    public static string Money(decimal value) => Currency.Money(value);
+    /// <summary>A sector's benchmark for the year with how it moves: "0.0213 t per unit of normal profit, -3.0% a year".</summary>
+    public static string Benchmark(SectorSettingsView settings, IStringLocalizer<SharedStrings> strings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(strings);
 
-    public static string Money2(decimal value) => Currency.Money2(value);
+        return settings.IntensityBenchmark is { } benchmark
+            ? strings["IntensityBenchmark_X_Y", benchmark.ToString("0.####", CultureInfo.CurrentCulture), Percent(settings.IntensityGrowth)]
+            : "-";
+    }
+
+    /// <summary>How many of a sector's companies the AI runs, and at what difficulty where the sector sets its own.</summary>
+    public static string SectorAi(SectorSettingsView settings, IStringLocalizer<SharedStrings> strings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(strings);
+
+        string companies = strings["SectorAiCompanies_X_Y", settings.AiCompanies, settings.Companies];
+
+        return settings.AiDifficulty is { } difficulty ? $"{companies} · {strings["AiDifficulty" + difficulty]}" : companies;
+    }
+
+    /// <summary>A currency by its code, with its sign beside it where it has one: "VND (₫)".</summary>
+    public static string CurrencyName(CurrencyDisplay currency)
+    {
+        ArgumentNullException.ThrowIfNull(currency);
+
+        return currency.Symbol is { } sign ? $"{currency.Code} ({sign})" : currency.Code;
+    }
+
+    /// <summary>What one unit of the scenario's amounts is worth in the currency shown.</summary>
+    public static string ExchangeRate(CurrencyDisplay currency, IStringLocalizer<SharedStrings> strings)
+    {
+        ArgumentNullException.ThrowIfNull(currency);
+        ArgumentNullException.ThrowIfNull(strings);
+
+        return strings["ExchangeRate_X_Y", currency.Rate.ToString("#,0.######", CultureInfo.CurrentCulture), currency.Code];
+    }
 
     public static string Tonnes(decimal value) => value.ToString("N0", CultureInfo.CurrentCulture);
 
     public static string Number(decimal value) => value.ToString("N2", CultureInfo.CurrentCulture);
 
     public static string Signed(decimal value) => (value >= 0m ? "+" : string.Empty) + Number(value);
-
-    public static string Price(decimal? value) => value is null ? "-" : Currency.Price(value.Value);
-
-    /// <summary>A price in the engine's unit, as the number a price box shows.</summary>
-    public static decimal PriceInput(decimal internalPrice) => Currency.ToDisplay(internalPrice);
-
-    /// <summary>A number typed into a price box, back in the engine's unit.</summary>
-    public static decimal PriceFromInput(decimal typed) => Currency.ToInternal(typed);
 
     public static string Percent(decimal share) => (share * 100m).ToString("N1", CultureInfo.CurrentCulture) + "%";
 

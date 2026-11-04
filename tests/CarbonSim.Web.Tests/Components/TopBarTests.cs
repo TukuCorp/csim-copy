@@ -35,7 +35,7 @@ public sealed class TopBarTests : ScreenTestContext
 
         string overdraft = bar.Find("#topbar-overdraft").TextContent;
 
-        overdraft.Should().Contain(Display.Money(View.Finance.AvailableOverdraft));
+        overdraft.Should().Contain(Display.Currency.Money(View.Finance.AvailableOverdraft));
         overdraft.Should().Contain(Display.Percent(View.System.OverdraftInterestRate));
     }
 

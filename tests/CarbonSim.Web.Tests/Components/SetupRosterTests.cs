@@ -137,7 +137,7 @@ public sealed class SetupRosterTests : AdminScreenTestContext
     }
 
     private static string Describe(Sector sector) =>
-        FormattableString.Invariant($"{sector.Name} {sector.EmissionShare} {sector.FreeAllocationShare} {sector.EmissionVariationRange} {string.Join(",", sector.AbatementMenu.Select(menu => FormattableString.Invariant($"{menu.Code}:{menu.AnnualReductionShare}:{menu.UpfrontCostPerTonne}:{menu.AnnualNetRevenuePerTonne}:{menu.ImplementationYears}:{menu.LifetimeYears}")))}");
+        FormattableString.Invariant($"{sector.Name} {sector.EmissionShare} {sector.FreeAllocationShare} {sector.EmissionVariationRange} {sector.CarbonIntensityTarget} {sector.CarbonIntensityGrowth} {sector.AiShare} {sector.AiDifficulty} {string.Join(",", sector.AbatementMenu.Select(menu => FormattableString.Invariant($"{menu.Code}:{menu.AnnualReductionShare}:{menu.UpfrontCostPerTonne}:{menu.AnnualNetRevenuePerTonne}:{menu.ImplementationYears}:{menu.LifetimeYears}")))}");
 
     private static string Describe(Unit unit) =>
         FormattableString.Invariant($"{unit.Name} {unit.Company.Name} {unit.Company.Owner.Kind} {unit.Company.Capital} {unit.Company.OverdraftLimit} {unit.BaselineEmissions} {unit.NormalOperatingProfit} {unit.AllocationFactor} {unit.OffsetSupplyShare} {unit.MaximumAbatementShare} {unit.AllowReimplement} {string.Join(",", unit.AbatementOptions.Select(option => FormattableString.Invariant($"{option.Code}:{option.UpfrontCost}:{option.AnnualReduction}:{option.AnnualNetRevenue}")))}");

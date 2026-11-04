@@ -42,8 +42,8 @@ else
                             <td>@lot.Bids</td>
                             <td>@lot.Bidders</td>
                             <td>@Display.Tonnes(lot.BidVolume)</td>
-                            <td>@Display.Price(lot.HighestBid)</td>
-                            <td>@Display.Price(lot.ClearingPrice)</td>
+                            <td>@Currency.Price(lot.HighestBid)</td>
+                            <td>@Currency.Price(lot.ClearingPrice)</td>
                         </tr>
                     }
                 </tbody>
@@ -71,9 +71,9 @@ else
                     {
                         <tr>
                             <th scope="row">@Display.Product(book.Product, Strings)</th>
-                            <td>@Display.Price(book.BestBid)</td>
-                            <td>@Display.Price(book.LastTrade)</td>
-                            <td>@Display.Price(book.BestOffer)</td>
+                            <td>@Currency.Price(book.BestBid)</td>
+                            <td>@Currency.Price(book.LastTrade)</td>
+                            <td>@Currency.Price(book.BestOffer)</td>
                             <td>@book.RestingOrders</td>
                             <td>@Display.Tonnes(book.BidVolume)</td>
                             <td>@Display.Tonnes(book.AskVolume)</td>
@@ -93,4 +93,6 @@ else
     [Parameter] public Guid SimulationId { get; set; }
 
     private AdminRunDetail? Run => Snapshot?.RunId == SimulationId ? Snapshot?.Run : null;
+
+    private CurrencyDisplay Currency => Run?.Currency ?? Display.Currency;
 }

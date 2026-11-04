@@ -75,13 +75,20 @@ public sealed class PlaywrightAccessibilityTests : IClassFixture<PlaywrightHostF
         await page.WaitForSelectorAsync("#admin-create-run");
         problems.AddRange(await ViolationsAsync(page, "admin/setup"));
 
+        await page.GotoAsync(_host.BaseUrl + "/admin/server");
+        await page.WaitForSelectorAsync("#server-health");
+        problems.AddRange(await ViolationsAsync(page, "admin/server"));
+
+        await page.GotoAsync(_host.BaseUrl + "/admin/setup");
+        await page.WaitForSelectorAsync("#admin-create-run");
+
         await page.WaitUntilInteractiveAsync();
         await page.ClickAsync("#admin-create-run");
         await page.WaitForURLAsync("**/admin/run/**");
         await page.WaitForSelectorAsync("#admin-begin-year");
         string runId = new Uri(page.Url).AbsolutePath.Trim('/').Split('/')[2];
 
-        foreach (string screen in new[] { "run", "reports", "surrender" })
+        foreach (string screen in new[] { "run", "messages", "fines", "offsets", "abatement", "shocks", "modifications", "auto-trade", "reports", "surrender" })
         {
             string path = screen == "run" ? "/admin/run/" + runId : "/admin/run/" + runId + "/" + screen;
             await page.GotoAsync(_host.BaseUrl + path);
@@ -111,13 +118,20 @@ public sealed class PlaywrightAccessibilityTests : IClassFixture<PlaywrightHostF
         await page.WaitForSelectorAsync("#admin-create-run");
         (await PageOverflowAsync(page)).Should().BeLessThanOrEqualTo(1, "the setup screen must fit a phone");
 
+        await page.GotoAsync(_host.BaseUrl + "/admin/server");
+        await page.WaitForSelectorAsync("#server-health");
+        (await PageOverflowAsync(page)).Should().BeLessThanOrEqualTo(1, "the server page must fit a phone");
+
+        await page.GotoAsync(_host.BaseUrl + "/admin/setup");
+        await page.WaitForSelectorAsync("#admin-create-run");
+
         await page.WaitUntilInteractiveAsync();
         await page.ClickAsync("#admin-create-run");
         await page.WaitForURLAsync("**/admin/run/**");
         await page.WaitForSelectorAsync("#admin-begin-year");
         string runId = new Uri(page.Url).AbsolutePath.Trim('/').Split('/')[2];
 
-        foreach (string screen in new[] { "run", "reports", "surrender" })
+        foreach (string screen in new[] { "run", "messages", "fines", "offsets", "abatement", "shocks", "modifications", "auto-trade", "reports", "surrender" })
         {
             string path = screen == "run" ? "/admin/run/" + runId : "/admin/run/" + runId + "/" + screen;
             await page.GotoAsync(_host.BaseUrl + path);

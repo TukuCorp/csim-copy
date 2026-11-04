@@ -45,7 +45,7 @@ else
                 <div class="topbar-tools">
                     @if (Context.Snapshot.Run is { } messagesRun)
                     {
-                        <a class="tool" id="console-messages" href="@(AdminRoute.Run(messagesRun.Id) + "#admin-announcement")">@Strings["MessageLog"]</a>
+                        <a class="tool" id="console-messages" href="@(AdminRoute.Messages(messagesRun.Id))">@Strings["MessageLog"]</a>
                     }
                     <span class="muted small">@Context.Snapshot.AccountName</span>
                     <LanguageSwitch />

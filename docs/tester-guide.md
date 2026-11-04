@@ -94,12 +94,18 @@ Sign in with the trainer account the operator gives you, then open the console a
    with **Add unit**; delete a unit; open a unit's **Own projects** and add one. Press **Download the
    setup**, change something, then upload the downloaded file: the screen goes back to what was
    downloaded. Upload a file that is not a scenario and check that its problems are listed.
-8. On the Controls page, change a sector project's cost with **Add or change a sector's abatement
+8. On **New exercise**, give the first sector an **Intensity benchmark** a little under the
+   intensity the hint shows, a **Share of companies run by AI** of 50% and an **AI difficulty in
+   this sector**, and set the **Three-letter currency code** to EUR with the sign €. Check that the company
+   table's owners for that sector follow the share and are locked, create the exercise, and check
+   on System info that the sector shows its benchmark and its AI companies and that money is written
+   in € EUR. Clear every new box on another exercise and check nothing changed.
+9. On the console menu's **Add abatement for a unit** page, change a sector project's cost with **Add or change a sector's abatement
    project** and check on a player's Abatement screen that the new price shows for a unit that had
    not bought it, while a unit that had keeps its project as it was.
-9. At the end of the year press **Halt trading**, then **Close the year**, then **Open the next
+10. At the end of the year press **Halt trading**, then **Close the year**, then **Open the next
    year**.
-10. On the reports page, open each report and download its CSV.
+11. On the reports page, open each report and download its CSV.
 
 ## 6. Known limits (deliberate, please do not file these)
 
@@ -158,3 +164,78 @@ Run this once on the demo box, with two or three colleagues, before the real ses
       connections).
 - [ ] Copy demo-data/carbonsim.sqlite and demo-data/logs/ into reports/qa/ afterwards, and note what
       went wrong in reports/qa/feedback-08.md.
+
+## 10. New in November 2026: screens and rules to check
+
+These checks cover the newer player screens and four new rules. The trainer runbook (sections 2.4,
+4.1 and 5.1) explains each one in full. Vietnamese labels are in brackets, so you can check the
+Tiếng Việt screens too.
+
+### As a player
+
+- [ ] Buy an abatement project. On the dashboard (**My abatement progress**, Tiến độ giảm phát thải
+      của tôi) and on the Abatement page (**Abatement undertaken**), check that it has one bar across
+      all the years: grey while **Building**, dark blue once **Operating**, and a red line at today's
+      date. The pill beside the name should match the colour at the red line.
+- [ ] On the dashboard, find **How you compare** (Bạn so với các doanh nghiệp khác). Check that its
+      two numbers match the bars. Ask the trainer to hide the leaderboard: the chart should go.
+- [ ] Place an exchange order that rests, then cancel it. Place another that fills. In **My trade
+      history** (Lịch sử giao dịch của tôi), check that each order is one row, with its status
+      (**Working**, **Filled**, **Cancelled**) and how much filled.
+- [ ] On **Exchange market**, read the summary table: three groups (Exchange market, OTC market,
+      Allowance auction). After an auction has cleared, the auction columns for that vintage should
+      fill in; the Offsets row's auction columns stay "-". The block above the table should show only
+      the floor and ceiling prices.
+- [ ] Untick **Partial fills accepted** (Chấp nhận khớp một phần) and leave **Immediate or cancel**
+      unticked. Place a large limit buy between the best bid and the best offer. It should rest as
+      **Working**, and smaller sell orders should not part-fill it.
+- [ ] Same flags, but a large **Market** order that no single seller can fill. The screen says
+      "Order sent."; check that **My trade history** shows it as **Cancelled** with nothing filled.
+- [ ] Untick partial fills and tick immediate-or-cancel. A limit order should fill completely at
+      once, from as many sellers as it needs, or not at all.
+- [ ] On **OTC market**, hold Ctrl (Cmd on a Mac) and choose two or three units in **Counterparty
+      unit** (Đơn vị giao dịch). Clear the list and check that **Send offer** is greyed out. Send one
+      offer to two other players. While it waits, you and both partners should see its price under
+      **Top open offer** (Chào giá cao nhất đang mở) on **Exchange market**; a player the offer was
+      not sent to should see "-" there (unless another open offer involves them).
+- [ ] Have one partner accept. The seller's **My offers** should show that copy as **Accepted** and
+      the other as **Taken by another buyer** (Đã được bên mua khác nhận). The other partner should
+      find it under **Offers made to you** (Chào bán gửi đến bạn) as taken by another buyer.
+- [ ] Send another offer to two partners and have one press **Reject**: the other copy should stay
+      open. Then press **Withdraw offer** (Rút chào bán) on one copy: every copy should read
+      **Withdrawn**.
+
+### As the trainer
+
+- [ ] On **New exercise**, check the two new boxes and their defaults: **Offsets kept for next year
+      (share of obligation)** is empty, under **Offset usage limit**; **Government reserve kept out of
+      the auctions (share)** reads 0%, above the re-offer share.
+- [ ] Build an exercise with a carry-over limit of 5% and a reserve of 10%. On a player's **System
+      info**, check both lines (5.0% and 10.0%). On an exercise built with the defaults, the
+      carry-over line should not appear and the reserve line should read 0.0%.
+- [ ] In that exercise, hand a player's unit far more offsets than it can use (**Hand out offsets**),
+      then halt and close the year. On the player's **Company management**, the offsets left should
+      be 5% of the year's obligation. (In our check run: obligation 2,550,258, offsets left 127,513.)
+- [ ] On the same run's **System info**, in the **Government reserve** table, a vintage not yet
+      auctioned should show 10% of its issued volume as held.
+- [ ] Walk the console menu: each entry opens its own page (Controls, Message to players, Fine a
+      unit, Hand out offsets, Add abatement for a unit, End-of-year modification, End-of-year system
+      modifications, Automatic trading). On Controls, the three market switches should read **Close
+      the exchange**, **Close the OTC market** and **Hide the leaderboard**, and change when pressed.
+
+### Known limits (please do not file these)
+
+- **Offsets lost to the carry-over limit are not shown anywhere.** The Surrender screen's
+  **Forfeited** line counts allowances only, so it reads 0 even when offsets were taken away. The
+  offset holding simply drops at the year end.
+- **The carry-over limit and the government reserve are setup-only.** They cannot be changed after
+  the exercise is created, and the console's **Rules of the exercise** panel does not list them.
+- **The bots never use the new options.** They do not place all-or-none orders, and OTC offers still
+  go to players only.
+- **All-or-none and fill-or-kill look the same in the trade history.** Both read **No** in the
+  **Partial fills accepted** column.
+- **Each copy of an offer to several partners is its own row** in the seller's **My offers** and
+  **My trade history**.
+- **Inside one year, exchange orders are listed before OTC offers** in **My trade history**,
+  whichever came first, because the game does not record the time of day.
+- **The auction Average is a plain mean** of clearing prices, not weighted by volume.

@@ -88,6 +88,14 @@ public sealed record Parameters
     /// <summary>Share of the obligation a company may carry into the next year (1.0 = all of it).</summary>
     public decimal BankingLimit { get; internal set; }
 
+    /// <summary>
+    /// The most offsets a company may carry into the next year, as a share of the year's obligation
+    /// (audit A5; glossary: offsets carry over "subject to limitations set by the Administrator").
+    /// Null, the default, carries every offset over; the excess above the limit is forfeited at the
+    /// year end, the way unbankable allowances are.
+    /// </summary>
+    public decimal? OffsetCarryOverLimit { get; init; }
+
     /// <summary>Cash penalty per tonne of uncovered obligation, in simulation currency.</summary>
     public decimal PenaltyPerTonne { get; internal set; }
 
@@ -151,6 +159,14 @@ public sealed record Parameters
 
     /// <summary>Yearly interest charged on a negative balance (0.07 = 7%/yr).</summary>
     public required decimal OverdraftInterestRate { get; init; }
+
+    /// <summary>
+    /// Share of each vintage's auctionable volume the government withholds when the auctions are laid
+    /// out (audit E12; catalog `GovernmentReservePercent`). It stays in the reserve, where
+    /// <see cref="GovernmentReserveToAuctionPercent"/> may offer it again. Zero, the default, schedules
+    /// the whole volume.
+    /// </summary>
+    public decimal GovernmentReservePercent { get; init; }
 
     /// <summary>
     /// Share of the government's reserve, including volume an auction could not sell, that is
@@ -244,6 +260,21 @@ public sealed record Parameters
     public bool UnlimitedBudget { get; init; }
 
     /// <summary>
+    /// The three-letter code the exercise's money is shown in (catalog `CurrencyCode`); null leaves the
+    /// currency to the host. The engine keeps every amount in one unit whatever this says.
+    /// </summary>
+    public string? CurrencyCode { get; init; }
+
+    /// <summary>The sign written before an amount in the exercise's currency (catalog `CurrencySymbol`); null writes none.</summary>
+    public string? CurrencySymbol { get; init; }
+
+    /// <summary>
+    /// How many of the exercise's currency one engine unit is worth (catalog `ExchangeRate`). One, the
+    /// default, is a scenario written in the currency it is shown in.
+    /// </summary>
+    public decimal ExchangeRate { get; init; } = 1m;
+
+    /// <summary>
     /// Returns one message per value that cannot be run, so an administrator sees every
     /// problem with a scenario in a single pass. Empty means the parameters are usable.
     /// </summary>
@@ -297,6 +328,11 @@ public sealed record Parameters
         if (BankingLimit is < 0m or > 1m)
         {
             errors.Add(Message("bankingLimit", "must be between 0 and 1", BankingLimit));
+        }
+
+        if (OffsetCarryOverLimit is { } carryOver and (< 0m or > 1m))
+        {
+            errors.Add(Message("offsetCarryOverLimit", "must be between 0 and 1", carryOver));
         }
 
         if (PenaltyPerTonne < 0m)
@@ -376,6 +412,11 @@ public sealed record Parameters
                 GovernmentReserveToAuctionPercent));
         }
 
+        if (GovernmentReservePercent is < 0m or > 1m)
+        {
+            errors.Add(Message("governmentReservePercent", "must be between 0 and 1", GovernmentReservePercent));
+        }
+
         if (AutoResumeAfterAuction < TimeSpan.Zero)
         {
             errors.Add(Message("autoResumeAfterAuctionSeconds", "must not be negative", AutoResumeAfterAuction.TotalSeconds));
@@ -393,7 +434,32 @@ public sealed record Parameters
             errors.Add("forwardVintageShares must each be between 0 and 1 and add up to no more than 1.");
         }
 
+        ValidateCurrency(errors);
+
         return errors;
+    }
+
+    private void ValidateCurrency(List<string> errors)
+    {
+        if (CurrencyCode is { } code && (code.Length != 3 || !code.All(char.IsAsciiLetter)))
+        {
+            errors.Add($"currencyCode must be three letters (was \"{code}\").");
+        }
+
+        if (CurrencySymbol is { } symbol && (string.IsNullOrWhiteSpace(symbol) || symbol.Length > 4))
+        {
+            errors.Add($"currencySymbol must be one to four characters (was \"{symbol}\").");
+        }
+
+        if (ExchangeRate <= 0m)
+        {
+            errors.Add(Message("exchangeRate", "must be greater than zero", ExchangeRate));
+        }
+
+        if (CurrencyCode is null && (CurrencySymbol is not null || ExchangeRate != 1m))
+        {
+            errors.Add("currencySymbol and exchangeRate need a currencyCode to go with them.");
+        }
     }
 
     private void ValidateBausGrowth(List<string> errors)

@@ -1,0 +1,206 @@
+@page "/admin/run/{SimulationId:guid}/abatement"
+@layout AdminLayout
+@inherits AdminFunctionPage
+@using CarbonSim.Engine.Domain
+
+@if (Run is not { } run)
+{
+    <p class="muted">@Strings["AdminSelectRunHint"]</p>
+}
+else
+{
+    <PageTitle>@Strings["AdminAddAbatement"]</PageTitle>
+    <h1>@Strings["AdminAddAbatement"]</h1>
+
+    <div class="cards">
+        <section class="card">
+            <h2>@Strings["AdminAddAbatement"]</h2>
+            <label for="abatement-unit">
+                @Strings["UnitName"]
+                <select id="abatement-unit" @bind="_abatementUnitId">
+                    @foreach (AdminUnitView unit in run.Units)
+                    {
+                        <option value="@unit.Id">@unit.Label</option>
+                    }
+                </select>
+            </label>
+            <label for="abatement-option">
+                @Strings["AdminAbatementFor"]
+                <select id="abatement-option" @bind="_abatementIndex">
+                    @foreach (AdminAbatementOptionView option in OptionsFor(run))
+                    {
+                        <option value="@option.Index">@Strings["AdminAbatementOption_X_Y_Z_W", option.Code, option.Name, Currency.Money(option.UpfrontCost), Display.Tonnes(option.AnnualReduction)]</option>
+                    }
+                </select>
+            </label>
+            <button class="button" @onclick="AddAbatementAsync">@Strings["AdminAddAbatement"]</button>
+            @if (_abatementNotice is { } abatement)
+            {
+                <p class="notice @(abatement.IsError ? "notice-error" : "notice-status")" role="status">@abatement.Text</p>
+            }
+        </section>
+
+        @* A sector's project added or changed while the run is under way: the terms apply to what is
+           bought from now on, and a unit that has already bought the project keeps its own. *@
+        <section class="card" id="admin-abatement-edit">
+            <h2>@Strings["AddNewSectorAbatement"]</h2>
+            <label for="edit-abatement-sector">
+                @Strings["Sector"]
+                <select id="edit-abatement-sector" value="@_editSector" @onchange="e => ChooseEditSector(run, e.Value?.ToString())">
+                    @foreach (AdminSectorView sector in run.Sectors)
+                    {
+                        <option value="@sector.Name">@sector.Name</option>
+                    }
+                </select>
+            </label>
+            <label for="edit-abatement-option">
+                @Strings["EditAbatement"]
+                <select id="edit-abatement-option" value="@_editCode" @onchange="e => ChooseEditOption(run, e.Value?.ToString())">
+                    <option value="">@Strings["AddNewAbatement"]</option>
+                    @foreach (AbatementMenu option in MenuFor(run))
+                    {
+                        <option value="@option.Code">@option.Code @option.Name</option>
+                    }
+                </select>
+            </label>
+            <label for="edit-abatement-code">@Strings["AdminAbatementCode"]<input id="edit-abatement-code" type="text" disabled="@(_editCode.Length > 0)" @bind="_editForm.Code" /></label>
+            <label for="edit-abatement-name">@Strings["AdminAbatementName"]<input id="edit-abatement-name" type="text" @bind="_editForm.Name" /></label>
+            <label for="edit-abatement-reduction">@Strings["AdminReductionShare"] (%)<input id="edit-abatement-reduction" type="text" inputmode="decimal" @bind="_editForm.ReductionPercent" @bind:culture="CultureInfo.CurrentCulture" /></label>
+            <label for="edit-abatement-upfront">@Strings["AdminUpfrontPerTonne"]<input id="edit-abatement-upfront" type="text" inputmode="decimal" @bind="_editForm.UpfrontCostPerTonne" @bind:culture="CultureInfo.CurrentCulture" /></label>
+            <label for="edit-abatement-revenue">@Strings["AdminNetRevenuePerTonne"]<input id="edit-abatement-revenue" type="text" inputmode="decimal" @bind="_editForm.AnnualNetRevenuePerTonne" @bind:culture="CultureInfo.CurrentCulture" /></label>
+            <label for="edit-abatement-implementation">@Strings["AdminImplementationYears"]<input id="edit-abatement-implementation" type="text" inputmode="decimal" @bind="_editForm.ImplementationYears" @bind:culture="CultureInfo.CurrentCulture" /></label>
+            <label for="edit-abatement-lifetime">@Strings["AdminLifetimeYears"]<input id="edit-abatement-lifetime" type="text" inputmode="decimal" @bind="_editForm.LifetimeYears" @bind:culture="CultureInfo.CurrentCulture" /></label>
+            <button class="button" id="admin-save-abatement" @onclick="SaveAbatementOptionAsync">@Strings["AdminSave"]</button>
+            @if (_editNotice is { } edit)
+            {
+                <p class="notice @(edit.IsError ? "notice-error" : "notice-status")" role="status">@edit.Text</p>
+            }
+        </section>
+    </div>
+}
+
+@code {
+    private ConsoleNotice? _abatementNotice;
+    private int _abatementUnitId;
+    private int _abatementIndex;
+
+    private ConsoleNotice? _editNotice;
+    private string _editSector = string.Empty;
+    private string _editCode = string.Empty;
+    private AbatementForm _editForm = new();
+
+    private IReadOnlyList<AbatementMenu> MenuFor(AdminRunDetail run) =>
+        run.Sectors.FirstOrDefault(sector => sector.Name == _editSector)?.AbatementMenu ?? [];
+
+    private IReadOnlyList<AdminAbatementOptionView> OptionsFor(AdminRunDetail run) =>
+        run.Units.FirstOrDefault(unit => unit.Id == _abatementUnitId)?.Opportunities ?? [];
+
+    protected override void OnParametersSet()
+    {
+        if (Run is not { } run)
+        {
+            return;
+        }
+
+        if (run.Units.Count > 0)
+        {
+            _abatementUnitId = Selected(_abatementUnitId, run.Units.Select(unit => unit.Id));
+        }
+
+        if (run.Sectors.Count > 0 && run.Sectors.All(sector => sector.Name != _editSector))
+        {
+            _editSector = run.Sectors[0].Name;
+        }
+    }
+
+    private Task AddAbatementAsync()
+    {
+        if (Run is not { } run || _abatementUnitId <= 0 || OptionsFor(run).Count == 0)
+        {
+            _abatementNotice = new ConsoleNotice(Strings["AdminChooseUnit"], IsError: true);
+            return Task.CompletedTask;
+        }
+
+        AdminAbatementOptionView option = OptionsFor(run).First(candidate => candidate.Index == _abatementIndex);
+
+        return ActAsync(
+            session => session.AddAbatementAsync(SimulationId, _abatementUnitId, _abatementIndex),
+            Strings["AdminAbatementCommittedFor", $"{option.Code} {option.Name}", UnitName(run, _abatementUnitId)],
+            notice => _abatementNotice = notice);
+    }
+
+    private void ChooseEditSector(AdminRunDetail run, string? sector)
+    {
+        _editSector = sector ?? string.Empty;
+        ChooseEditOption(run, string.Empty);
+    }
+
+    /// <summary>A project chosen fills the form with its terms; the empty choice starts a new one.</summary>
+    private void ChooseEditOption(AdminRunDetail run, string? code)
+    {
+        _editCode = code ?? string.Empty;
+        _editForm = MenuFor(run).FirstOrDefault(option => option.Code == _editCode) is { } option
+            ? AbatementForm.From(option)
+            : new AbatementForm();
+    }
+
+    private Task SaveAbatementOptionAsync()
+    {
+        AbatementMenu option;
+
+        try
+        {
+            option = _editForm.ToMenu();
+        }
+        catch (ArgumentException exception)
+        {
+            _editNotice = new ConsoleNotice(exception.Message, IsError: true);
+            return Task.CompletedTask;
+        }
+
+        return ActAsync(
+            session => session.SetAbatementOptionAsync(SimulationId, _editSector, option),
+            Strings["NewAbatementSaved_X_Y", $"{option.Code} {option.Name}", _editSector],
+            notice => _editNotice = notice);
+    }
+
+    /// <summary>The Edit Abatement form: a sector's project as the trainer types it, the reduction as a percentage.</summary>
+    private sealed class AbatementForm
+    {
+        public string? Code { get; set; }
+
+        public string? Name { get; set; }
+
+        public decimal? ReductionPercent { get; set; }
+
+        public decimal? UpfrontCostPerTonne { get; set; }
+
+        public decimal? AnnualNetRevenuePerTonne { get; set; }
+
+        public decimal? ImplementationYears { get; set; }
+
+        public int? LifetimeYears { get; set; }
+
+        // Dividing by a one written with trailing zeros drops the zeros a percentage picks up, so 0.05 reads 5.
+        public static AbatementForm From(AbatementMenu option) => new()
+        {
+            Code = option.Code,
+            Name = option.Name,
+            ReductionPercent = option.AnnualReductionShare * 100m / 1.0000000000000000000000000000m,
+            UpfrontCostPerTonne = option.UpfrontCostPerTonne,
+            AnnualNetRevenuePerTonne = option.AnnualNetRevenuePerTonne,
+            ImplementationYears = option.ImplementationYears,
+            LifetimeYears = option.LifetimeYears,
+        };
+
+        /// <summary>The project as the engine takes it; a field left empty is refused there with the rest.</summary>
+        public AbatementMenu ToMenu() => new(
+            Code ?? string.Empty,
+            Name ?? string.Empty,
+            (ReductionPercent ?? 0m) / 100m,
+            UpfrontCostPerTonne ?? -1m,
+            AnnualNetRevenuePerTonne ?? 0m,
+            ImplementationYears ?? -1m,
+            LifetimeYears ?? 0);
+    }
+}

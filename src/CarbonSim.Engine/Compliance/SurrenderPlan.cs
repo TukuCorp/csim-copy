@@ -36,6 +36,9 @@ public sealed record SurrenderPlan(
     decimal? Bank,
     decimal Banked)
 {
+    /// <summary>Offsets the year end would leave the company for the next year, after the carry-over limit.</summary>
+    public decimal OffsetsCarriedOver { get; init; }
+
     /// <summary>Held for the year less what it emits: positive is long, as on every screen.</summary>
     public decimal ResultingPosition => OffsetsAvailable + AllowancesAvailable - Obligation;
 }

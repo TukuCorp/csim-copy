@@ -40,7 +40,7 @@ public sealed class ScreenLabelsTests : ScreenTestContext
     {
         SystemTotals totals = View.System.ThisYear with { ForecastEmissions = 350_000_000m, EmissionsReduced = 50_000_000m, BusinessAsUsualEmissions = 400_000_000m };
 
-        IReadOnlyList<SystemReportRow> rows = SystemReportRows.For(Localizer(Services), totals, totals, totalOffsetsAvailable: 0m);
+        IReadOnlyList<SystemReportRow> rows = SystemReportRows.For(Localizer(Services), View.Currency, totals, totals, totalOffsetsAvailable: 0m);
 
         rows.Single(row => row.Label == Localizer(Services)["ForecastEmissionsForAllEconomicSectors"].Value).ThisYear.Should().Be(Display.Tonnes(400_000_000m));
         rows.Single(row => row.Label == Localizer(Services)["DifferenceBetweenForecastEmissionsAndEmissionsReduced"].Value)
@@ -53,7 +53,7 @@ public sealed class ScreenLabelsTests : ScreenTestContext
         SystemTotals thisYear = View.System.ThisYear with { OffsetsIssued = 20_000m };
         SystemTotals toDate = View.System.ThisYear with { OffsetsIssued = 45_000m };
 
-        IReadOnlyList<SystemReportRow> rows = SystemReportRows.For(Localizer(Services), thisYear, toDate, totalOffsetsAvailable: 90_000m);
+        IReadOnlyList<SystemReportRow> rows = SystemReportRows.For(Localizer(Services), View.Currency, thisYear, toDate, totalOffsetsAvailable: 90_000m);
 
         SystemReportRow issued = rows.Single(row => row.Label == Localizer(Services)["OffsetsIssued"].Value);
         issued.ThisYear.Should().Be(Display.Tonnes(20_000m));
@@ -78,6 +78,24 @@ public sealed class ScreenLabelsTests : ScreenTestContext
         set.Markup.Should().Contain(Localizer(Services)["CarbonPenaltyMultiplier"].Value);
         set.Markup.Should().Contain(Localizer(Services)["MarketOrderVariationLimitPercent"].Value);
         set.Markup.Should().Contain(Localizer(Services)["EmissionVariationRange"].Value);
+    }
+
+    [Fact]
+    public void System_info_lists_the_offset_carry_over_limit_only_when_the_exercise_sets_one()
+    {
+        RenderSystemInfo().Markup.Should().NotContain(Localizer(Services)["OffsetCarryOverLimitPercent"].Value);
+
+        View = View with { System = View.System with { OffsetCarryOverLimit = 0.05m } };
+
+        RenderSystemInfo().Find("#info-offset-carry-over").TextContent.Should().Contain(Display.Percent(0.05m));
+    }
+
+    [Fact]
+    public void System_info_shows_the_share_of_each_vintage_the_government_withholds()
+    {
+        View = View with { System = View.System with { GovernmentReservePercent = 0.1m } };
+
+        RenderSystemInfo().Find("#info-government-reserve").TextContent.Should().Contain(Display.Percent(0.1m));
     }
 
     private IRenderedComponent<SystemInfo> RenderSystemInfo() =>

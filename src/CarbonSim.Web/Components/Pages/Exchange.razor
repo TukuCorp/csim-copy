@@ -22,10 +22,8 @@ else
         <EChart Option="@Charts.Prices(view.Books, view.Years, view.System.AuctionFloorPrice, Strings)" Height="260px" Label="@Strings["PriceChart"]" />
         <h3>@Strings["AllowanceAuction"]</h3>
         <dl class="metrics">
-            <div><dt>@Strings["AuctionFloorPrice"]</dt><dd>@Display.Price(view.AuctionPrices.Low ?? view.System.AuctionFloorPrice)</dd></div>
-            <div><dt>@Strings["ClearedAt"]</dt><dd>@Display.Price(view.AuctionPrices.Last)</dd></div>
-            <div><dt>@Strings["AuctionCeilingPrice"]</dt><dd>@Display.Price(view.AuctionPrices.High ?? view.System.AuctionCeilingPrice)</dd></div>
-            <div><dt>@Strings["Average"]</dt><dd>@Display.Price(view.AuctionPrices.Average)</dd></div>
+            <div><dt>@Strings["AuctionFloorPrice"]</dt><dd>@Currency.Price(view.System.AuctionFloorPrice)</dd></div>
+            <div><dt>@Strings["AuctionCeilingPrice"]</dt><dd>@Currency.Price(view.System.AuctionCeilingPrice)</dd></div>
         </dl>
 
         <h3>@Strings["ExchangeMarket"]</h3>
@@ -33,11 +31,21 @@ else
         <table class="grid" id="market-summary">
             <thead>
                 <tr>
-                    <th>@Strings["Product"]</th>
+                    <th rowspan="2">@Strings["Product"]</th>
+                    <th colspan="3" scope="colgroup">@Strings["ExchangeMarket"]</th>
+                    <th colspan="2" scope="colgroup">@Strings["OtcMarket"]</th>
+                    <th colspan="4" scope="colgroup">@Strings["AllowanceAuction"]</th>
+                </tr>
+                <tr>
                     <th>@Strings["BestBid"]</th>
                     <th>@Strings["LastTrade"]</th>
                     <th>@Strings["BestOffer"]</th>
                     <th>@Strings["OtcLastTrade"]</th>
+                    <th>@Strings["OtcHighestOpenOffer"]</th>
+                    <th>@Strings["AuctionLowest"]</th>
+                    <th>@Strings["AuctionLastCleared"]</th>
+                    <th>@Strings["AuctionHighest"]</th>
+                    <th>@Strings["Average"]</th>
                 </tr>
             </thead>
             <tbody>
@@ -45,10 +53,15 @@ else
                 {
                     <tr>
                         <td>@Display.Product(book.Product, Strings)</td>
-                        <td>@Display.Price(book.BestBid)</td>
-                        <td>@Display.Price(book.LastTrade)</td>
-                        <td>@Display.Price(book.BestOffer)</td>
-                        <td>@Display.Price(book.OtcLastTrade)</td>
+                        <td>@Currency.Price(book.BestBid)</td>
+                        <td>@Currency.Price(book.LastTrade)</td>
+                        <td>@Currency.Price(book.BestOffer)</td>
+                        <td>@Currency.Price(book.OtcLastTrade)</td>
+                        <td>@Currency.Price(book.OtcBestBid)</td>
+                        <td>@Currency.Price(book.AuctionPrices?.Low)</td>
+                        <td>@Currency.Price(book.AuctionPrices?.Cleared)</td>
+                        <td>@Currency.Price(book.AuctionPrices?.High)</td>
+                        <td>@Currency.Price(book.AuctionPrices?.Average)</td>
                     </tr>
                 }
             </tbody>
@@ -56,7 +69,7 @@ else
 
         <h3>@Strings["OtcMarket"]</h3>
         <dl class="metrics">
-            <div><dt>@Strings["OtcBestPrice"]</dt><dd>@Display.Price(OtcBestPrice(view))</dd></div>
+            <div><dt>@Strings["OtcBestPrice"]</dt><dd>@Currency.Price(OtcBestPrice(view))</dd></div>
             <div><dt>@Strings["OffersToAnswer"]</dt><dd>@view.OffersToAnswer.Count</dd></div>
         </dl>
     </section>
@@ -77,9 +90,9 @@ else
             @if (Selected(view) is { } selected)
             {
                 <dl class="metrics">
-                    <div><dt>@Strings["BestBid"]</dt><dd>@Display.Price(selected.BestBid)</dd></div>
-                    <div><dt>@Strings["LastTrade"]</dt><dd>@Display.Price(selected.LastTrade)</dd></div>
-                    <div><dt>@Strings["BestOffer"]</dt><dd>@Display.Price(selected.BestOffer)</dd></div>
+                    <div><dt>@Strings["BestBid"]</dt><dd>@Currency.Price(selected.BestBid)</dd></div>
+                    <div><dt>@Strings["LastTrade"]</dt><dd>@Currency.Price(selected.LastTrade)</dd></div>
+                    <div><dt>@Strings["BestOffer"]</dt><dd>@Currency.Price(selected.BestOffer)</dd></div>
                     <div><dt>@Strings["OrdersAccepted"]</dt><dd id="orders-accepted">@selected.OrdersAccepted</dd></div>
                     <div><dt>@Strings["TotalVolume"]</dt><dd id="total-volume">@Display.Tonnes(selected.TotalVolume)</dd></div>
                 </dl>
@@ -120,7 +133,7 @@ else
                     <ul class="settings" id="last-trades">
                         @foreach (TradeRow trade in selected.RecentTrades)
                         {
-                            <li>@Strings["Year_X", trade.Year] &middot; @Display.VirtualDate(trade.AtYearOffset, view.System.YearLength) &middot; @Display.Price(trade.Price) &middot; @Display.Tonnes(trade.Volume) t</li>
+                            <li>@Strings["Year_X", trade.Year] &middot; @Display.VirtualDate(trade.AtYearOffset, view.System.YearLength) &middot; @Currency.Price(trade.Price) &middot; @Display.Tonnes(trade.Volume) t</li>
                         }
                     </ul>
                 }
@@ -164,27 +177,28 @@ else
             @if (_kind is "Limit")
             {
                 <label>
-                    @Strings["TargetPrice"] (@Display.Currency.Code)
+                    @Strings["TargetPrice"] (@Currency.Code)
                     <input id="order-price" type="text" inputmode="decimal" @bind="_price" @bind:culture="CultureInfo.CurrentCulture" />
                 </label>
             }
             @if (_kind is "StopLoss")
             {
                 <label>
-                    @Strings["StopPrice"] (@Display.Currency.Code)
+                    @Strings["StopPrice"] (@Currency.Code)
                     <input id="order-stop-price" type="text" inputmode="decimal" @bind="_stopPrice" @bind:culture="CultureInfo.CurrentCulture" />
                 </label>
             }
-            @* The original's two flags: without partial fills an order fills in full or not at all;
-               immediate-or-cancel takes what crosses now and drops the rest instead of resting it. *@
+            @* The original's two flags: without partial fills an order waits for one counterparty that
+               fills it whole; immediate-or-cancel takes what crosses now and drops the rest instead of
+               resting it; both together fill in full at once or not at all. *@
             <label class="check">
                 <input id="order-partial-fill" type="checkbox" @bind="_partialFills" /> @Strings["PartialFillsAccepted"]
             </label>
             <label class="check">
-                <input id="order-ioc" type="checkbox" @bind="_immediateOrCancel" disabled="@(!_partialFills)" /> @Strings["ImmediateOrCancel"]
+                <input id="order-ioc" type="checkbox" @bind="_immediateOrCancel" /> @Strings["ImmediateOrCancel"]
             </label>
             <p class="muted small">@Strings["FillOrKillHint"]</p>
-            <p id="order-capital-cost" class="small muted">@Strings["CapitalCost"]: @Display.Money(Display.PriceFromInput(_price ?? 0m) * _volume)</p>
+            <p id="order-capital-cost" class="small muted">@Strings["CapitalCost"]: @Currency.Money(Currency.ToInternal(_price ?? 0m) * _volume)</p>
             <button class="button" @onclick="PlaceOrderAsync">@Strings["PlaceOrder"]</button>
             @if (_orderNotice is { } notice)
             {
@@ -208,7 +222,7 @@ else
                     <TemplateColumn Title="@Strings["OrderType"]" Context="row">@Strings[row.Kind]</TemplateColumn>
                     <TemplateColumn Title="@Strings["Volume"]" Context="row">@Display.Tonnes(row.Volume)</TemplateColumn>
                     <TemplateColumn Title="@Strings["Filled"]" Context="row">@Display.Tonnes(row.Filled)</TemplateColumn>
-                    <TemplateColumn Title="@Strings["Price"]" Context="row">@Display.Price(row.Price ?? row.StopPrice)</TemplateColumn>
+                    <TemplateColumn Title="@Strings["Price"]" Context="row">@Currency.Price(row.Price ?? row.StopPrice)</TemplateColumn>
                     <TemplateColumn Title="@Strings["Cancel"]" Context="row">
                         <button class="button small-button" @onclick="() => CancelAsync(row)">@Strings["Cancel"]</button>
                     </TemplateColumn>
@@ -235,6 +249,9 @@ else
 
     private PlayerView? View => Screen?.View;
 
+    /// <summary>The run's currency, which every amount on this screen is written and typed in.</summary>
+    private CurrencyDisplay Currency => View?.Currency ?? Display.Currency;
+
     private ProductBookView? Selected(PlayerView view) => view.Books.FirstOrDefault(book => book.Product.Key == SelectedKey)
         ?? view.Books.FirstOrDefault();
 
@@ -249,8 +266,8 @@ else
 
         _productKey ??= view.TradableProducts.FirstOrDefault()?.Key;
         // Price boxes hold what the player typed, in the currency on screen.
-        _price ??= Display.PriceInput(view.System.AuctionFloorPrice);
-        _stopPrice ??= Display.PriceInput(view.System.AuctionFloorPrice);
+        _price ??= Currency.ToDisplay(view.System.AuctionFloorPrice);
+        _stopPrice ??= Currency.ToDisplay(view.System.AuctionFloorPrice);
     }
 
     private static List<OrderView> myOrders(PlayerView view) =>
@@ -274,9 +291,9 @@ else
     }
 
     /// <summary>One price level of a side of the book, or a dash where that side is thinner.</summary>
-    private static string Level(IReadOnlyList<BookLevelView> levels, int index) =>
+    private string Level(IReadOnlyList<BookLevelView> levels, int index) =>
         index < levels.Count
-            ? $"{Display.Tonnes(levels[index].Volume)} @ {Display.Price(levels[index].Price)}"
+            ? $"{Display.Tonnes(levels[index].Volume)} @ {Currency.Price(levels[index].Price)}"
             : "-";
 
     private async Task PlaceOrderAsync()
@@ -291,9 +308,15 @@ else
         string side = _side;
         string kind = _kind;
         decimal volume = _volume;
-        decimal? price = kind == "Limit" && _price is { } typed ? Display.PriceFromInput(typed) : null;
-        decimal? stopPrice = kind == "StopLoss" && _stopPrice is { } stop ? Display.PriceFromInput(stop) : null;
-        string fillPolicy = !_partialFills ? "FillOrKill" : _immediateOrCancel ? "ImmediateOrCancel" : "AllowPartial";
+        decimal? price = kind == "Limit" && _price is { } typed ? Currency.ToInternal(typed) : null;
+        decimal? stopPrice = kind == "StopLoss" && _stopPrice is { } stop ? Currency.ToInternal(stop) : null;
+        string fillPolicy = (_partialFills, _immediateOrCancel) switch
+        {
+            (true, false) => "AllowPartial",
+            (true, true) => "ImmediateOrCancel",
+            (false, false) => "AllOrNone",
+            (false, true) => "FillOrKill",
+        };
 
         _orderNotice = null;
 
@@ -323,12 +346,12 @@ else
         if (outcome.Resting > 0m)
         {
             return outcome.Filled > 0m
-                ? Strings["OrderPartlyFilled", Display.Tonnes(outcome.Filled), Display.Tonnes(outcome.Resting), Display.Price(price)]
-                : Strings["OrderResting", Display.Tonnes(outcome.Resting), Display.Price(price)];
+                ? Strings["OrderPartlyFilled", Display.Tonnes(outcome.Filled), Display.Tonnes(outcome.Resting), Currency.Price(price)]
+                : Strings["OrderResting", Display.Tonnes(outcome.Resting), Currency.Price(price)];
         }
 
         return outcome.Filled > 0m
-            ? Strings["OrderFilled", Display.Tonnes(outcome.Filled), Display.Price(price)]
+            ? Strings["OrderFilled", Display.Tonnes(outcome.Filled), Currency.Price(price)]
             : Strings["OrderSent"];
     }
 

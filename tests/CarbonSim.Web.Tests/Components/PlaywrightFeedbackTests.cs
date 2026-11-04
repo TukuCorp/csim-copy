@@ -117,6 +117,14 @@ public sealed class PlaywrightFeedbackTests : IClassFixture<PlaywrightHostFixtur
         await context.CloseAsync();
     }
 
+    /// <summary>Follows the console's menu to one of its functions, as a trainer does.</summary>
+    private static async Task OpenConsolePageAsync(IPage admin, string function, string control)
+    {
+        await admin.ClickAsync($"nav a[href$='/{function}']");
+        await admin.WaitForSelectorAsync(control);
+        await admin.WaitUntilInteractiveAsync();
+    }
+
     private static string RunId(IPage page)
     {
         string[] parts = new Uri(page.Url).AbsolutePath.Trim('/').Split('/');
@@ -213,6 +221,7 @@ public sealed class PlaywrightFeedbackTests : IClassFixture<PlaywrightHostFixtur
         // 1. A fine takes money out of the player's company.
         decimal before = await MoneyAsync(player, "Capital");
 
+        await OpenConsolePageAsync(admin, "fines", "#fine-unit");
         await SelectByTextAsync(admin, "#fine-unit", company);
         await admin.FillAsync("#fine-amount", "500000");
         await admin.FillAsync("#fine-description", "late monitoring report");
@@ -230,6 +239,7 @@ public sealed class PlaywrightFeedbackTests : IClassFixture<PlaywrightHostFixtur
         await player.WaitUntilInteractiveAsync();
         decimal offsetsBefore = await OffsetsHeldAsync(player);
 
+        await OpenConsolePageAsync(admin, "offsets", "#offset-unit");
         await SelectByTextAsync(admin, "#offset-unit", company);
         await admin.FillAsync("#offset-volume", "100000");
         await ClickAsync(admin, "Hand out offsets");
@@ -242,6 +252,7 @@ public sealed class PlaywrightFeedbackTests : IClassFixture<PlaywrightHostFixtur
             new PageWaitForFunctionOptions { Timeout = 30000 });
 
         // 3. An abatement committed for the player's unit appears on the abatement screen.
+        await OpenConsolePageAsync(admin, "abatement", "#abatement-unit");
         await SelectByTextAsync(admin, "#abatement-unit", company);
         await ClickAsync(admin, "Add abatement for a unit");
 
@@ -262,6 +273,7 @@ public sealed class PlaywrightFeedbackTests : IClassFixture<PlaywrightHostFixtur
 
         decimal forecast = await MoneyAsync(player, "Forecast emissions");
 
+        await OpenConsolePageAsync(admin, "shocks", "#shock-unit");
         await SelectByTextAsync(admin, "#shock-unit", company);
         await admin.FillAsync("#shock-year", "1");
         await admin.FillAsync("#shock-tonnes", "50000");
@@ -275,6 +287,7 @@ public sealed class PlaywrightFeedbackTests : IClassFixture<PlaywrightHostFixtur
             forecast + 50_000m, "the modification raised what the unit is forecast to emit");
 
         // 5. Switching messaging off stops the player sending.
+        await OpenConsolePageAsync(admin, "messages", "#admin-messaging-toggle");
         await admin.ClickAsync("#admin-messaging-toggle");
         await admin.WaitForFunctionAsync(
             "() => document.querySelector('#admin-messaging-state')?.textContent.trim() === 'Off'",

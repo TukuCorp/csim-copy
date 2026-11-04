@@ -76,6 +76,9 @@ public sealed record AdminSectorView(
 {
     /// <summary>The sector's projects as they stand, which Edit Abatement starts from.</summary>
     public IReadOnlyList<AbatementMenu> AbatementMenu { get; init; } = [];
+
+    /// <summary>The sector's benchmark and AI settings; none for a sector that sets neither.</summary>
+    public SectorSettingsView Settings { get; init; } = SectorSettingsView.None;
 }
 
 public sealed record AdminCompanyView(
@@ -231,6 +234,15 @@ public sealed record AdminRunDetail(
     IReadOnlyList<HoldingView> GovernmentReserve,
     bool CanEndSimulation)
 {
+    private readonly CurrencyDisplay? _currency;
+
+    /// <summary>The currency the run's money is written in: its exercise's own, or else the host's.</summary>
+    public CurrencyDisplay Currency
+    {
+        get => _currency ?? Display.Currency;
+        init => _currency = value;
+    }
+
     /// <summary>The offsets the scenario hands out over the whole run.</summary>
     public decimal TotalOffsetsAvailable { get; init; }
 

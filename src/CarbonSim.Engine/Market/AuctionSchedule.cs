@@ -2,6 +2,9 @@ using CarbonSim.Engine.Domain;
 
 namespace CarbonSim.Engine.Market;
 
+/// <summary>Where a vintage has cleared: the lowest, the last, the highest and the plain average of its clearings.</summary>
+public sealed record AuctionPriceSummary(decimal Low, decimal Cleared, decimal High, decimal Average);
+
 /// <summary>
 /// The year's auctions, laid out up front from the cap: each year's auctionable volume is
 /// divided into as many lots as there are auctions that year, and the leftover tonnes go to
@@ -78,22 +81,26 @@ public sealed class AuctionSchedule
     /// <summary>
     /// The lots every auction from <paramref name="fromYear"/> on offers: a year's own vintage, less
     /// whatever earlier years already sold of it forward, and a slice of each later vintage on the run's
-    /// schedule of sales. Refused when a year would be left with less than nothing of its own vintage.
+    /// schedule of sales. The government's reserve share of each vintage is never scheduled: it stays
+    /// in the reserve (<see cref="Parameters.GovernmentReservePercent"/>). Refused when a year would be
+    /// left with less than nothing of its own vintage.
     /// </summary>
     private static List<PlannedAuction> LayOut(
         Simulation simulation,
         int fromYear,
-        Func<int, decimal> auctionable,
+        Func<int, decimal> issued,
         Dictionary<int, decimal> soldForward)
     {
         Parameters parameters = simulation.Rules;
+        decimal withheld = parameters.GovernmentReservePercent;
+        decimal Scheduled(int vintage) => issued(vintage) - Round(withheld * issued(vintage));
         IReadOnlyList<decimal> schedule = parameters.ForwardSchedule;
         int years = simulation.Allocation.Years.Count;
         List<PlannedAuction> planned = [];
 
         for (int year = fromYear; year <= years; year++)
         {
-            decimal available = auctionable(year) - soldForward.GetValueOrDefault(year);
+            decimal available = Scheduled(year) - soldForward.GetValueOrDefault(year);
 
             if (available < 0m)
             {
@@ -110,7 +117,7 @@ public sealed class AuctionSchedule
                     continue;
                 }
 
-                decimal forward = Round(schedule[ahead - 1] * auctionable(year + ahead));
+                decimal forward = Round(schedule[ahead - 1] * Scheduled(year + ahead));
                 soldForward[year + ahead] = soldForward.GetValueOrDefault(year + ahead) + forward;
                 forwards.Add((year + ahead, SplitEvenly(forward, parameters.AuctionsPerYear)));
             }
@@ -221,6 +228,23 @@ public sealed class AuctionSchedule
                 toOffer -= take;
             }
         }
+    }
+
+    /// <summary>
+    /// Where a vintage has cleared across the run, or null before it has sold anything. Each vintage
+    /// clears on its own, and a lot that sold nothing has no price to count.
+    /// </summary>
+    public AuctionPriceSummary? PricesFor(int vintage)
+    {
+        List<decimal> prices =
+        [
+            .. _order
+                .SelectMany(auction => auction.Results)
+                .Where(result => result.Vintage == vintage && result.VolumeSold > 0m && result.ClearingPrice is not null)
+                .Select(result => result.ClearingPrice!.Value),
+        ];
+
+        return prices.Count == 0 ? null : new AuctionPriceSummary(prices.Min(), prices[^1], prices.Max(), prices.Average());
     }
 
     public Auction ForSection(int year, int sequence)

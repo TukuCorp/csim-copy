@@ -199,7 +199,8 @@ public sealed class SimulationClockService : BackgroundService
 
                 run.RuleChanges.Add(change);
 
-                ChatEntry line = new(collar.Year, "Administrator", Line(strings, collar));
+                CurrencyDisplay currency = CurrencyDisplay.For(run.Simulation.Rules, Display.Currency);
+                ChatEntry line = new(collar.Year, "Administrator", Line(strings, currency, collar));
                 run.Chat.Add(line);
                 notices.Add(line);
 
@@ -210,7 +211,7 @@ public sealed class SimulationClockService : BackgroundService
                     ChatEntry notice = new(
                         collar.Year,
                         "Administrator",
-                        Released(strings, collar, released),
+                        Released(strings, currency, collar, released),
                         released.Bid.Unit.Company.Name);
 
                     run.Chat.Add(notice);
@@ -241,15 +242,15 @@ public sealed class SimulationClockService : BackgroundService
     }
 
     /// <summary>The trainer's line: what moved, and what it took off the books, in both languages.</summary>
-    private static string Line(IStringLocalizer<SharedStrings> strings, CollarChange collar)
+    private static string Line(IStringLocalizer<SharedStrings> strings, CurrencyDisplay currency, CollarChange collar)
     {
         string line = Bilingual.Both(
             strings,
             "RulesChangedLine",
-            Display.Price(collar.OldFloor),
-            Display.Price(collar.NewFloor),
-            Display.Price(collar.OldCeiling),
-            Display.Price(collar.NewCeiling));
+            currency.Price(collar.OldFloor),
+            currency.Price(collar.NewFloor),
+            currency.Price(collar.OldCeiling),
+            currency.Price(collar.NewCeiling));
 
         if (collar.BidsReleased.Count > 0)
         {
@@ -260,16 +261,16 @@ public sealed class SimulationClockService : BackgroundService
     }
 
     /// <summary>What the owner of a released bid is told: which bid, and where the collar now stands.</summary>
-    private static string Released(IStringLocalizer<SharedStrings> strings, CollarChange collar, ReleasedBid released) =>
+    private static string Released(IStringLocalizer<SharedStrings> strings, CurrencyDisplay currency, CollarChange collar, ReleasedBid released) =>
         Bilingual.Both(
             strings,
             "BidReleased",
             Display.Tonnes(released.Bid.Volume),
-            Display.Price(released.Bid.Price),
+            currency.Price(released.Bid.Price),
             released.Sequence,
             collar.Year,
-            Display.Price(collar.NewFloor),
-            Display.Price(collar.NewCeiling));
+            currency.Price(collar.NewFloor),
+            currency.Price(collar.NewCeiling));
 
     /// <summary>Imposes a fine on a unit, taking the money from its company at once.</summary>
     public Task IssueFineAsync(
@@ -422,7 +423,7 @@ public sealed class SimulationClockService : BackgroundService
                         "ComplianceRulesChangedLine",
                         Display.Percent(rules.OffsetUsageLimit),
                         Display.Percent(rules.BankingLimit),
-                        Display.Price(rules.PenaltyPerTonne)));
+                        CurrencyDisplay.For(rules, Display.Currency).Price(rules.PenaltyPerTonne)));
                 run.Chat.Add(line);
 
                 return facts;

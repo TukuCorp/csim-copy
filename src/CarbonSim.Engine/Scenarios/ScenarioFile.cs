@@ -90,6 +90,12 @@ internal sealed class ParametersFile
     /// <summary>Multiple of the year's average allowance price a tonne short costs; absent or 0 means the fixed rate only.</summary>
     public decimal? CarbonPenaltyMultiplier { get; set; }
 
+    /// <summary>Share of each vintage withheld from the auction schedule into the reserve; absent means none.</summary>
+    public decimal? GovernmentReservePercent { get; set; }
+
+    /// <summary>The most offsets carried into the next year, as a share of the obligation; absent means no limit.</summary>
+    public decimal? OffsetCarryOverLimit { get; set; }
+
     /// <summary>How far an order without a price may move from the last trade; absent means the volatility band.</summary>
     public decimal? MarketOrderVariationLimit { get; set; }
 
@@ -110,6 +116,15 @@ internal sealed class ParametersFile
 
     /// <summary>Whether no credit limit binds and borrowing is free; absent means no.</summary>
     public bool? UnlimitedBudget { get; set; }
+
+    /// <summary>The three-letter code the exercise's money is shown in; absent leaves it to the host.</summary>
+    public string? CurrencyCode { get; set; }
+
+    /// <summary>The sign written before an amount; absent writes none.</summary>
+    public string? CurrencySymbol { get; set; }
+
+    /// <summary>How many of the exercise's currency one unit of the scenario's amounts is worth; absent means 1.</summary>
+    public decimal? ExchangeRate { get; set; }
 
     public List<BausGrowthFile>? BausGrowthBySector { get; set; }
 }
@@ -134,6 +149,18 @@ internal sealed class SectorFile
 
     /// <summary>How far this sector's emissions may land from the forecast each year; absent takes the system's range.</summary>
     public decimal? EmissionVariationRange { get; set; }
+
+    /// <summary>Tonnes per unit of normal operating profit each unit is allocated free in year 1; absent allocates by share.</summary>
+    public decimal? CarbonIntensityTarget { get; set; }
+
+    /// <summary>How the intensity target moves each year, as a share; absent means it stays where it is.</summary>
+    public decimal? CarbonIntensityGrowth { get; set; }
+
+    /// <summary>The share of the sector's companies the bots run, the last ones first; absent keeps each company's ownerKind.</summary>
+    public decimal? AiShare { get; set; }
+
+    /// <summary>Easy, Normal or Hard, in any case, for this sector's bots; absent takes the exercise's difficulty.</summary>
+    public string? AiDifficulty { get; set; }
 
     public List<AbatementOptionFile>? AbatementOptions { get; set; }
 }

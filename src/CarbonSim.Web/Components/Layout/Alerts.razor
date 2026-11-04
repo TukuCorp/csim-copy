@@ -26,10 +26,10 @@
     {
         <div class="notice notice-status alert" role="alert">
             <span>
-                @Strings["AuctionClosedAlert", ended.Sequence, ended.Year, Display.Price(ended.ClearingPrice)]
+                @Strings["AuctionClosedAlert", ended.Sequence, ended.Year, Currency.Price(ended.ClearingPrice)]
                 @if (ended.MyBids.Sum(bid => bid.Awarded) is var won and > 0m)
                 {
-                    @(" " + Strings["AuctionWonAlert", Display.Tonnes(won), Display.Money(ended.MyBids.Sum(bid => bid.Cost))])
+                    @(" " + Strings["AuctionWonAlert", Display.Tonnes(won), Currency.Money(ended.MyBids.Sum(bid => bid.Cost))])
                 }
             </span>
             @if (ended.MyBids.Count > 0)
@@ -52,9 +52,9 @@
                             <tr>
                                 <td>@Display.Product(ProductView.Allowance(bid.Vintage), Strings)</td>
                                 <td>@Display.Tonnes(bid.Volume)</td>
-                                <td>@Display.Price(bid.Price)</td>
+                                <td>@Currency.Price(bid.Price)</td>
                                 <td>@Display.Tonnes(bid.Awarded)</td>
-                                <td>@Display.Money(bid.Cost)</td>
+                                <td>@Currency.Money(bid.Cost)</td>
                             </tr>
                         }
                     </tbody>
@@ -78,6 +78,8 @@
     private static readonly TimeSpan ClosingSoon = TimeSpan.FromSeconds(30);
 
     [Parameter] public PlayerView? View { get; set; }
+
+    private CurrencyDisplay Currency => View?.Currency ?? Display.Currency;
 
     private bool _baselined;
     private (int Year, int Sequence)? _seenAuction;

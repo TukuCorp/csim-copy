@@ -1,0 +1,49 @@
+@page "/admin/run/{SimulationId:guid}/auto-trade"
+@layout AdminLayout
+@inherits AdminFunctionPage
+
+@if (Run is not { } run)
+{
+    <p class="muted">@Strings["AdminSelectRunHint"]</p>
+}
+else
+{
+    <PageTitle>@Strings["AdminAutomaticTrading"]</PageTitle>
+    <h1>@Strings["AdminAutomaticTrading"]</h1>
+
+    <div class="cards">
+        <section class="card wide" tabindex="0">
+            <h2>@Strings["AdminAutomaticTrading"]</h2>
+            <table class="grid">
+                <thead>
+                    <tr>
+                        <th>@Strings["UnitName"]</th>
+                        <th>@Strings["Company"]</th>
+                        <th>@Strings["AdminAutomaticTrading"]</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (AdminUnitView unit in run.Units)
+                    {
+                        <tr>
+                            <td>@unit.Name</td>
+                            <td>@unit.Company</td>
+                            <td>@(unit.AutoTrade ? Strings["AdminOn"] : Strings["AdminOff"])</td>
+                            <td>
+                                <button class="button small-button" @onclick="() => ToggleAutoTradeAsync(unit)">
+                                    @(unit.AutoTrade ? Strings["AdminOff"] : Strings["AdminOn"])
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+    </div>
+}
+
+@code {
+    private Task ToggleAutoTradeAsync(AdminUnitView unit) =>
+        Context.ActAsync(session => session.SetAutoTradeAsync(SimulationId, unit.Id, !unit.AutoTrade));
+}

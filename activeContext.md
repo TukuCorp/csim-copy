@@ -2160,16 +2160,50 @@ recount files below once they exist. Do not re-read the audits from scratch.
       CarbonSim.sln --verify-no-changes` exit 0; Engine 441 passed + 1 skipped (E6); Data 25/25; Web 337
       passed + 1 skipped (LoadFullTests, by design), 0 failed.
   Batch D, larger player screens:
-  - [ ] Player #6/#11 one abatement timeline for dashboard and Abatement page, plus the Comparison bar
-  - [ ] Player #7 order-centric trade history (engine keeps closed orders)
-  - [ ] Player #32 split the Controls page into the console's separate functions (fines, messages, shocks...)
-  - [ ] Player #19 OTC best bid (assumption: highest price among open offers for the product) and auction low/cleared/high/average per product
+  - [x] Player #6/#11 one abatement timeline for dashboard and Abatement page, plus the Comparison bar
+  - [x] Player #7 order-centric trade history (engine keeps closed orders)
+  - [x] Player #32 split the Controls page into the console's separate functions (fines, messages, shocks...)
+  - [x] Player #19 OTC best bid (assumption: highest price among open offers for the product) and auction low/cleared/high/average per product
   Batch E, remaining rules:
-  - [ ] A5 offset carry-over limit (default unlimited)
-  - [ ] E12 government reserve withheld from the schedule (default 0)
-  - [ ] F3 a non-partial order rests until a counterparty can fill it whole
-  - [ ] G3 one offer to several partners; the others see it Missed once taken
+  - [x] A5 offset carry-over limit (default unlimited)
+  - [x] E12 government reserve withheld from the schedule (default 0)
+  - [x] F3 a non-partial order rests until a counterparty can fill it whole
+  - [x] G3 one offer to several partners; the others see it Missed once taken
   - [ ] A8 minimum lot one tonne, bots rounding (moves the golden; keep only if every held envelope still holds)
+  - Batch E review (2026-11-04, branch batch-e-remaining-rules; A5, E12, F3, G3 only, A8 not started;
+    one commit per item; every test written first and seen red, at compile at least):
+    - A5: `Parameters.OffsetCarryOverLimit` (null = unlimited, the old rule; else a share of the year's
+      obligation, 0..1). The year end forfeits offsets above it (`CompanyCompliance.OffsetsForfeited`,
+      `SurrenderPlan.OffsetsCarriedOver`). Assumption: measured against the obligation like the banking
+      cap, and a company with no obligation keeps all. Setup box `setup-offset-carry-over`, System info
+      line only when set. Migration `OffsetCarryOverLimit`.
+    - E12: `Parameters.GovernmentReservePercent` (default 0): `AuctionSchedule.LayOut` schedules each
+      vintage less that share (rounded to the tonne), which stays in the government reserve; the
+      existing reserve-to-auction share is what offers it again. Also applies when a trainer changes
+      future years. Setup box beside the re-offer share; System info line. Migration `GovernmentReservePercent`.
+    - F3: new `FillPolicy.AllOrNone` (appended): trades only with one counterparty that can fill it
+      whole in one trade, rests until one comes, and is never partly filled by another order (smaller
+      orders pass it by). Market and triggered stop orders with it are cancelled when nothing fills
+      them whole. Order form: the two flags are now independent; no partial fills = AllOrNone, no
+      partial fills + immediate-or-cancel = the existing FillOrKill. Bots never use it.
+    - G3: `OtcMarket.Send(seller, buyers, ...)`: a copy per partner sharing `OtcOffer.GroupId`, one
+      escrow; first acceptance takes it and the other pending copies become `OtcOfferState.Missed`
+      (appended); a decline leaves the rest open; a withdrawal withdraws every copy. OTC screen:
+      counterparty multi-select, "Offers made to you" card (`OffersReceived`) shows Missed.
+      Migration `OtcOfferGroups`. `IPlayerSession.SendOtcOfferAsync` now takes a list of units.
+    - Screen figures that moved (lesson 9): none with the defaults. The order form: unticking partial
+      fills used to kill an order that could not fill at once, now it rests (immediate-or-cancel is no
+      longer greyed out without partial fills). The OTC screen gains a multi-select and a new card.
+      Not checked live in a browser.
+    - Golden untouched (no file under tests/CarbonSim.Engine.Tests/Golden or scenarios/ changed).
+    - Merged with main after PR #2 (Batch D) landed as bbe7efc (merge commit, 2026-11-04): conflicts
+      in PlayerSession.cs, both resx files and RoundTripTests.cs, each resolved by keeping both sides.
+      The three migrations were deleted and regenerated with dotnet-ef 10.0.13 on top of
+      `ClosedOrderHistory` (Orders.Year), one at a time so each designer carries only its own change;
+      a migration generated after them came out empty and was removed.
+    - Left out: runbook, tester guide and handover not updated (PR #2 edits the same docs); the
+      Surrender screen does not yet show offsets that would be forfeited; bots do not send AllOrNone
+      orders or multi-partner offers.
   Batch F, numbers: E6 leaderboard spread inside -40..+40 with the other envelopes held; levers not
   yet swept: abatement menus, offset supply per provider, BAU growth (lesson 6)
   - [x] E6 passes (2026-11-04), scenario data only. 451 seeded Normal + Hard runs; full table and
@@ -2197,10 +2231,10 @@ recount files below once they exist. Do not re-read the audits from scratch.
         point with a trading year-1 exchange does; the off-floor alternative above has none), the
         growth band leaves the deck's 2-6% (audit B9), and Normal has 9 units short in year 3.
   Batch G, decisions taken as assumptions:
-  - [ ] B12 + admin #32 intensity targets (assumption: an optional per-sector tCO2e per unit of output benchmark sets free allocation)
-  - [ ] Admin #30 AI distribution within a sector (assumption: share of a sector's companies run by bots, and their difficulty)
-  - [ ] Admin #25 server page: health, version, database size, recent log lines (read-only, admin only)
-  - [ ] Admin #38 currency per exercise (code and symbol) instead of host-wide
+  - [x] B12 + admin #32 intensity targets (assumption: an optional per-sector tCO2e per unit of output benchmark sets free allocation)
+  - [x] Admin #30 AI distribution within a sector (assumption: share of a sector's companies run by bots, and their difficulty)
+  - [x] Admin #25 server page: health, version, database size, recent log lines (read-only, admin only) -> /admin/server
+  - [x] Admin #38 currency per exercise (code and symbol) instead of host-wide
 - [ ] Build test-first; gate (build 0 warnings, format clean, each test project green after the last
       edit); docs (runbook, tester guide, handover); review and re-score here
 
@@ -2236,3 +2270,105 @@ changed. Scripted single-company runs on placeholder menus; not run on the origi
   1 skipped (LoadFullTests, by design), 1 failed: PublishedDemoTests.The_launcher_serves_a_demo_that_survives_a_restart,
   which starts `powershell` and fails only on this Linux box (the Windows CI runs it for real). Run on
   Linux, .NET SDK 10.0.114, LC_ALL=en_US.UTF-8.
+
+## Batch D review (2026-11-04)
+
+Items ticked in "Toward 95%". Commits: #6/#11 timeline and comparison, #7 order history, #32 console pages, #19 per-product strip, then a fix commit for two regressions the full Web run caught in #7 and #19 (the history had lost its channel and product labels; the fixture's auction prices had to move onto a book).
+
+- Assumptions: the Comparison bar sets the company's cost per tonne to date beside the board's average, hidden with the board (the source names neither side). OTC best bid is the highest price among open offers for the product across the whole run, labelled "Top open offer". Inside a year the exchange's orders list before the OTC ones, because neither market stamps a time.
+- Screen figures that moved (lesson 9): the Exchange auction block's floor and ceiling showed the lowest and highest clearing across all products once there was one, and now show the collar; the pooled cleared-at and average are replaced by per-product columns. Abatement undertaken is a timeline instead of a table. My trade history is one row per order. Console forms moved to their own pages with no copy change.
+- Known: in the year a build finishes, the pill reads Operating (whole-year status) while the bar still shows Building up to the exact date. Migration `ClosedOrderHistory` adds Orders.Year. Measured over the seeded three-year run: 2,484 closed orders kept. `OrdersAccepted` still counts only traded and resting orders.
+- Found, not fixed (outside Batch D): the Exchange, OTC and leaderboard switches on Controls read "Switch messaging off", because they share the AdminSwitchOff string.
+- Gate: see the PR. The last complete Web run predates the fix commit, and its rerun was stopped by the machine's memory guard, so the Web suite has not been run in full after the last edit.
+
+## Batch D adversarial review (2026-11-04, second pass)
+
+Reviewed the whole PR #2 diff against main. One commit per fix, each with its failing test seen first.
+
+- Fixed: the OTC "Top open offer" read every pending offer in the run, so a company saw the price of an offer between two others. `OtcMarket.BestBidFor(product, viewer)` now reads only offers the viewer is a party to (seller or addressed buyer). Supersedes the "across the whole run" assumption above.
+- Fixed: in the year a build finishes the pill read Operating while the bar showed Building. New `ImplementedAbatement.StatusAt(point)` is the phase the bar shows at a point; the player view reads it at the bar marker's point (`PlayerView.PointIn`). `StatusIn` (whole year, used by the books) is unchanged. Moved figures (lesson 9): the dashboard and Abatement page pills and the Abatement page's per-status counts read Building until the build ends, and Expired once a lifetime ends inside a year.
+- Fixed: the exchange, OTC and leaderboard switches read "Switch messaging off/on". Each has its own key now (Close/Open the exchange, Close/Open the OTC market, Hide/Show the leaderboard), English and Vietnamese.
+- Fixed: the Comparison labels now say exactly what is compared: "Your company's cost per tonne to date" against "Leaderboard average cost per tonne" (both are `Scoring.Overall` cost per tonne; the average is the plain mean of the rows the player sees).
+- Test hygiene, Linux only: the top bar date test pins en-US with CultureScope; the published-demo restart test is skipped off Windows (needs Windows PowerShell) and still runs on the Windows CI.
+- Checked, no change: no new string matches the original's catalog; every new key has a Vietnamese value; no hard-coded UI English in the new pages; the golden is untouched; the migration only adds Orders.Year (default 0, shown as "-").
+- Left: the auction "Average" is a plain mean of clearings, not volume-weighted (as before); a stray `/// </summary>` above `SimulationMapper.IsClosed` (pre-existing, left to avoid touching a file Batch E rebases over); the menu labels "End-of-year modification" (shocks) and "End-of-year system modifications" are easy to confuse (pre-existing strings).
+- Gate: see the PR description.
+- Third pass (2026-11-04, a parallel session that reached the same six fixes): one more finding, fixed in `2a744f6`. The console Add abatement picker still built its option text in English in the markup ("(cost ..., -... t/yr)"), so the "no hard-coded UI English" check above missed one; it now uses `AdminAbatementOption_X_Y_Z_W` in both languages (AdminActionsTests.The_abatement_picker_describes_each_project_in_the_trainer_s_language, red in vi-VN first). Gate after it, Linux: build 0 warnings 0 errors; format exit 0; Engine 465 passed + 1 skipped; Data 26/26; Web 378 passed + 2 skipped, 0 failed.
+
+## Batch E merge and adversarial review (2026-11-04)
+
+Branch `batch-e-remaining-rules` (draft PR #3). Merged origin/main (Batch D, bbe7efc) with a merge commit;
+conflicts kept both sides (PlayerSession sets `OffersReceived` and `MyOrders`; both resx files carry the
+Batch E keys then the Batch D keys; RoundTripTests keeps the three Batch E trips and the closed-order
+trip). Migrations `OffsetCarryOverLimit`, `GovernmentReservePercent`, `OtcOfferGroups` regenerated after
+`ClosedOrderHistory`; a drift migration generated afterwards was empty and removed. Migrations already
+on main untouched. One commit per fix, each test seen red first.
+
+- Fixed (G3): the hub sent every OTC offer copy (seller, buyer, price, volume) and how it ended to every
+  connection in the run. Each connection now also joins its company's group in the run
+  (`SimulationGroups.ForCompany`), and `OtcOfferReceived` / `OtcOfferResolved` go to the seller's and
+  the addressed buyer's groups only (OtcBroadcastPrivacyTests).
+- Fixed (G3): an offer to two units of one company, taken by one of them, showed the other copy as
+  "Taken by another buyer" to the company that took it. "Offers made to you" now leaves that copy out;
+  a company that really missed it still sees it (host test with a third company). The host test that
+  asserted the wrong row was corrected and renamed.
+- Fixed (G3): the OTC form sent an offer to nobody (engine's English refusal on screen), and a refresh
+  after the player cleared the partner list chose the first counterparty again. The first partner is
+  suggested once; Send is disabled while nobody is chosen.
+- Added coverage (F3), passed first time and each fails with its half of the rule switched off: a
+  triggered stop order with no single counterparty big enough is cancelled, not partly filled; a resting
+  order restored from a save is still never partly filled.
+- Checked, no change: F3 cannot be partly filled by market, limit, stop or a sweep of small orders
+  (every fill goes through `OrderBook.Plan`); A5 null and E12 zero leave every number unchanged (the
+  forfeit is exactly zero without a limit; the schedule subtracts `Round(0)`), golden untouched; rounding
+  is to the tonne, away from zero, as for banking; 560 keys in each language, every new key has
+  Vietnamese; no new string matches the original's catalog (e.g. its Missed text differs from ours).
+- Left: the seller's order history lists one row per copy of a multi-partner offer; an accepted OTC
+  trade's price and both company names still go to every watcher through `TradeExecuted` (the trade
+  tape, as for the exchange, pre-existing); a hub connection that joins before its account claims a
+  company is not in a company group until it joins again; the Surrender screen still does not show
+  offsets the carry-over limit would forfeit; bots use neither rule.
+- Gate after the last code edit, Linux: build 0 warnings 0 errors; format exit 0; Engine 490 passed +
+  1 skipped; Data 29/29; Web 394 passed + 2 skipped (LoadFullTests opt-in; published-demo restart needs
+  Windows PowerShell), 0 failed.
+
+## Docs for Batches D and E (2026-11-04)
+
+Branch `claude/docs-batches-d-e-d0ouw6`, docs only (no code, test, scenario or golden file touched).
+One commit per document.
+
+- Trainer runbook: new 2.4 (offset carry-over limit and government reserve share: defaults, where
+  each sits on New exercise and System info, a worked year end), 4.1 (console menu page by page,
+  English and Vietnamese), 5.1 (abatement timeline, How you compare, per-order trade history, the
+  Exchange price strip, all-or-none orders, one OTC offer to several partners, limits still open).
+  Sentences in sections 3 and 5 that the batches made untrue now point to 5.1; the System info note
+  no longer says setup cannot edit the four optional rules (untrue since Batch C1).
+- Tester guide: new section 10 (player and trainer checks, known limits). Handover: two paragraphs at
+  the end of section 5 (where Batches D and E live, assumptions, what is open).
+- Checked live on a dev host (Linux, Playwright Chromium), four registered players and the trainer,
+  on an exercise with a 5% carry-over limit and a 10% reserve: both setup boxes and their defaults;
+  System info lines (and their absence/0.0% on the seeded run), in English and Vietnamese; the console
+  menu and switch labels; the price strip, Top open offer for seller, partners and an outsider; an
+  all-or-none limit order resting, an all-or-none market order cancelled with only "Order sent.",
+  fill-or-kill filling from four sellers; a three-copy offer withdrawn at once, a decline leaving the
+  other copy open, an acceptance turning the other copy into "Taken by another buyer" for both the
+  seller and the other partner; the timeline and comparison chart, and the chart gone with the board
+  hidden; a year end with 2,051,005 offsets on a 2,550,258 t obligation leaving 127,513, the
+  Surrender screen's Forfeited reading 0; the reserve table holding exactly 10% of the unauctioned vintage.
+- Found, not fixed (docs only): offsets removed by the carry-over limit reach no screen, report or
+  CSV; neither new rule is on the console's rules panel or changeable mid-run; AllOrNone and
+  FillOrKill read the same "No" in the trade history; an all-or-none market order that is cancelled
+  only reports "Order sent.".
+- Not covered here: PR #4 (Batch F) edits the fidelity numbers in the same three docs; this branch
+  leaves those paragraphs alone and quotes no golden figure.
+
+## Admin #25 server page review (2026-11-04)
+
+Item ticked in "Toward 95%" (Batch G). /admin/server: read-only, administrators only. It shows health (whether the database answers, when the host started, uptime, exercises loaded), the build version, runtime, OS and environment, the database engine and size, and the last 100 log lines. No migration, no engine change, golden untouched.
+
+- Access: `[Authorize(AdministratorPolicy)]` on the page means an anonymous visitor gets a 302 to /sign-in and a player a 302 to /access-denied before anything renders (host-level tests in tests/CarbonSim.Web.Tests/Admin/ServerPageTests.cs). AdminLayout also refuses a non-administrator who navigates in-app, and `ServerStatusReader` returns null to anyone but an administrator.
+- Secrets: `RecentLog` (a logger provider) keeps the copy the page reads. It withholds whole any mail written by `LoggingEmailSender`, which is how reset codes reach the log. It masks the configured registration PIN, AdminPassword and the connection string (plus the password inside it). It also masks any PIN set later from the console: `RegistrationPolicy` reports each one, a gap the second review pass found. Exceptions show their type only. The database size is asked of the database (SQLite page_count * page_size, PostgreSQL pg_database_size), so no path is involved. The host's real log files are unchanged; the deployment notes still send operators there for reset codes.
+- Found live: EF Core logs every command at information level and flooded the page within seconds. The page's copy now keeps Microsoft.EntityFrameworkCore from warning up. Long messages wrap.
+- Assumptions: "healthy" means the database answers. Six-digit codes are not pattern-masked in other categories, because no other path logs a code and the pattern would hide tonnages. A future mail sender with a different class name must be added to `RecentLog`'s mail categories.
+- Not checked: the PostgreSQL size query (no server here). Playwright axe and phone-width walks include the page (Linux, real Chromium); the page was also checked live at 1280 and 390 px.
+- Gate before merging main, Linux: build 0 warnings 0 errors; format exit 0; Engine 465 passed + 1 skipped; Data 26/26; Web 393 passed + 2 skipped (LoadFullTests by design; the published-demo restart test needs Windows), 0 failed. Batch E (PR #3) was merged in afterwards; the gate after that merge is in the PR description.

@@ -7,13 +7,20 @@
         <li>@Strings["FreeAllocationShare"]: @Display.Percent(View.System.FreeAllocationShare)</li>
         <li>@Strings["OffsetUsageLimit"]: @Display.Percent(View.System.OffsetUsageLimit)</li>
         <li>@Strings["BankingLimit"]: @Display.Percent(View.System.BankingLimit)</li>
-        <li>@Strings["PenaltyPerTonne"]: @Display.Money(View.System.PenaltyPerTonne)</li>
-        <li>@Strings["AuctionFloorPrice"] / @Strings["AuctionCeilingPrice"]: @Display.Money(View.System.AuctionFloorPrice) / @Display.Money(View.System.AuctionCeilingPrice)</li>
+        <li>@Strings["PenaltyPerTonne"]: @Currency.Money(View.System.PenaltyPerTonne)</li>
+        <li>@Strings["AuctionFloorPrice"] / @Strings["AuctionCeilingPrice"]: @Currency.Money(View.System.AuctionFloorPrice) / @Currency.Money(View.System.AuctionCeilingPrice)</li>
         <li>@Strings["VolatilityBand"]: @Display.Percent(View.System.VolatilityBand)</li>
-        <li>@Strings["DisplayCurrency"]: @Display.Currency.Code</li>
-        @if (Display.Currency.IsVnd)
+        <li>@Strings["DisplayCurrency"]: @Display.CurrencyName(Currency)</li>
+        @if (Currency.IsExercise)
         {
-            <li>@Strings["VndPerUsdRate"]: @Display.Currency.VndPerUsd.ToString("N0", CultureInfo.CurrentCulture)</li>
+            @if (Currency.Rate != 1m)
+            {
+                <li>@Strings["ExchangeRate"]: @Display.ExchangeRate(Currency, Strings)</li>
+            }
+        }
+        else if (Currency.IsVnd)
+        {
+            <li>@Strings["VndPerUsdRate"]: @Currency.VndPerUsd.ToString("N0", CultureInfo.CurrentCulture)</li>
         }
     </ul>
     <p class="muted small">@Strings["OffsetPriceDiscount"]</p>
@@ -22,15 +29,17 @@
        last trade, the sum a player usually wants first. *@
     <div class="calculator">
         <p class="small"><strong>@Strings["ComplianceCostCalculator"]</strong></p>
-        <label for="calc-price">@Strings["Price"] (@Display.Currency.Code)<input id="calc-price" type="text" inputmode="decimal" @bind="_price" @bind:culture="CultureInfo.CurrentCulture" /></label>
+        <label for="calc-price">@Strings["Price"] (@Currency.Code)<input id="calc-price" type="text" inputmode="decimal" @bind="_price" @bind:culture="CultureInfo.CurrentCulture" /></label>
         <label for="calc-volume">@Strings["Volume"]<input id="calc-volume" type="text" inputmode="decimal" @bind="_volume" @bind:culture="CultureInfo.CurrentCulture" /></label>
-        <p class="small" id="calc-cost">@Strings["CapitalCost"]: @Display.Money(Display.PriceFromInput(_price ?? 0m) * (_volume ?? 0m))</p>
-        <p class="small muted" id="calc-penalty">@Strings["CalculatorPenaltyCost"]: @Display.Money(View.System.PenaltyPerTonne * (_volume ?? 0m))</p>
+        <p class="small" id="calc-cost">@Strings["CapitalCost"]: @Currency.Money(Currency.ToInternal(_price ?? 0m) * (_volume ?? 0m))</p>
+        <p class="small muted" id="calc-penalty">@Strings["CalculatorPenaltyCost"]: @Currency.Money(View.System.PenaltyPerTonne * (_volume ?? 0m))</p>
     </div>
 </div>
 
 @code {
     [Parameter, EditorRequired] public PlayerView View { get; set; } = default!;
+
+    private CurrencyDisplay Currency => View.Currency;
 
     private decimal? _price;
     private decimal? _volume;
@@ -39,7 +48,7 @@
     {
         // Filled once; after that the boxes hold what the player typed, through every refresh.
         ProductBookView? quote = View.Books.FirstOrDefault(book => book.Product.Vintage == View.Year) ?? View.Books.FirstOrDefault();
-        _price ??= Display.PriceInput(quote?.MarketLastTrade ?? quote?.LastTrade ?? View.System.AuctionFloorPrice);
+        _price ??= Currency.ToDisplay(quote?.MarketLastTrade ?? quote?.LastTrade ?? View.System.AuctionFloorPrice);
         _volume ??= View.Position.Shortfall;
     }
 }

@@ -33,7 +33,7 @@ public sealed class AbatementEditScreenTests : AdminScreenTestContext
     [Fact]
     public void Choosing_a_sector_project_fills_its_terms_and_saving_sends_the_edit()
     {
-        IRenderedComponent<AdminRun> page = Render();
+        IRenderedComponent<AdminAbatement> page = Render();
 
         page.Find("#edit-abatement-option").Change("P1");
 
@@ -49,7 +49,7 @@ public sealed class AbatementEditScreenTests : AdminScreenTestContext
     [Fact]
     public void A_new_project_is_typed_in_and_sent_under_its_own_code()
     {
-        IRenderedComponent<AdminRun> page = Render();
+        IRenderedComponent<AdminAbatement> page = Render();
 
         page.Find("#edit-abatement-option").Change(string.Empty);
         page.Find("#edit-abatement-code").Change("P9");
@@ -67,7 +67,7 @@ public sealed class AbatementEditScreenTests : AdminScreenTestContext
     [Fact]
     public void A_project_that_cannot_exist_is_refused_on_the_screen()
     {
-        IRenderedComponent<AdminRun> page = Render();
+        IRenderedComponent<AdminAbatement> page = Render();
 
         page.Find("#edit-abatement-option").Change(string.Empty);
         page.Find("#edit-abatement-code").Change("P9");
@@ -77,7 +77,7 @@ public sealed class AbatementEditScreenTests : AdminScreenTestContext
         page.Find("#admin-abatement-edit .notice-error").Should().NotBeNull();
     }
 
-    private IRenderedComponent<AdminRun> Render() => RenderComponent<AdminRun>(parameters => parameters
+    private IRenderedComponent<AdminAbatement> Render() => RenderComponent<AdminAbatement>(parameters => parameters
         .AddCascadingValue(Snapshot)
         .Add(component => component.SimulationId, SimulationId));
 }

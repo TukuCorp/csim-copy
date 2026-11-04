@@ -30,12 +30,18 @@ public sealed class OrderBookRecord
     public decimal LastTradePrice { get; set; }
 }
 
-/// <summary>An order as the book holds it, with what it still has set aside.</summary>
+/// <summary>
+/// An order the book accepted, with what it still has set aside. A filled or cancelled order is kept
+/// for its owner's history; its status is what tells it from one still working.
+/// </summary>
 public sealed class OrderRecord
 {
     public Guid SimulationId { get; set; }
 
     public long OrderId { get; set; }
+
+    /// <summary>The virtual year the order was placed in; zero for one saved before orders carried it.</summary>
+    public int Year { get; set; }
 
     public int UnitId { get; set; }
 
@@ -108,6 +114,9 @@ public sealed class OtcOfferRecord
 
     /// <summary>The virtual year the offer was sent in.</summary>
     public int Year { get; set; }
+
+    /// <summary>The first copy's id when the offer went to several partners; null for a single offer.</summary>
+    public long? GroupId { get; set; }
 }
 
 /// <summary>One auction: what it offered, and what clearing did to it.</summary>

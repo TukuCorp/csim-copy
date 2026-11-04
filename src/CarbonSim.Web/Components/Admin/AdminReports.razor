@@ -21,7 +21,7 @@ else
                     <tr><th>@Strings["Product"]</th><th>@Strings["ThisYear"]</th><th>@Strings["ToDate"]</th></tr>
                 </thead>
                 <tbody>
-                    @foreach (SystemReportRow row in SystemReportRows.For(Strings, run.ThisYear, run.ToDate, run.TotalOffsetsAvailable))
+                    @foreach (SystemReportRow row in SystemReportRows.For(Strings, run.Currency, run.ThisYear, run.ToDate, run.TotalOffsetsAvailable))
                     {
                         <tr><td>@row.Label</td><td>@row.ThisYear</td><td>@row.ToDate</td></tr>
                     }
@@ -51,11 +51,11 @@ else
                         <tr>
                             <td>@price.Year</td>
                             <td>@Display.Tonnes(price.AllowanceVolume)</td>
-                            <td>@Display.Price(price.AllowanceAverage)</td>
+                            <td>@Currency.Price(price.AllowanceAverage)</td>
                             <td>@Display.Tonnes(price.OffsetVolume)</td>
-                            <td>@Display.Price(price.OffsetAverage)</td>
-                            <td>@Display.Price(price.AuctionAverage)</td>
-                            <td>@Display.Price(price.AuctionLow) - @Display.Price(price.AuctionHigh)</td>
+                            <td>@Currency.Price(price.OffsetAverage)</td>
+                            <td>@Currency.Price(price.AuctionAverage)</td>
+                            <td>@Currency.Price(price.AuctionLow) - @Currency.Price(price.AuctionHigh)</td>
                         </tr>
                     }
                 </tbody>
@@ -85,11 +85,11 @@ else
                         <tr>
                             <td>@company.Name</td>
                             <td>@company.Sector</td>
-                            <td>@Display.Money(company.Capital)</td>
+                            <td>@Currency.Money(company.Capital)</td>
                             <td>@Display.Tonnes(company.Emissions)</td>
                             <td>@Display.Tonnes(company.FreeAllocation)</td>
                             <td>@Display.Tonnes(company.Shortfall)</td>
-                            <td>@Display.Money(company.CostOfCompliance)</td>
+                            <td>@Currency.Money(company.CostOfCompliance)</td>
                             <td>@Display.Signed(company.MarginalCost)</td>
                             <td>@Display.Tonnes(company.FinalPosition)</td>
                         </tr>
@@ -109,7 +109,7 @@ else
                     }
                 </select>
             </label>
-            <CompanyReportTable Reports="ReportFor(run)" />
+            <CompanyReportTable Reports="ReportFor(run)" Currency="run.Currency" />
         </section>
 
         <section class="card wide" tabindex="0">
@@ -187,7 +187,7 @@ else
                             <td>@Display.Unit(row.Unit, row.Player, automated: false)</td>
                             <td>@Display.Signed(row.MarginalCost)</td>
                             <td>@Display.Tonnes(row.FinalPosition)</td>
-                            <td>@Display.Money(row.Penalties)</td>
+                            <td>@Currency.Money(row.Penalties)</td>
                         </tr>
                     }
                 </tbody>
@@ -202,6 +202,8 @@ else
     [Parameter] public Guid SimulationId { get; set; }
 
     private AdminRunDetail? Run => Snapshot?.RunId == SimulationId ? Snapshot?.Run : null;
+
+    private CurrencyDisplay Currency => Run?.Currency ?? Display.Currency;
 
     private string Csv(string report) => $"/api/admin/runs/{SimulationId:D}/reports/{report}.csv";
 

@@ -34,6 +34,7 @@ public sealed class OrderBook
     private readonly Simulation _simulation;
     private readonly OrderIds _ids;
     private readonly List<Order> _resting = [];
+    private readonly List<Order> _orders = [];
     private readonly List<Trade> _trades = [];
 
     internal OrderBook(Simulation simulation, Product product, decimal referencePrice, OrderIds ids)
@@ -72,6 +73,49 @@ public sealed class OrderBook
     public bool HasTraded => _trades.Count > 0;
 
     public IReadOnlyList<Trade> Trades => _trades;
+
+    /// <summary>Every order the book has accepted, oldest first, however it ended.</summary>
+    public IReadOnlyList<Order> Orders => _orders;
+
+    /// <summary>A company's orders on this book, each with what it traded for and who was on the other side.</summary>
+    public IReadOnlyList<OrderHistoryEntry> HistoryOf(Company company)
+    {
+        Dictionary<long, Order> orders = _orders.ToDictionary(order => order.Id);
+        Dictionary<long, (decimal Consideration, List<Company> Counterparties)> done = [];
+
+        foreach (Trade trade in _trades)
+        {
+            Record(trade.BuyOrderId, trade.SellOrderId, trade);
+            Record(trade.SellOrderId, trade.BuyOrderId, trade);
+        }
+
+        return
+        [
+            .. _orders
+                .Where(order => ReferenceEquals(order.Company, company))
+                .Select(order => done.TryGetValue(order.Id, out (decimal Consideration, List<Company> Counterparties) traded)
+                    ? new OrderHistoryEntry(order, traded.Consideration, traded.Counterparties)
+                    : new OrderHistoryEntry(order, 0m, [])),
+        ];
+
+        void Record(long own, long other, Trade trade)
+        {
+            // A trade can name an order a save from before the book kept closed orders no longer has.
+            if (!orders.TryGetValue(own, out Order? mine) || !ReferenceEquals(mine.Company, company))
+            {
+                return;
+            }
+
+            (decimal consideration, List<Company> counterparties) = done.GetValueOrDefault(own, (0m, []));
+
+            if (orders.TryGetValue(other, out Order? theirs) && !counterparties.Contains(theirs.Company))
+            {
+                counterparties.Add(theirs.Company);
+            }
+
+            done[own] = (consideration + (trade.Price * trade.Volume), counterparties);
+        }
+    }
 
     public decimal BandFloor => LastTradePrice * (1m - VolatilityBand);
 
@@ -130,25 +174,11 @@ public sealed class OrderBook
         LastTradePrice = snapshot.LastTradePrice;
 
         _resting.Clear();
+        _resting.AddRange(snapshot.RestingOrders.Select(ToOrder));
 
-        foreach (OrderSnapshot order in snapshot.RestingOrders)
-        {
-            _resting.Add(new Order(
-                order.Id,
-                _simulation.FindUnit(order.UnitId),
-                Product,
-                order.Side,
-                order.Kind,
-                order.FillPolicy,
-                order.Volume,
-                order.Price,
-                order.StopPrice)
-            {
-                FilledVolume = order.FilledVolume,
-                Status = order.Status,
-                EscrowedCash = order.EscrowedCash,
-            });
-        }
+        // A resting order is one object in both lists, so a fill after the restore shows in the history.
+        _orders.Clear();
+        _orders.AddRange(_resting.Concat(snapshot.ClosedOrders.Select(ToOrder)).OrderBy(order => order.Id));
 
         _trades.Clear();
 
@@ -163,6 +193,23 @@ public sealed class OrderBook
                 trade.Volume));
         }
     }
+
+    private Order ToOrder(OrderSnapshot order) => new(
+        order.Id,
+        _simulation.FindUnit(order.UnitId),
+        Product,
+        order.Side,
+        order.Kind,
+        order.FillPolicy,
+        order.Volume,
+        order.Price,
+        order.StopPrice)
+    {
+        Year = order.Year,
+        FilledVolume = order.FilledVolume,
+        Status = order.Status,
+        EscrowedCash = order.EscrowedCash,
+    };
 
     /// <summary>Places an order: escrowing what it offers, matching what it can, resting the rest.</summary>
     public Order Submit(OrderRequest request)
@@ -179,7 +226,10 @@ public sealed class OrderBook
             request.FillPolicy,
             request.Volume,
             request.Price,
-            request.StopPrice);
+            request.StopPrice)
+        {
+            Year = _simulation.CurrentYear,
+        };
 
         if (request.Side == OrderSide.Sell)
         {
@@ -193,6 +243,9 @@ public sealed class OrderBook
             order.EscrowedCash = ceiling * request.Volume;
             _simulation.Cash.Escrow(unit.Company, order.EscrowedCash);
         }
+
+        // Only now is it accepted: an order the company cannot back never reaches its history.
+        _orders.Add(order);
 
         switch (request.Kind)
         {
@@ -318,7 +371,9 @@ public sealed class OrderBook
     /// Works out what an order would take from the book before anything is settled, walking the
     /// opposite side on price and then arrival and following the volatility band as each leg
     /// moves the last price. Nothing can change between planning and executing, so an all-or-
-    /// nothing order can be killed on the strength of this plan.
+    /// nothing order can be killed on the strength of this plan. An order without partial fills
+    /// (<see cref="FillPolicy.AllOrNone"/>) passes over every counterparty that cannot fill it whole
+    /// in one trade, and a resting one is passed over by any order too small to fill it whole.
     /// </summary>
     private List<(Order Resting, decimal Volume)> Plan(Order incoming, decimal? limit)
     {
@@ -350,6 +405,12 @@ public sealed class OrderBook
             if (!IsWithinBand(projectedLast, price, incoming.Price is null ? _simulation.Rules.MarketOrderBand : VolatilityBand))
             {
                 break;
+            }
+
+            if ((incoming.FillPolicy == FillPolicy.AllOrNone && resting.Remaining < remaining)
+                || (resting.FillPolicy == FillPolicy.AllOrNone && remaining < resting.Remaining))
+            {
+                continue;
             }
 
             decimal volume = Math.Min(remaining, resting.Remaining);

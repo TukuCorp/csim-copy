@@ -82,7 +82,8 @@ public sealed class ComplianceRegister
                 result.Forfeited,
                 result.Shortfall,
                 result.PenaltyCash,
-                result.PenaltyAllowanceDebit))],
+                result.PenaltyAllowanceDebit,
+                result.OffsetsForfeited))],
             [.. _fines.Select(fine => new FineSnapshot(
                 fine.Id,
                 fine.Unit.Id,
@@ -131,7 +132,10 @@ public sealed class ComplianceRegister
                 result.Forfeited,
                 result.Shortfall,
                 result.PenaltyCash,
-                result.PenaltyAllowanceDebit));
+                result.PenaltyAllowanceDebit)
+            {
+                OffsetsForfeited = result.OffsetsForfeited,
+            });
         }
 
         foreach (FineSnapshot fine in snapshot.Fines)
@@ -272,6 +276,7 @@ public sealed class ComplianceRegister
         }
 
         (decimal banked, decimal forfeited) = Bank(company, year, plan.Banked);
+        decimal offsetsForfeited = ForfeitOffsets(company, plan.OffsetsCarriedOver);
 
         CompanyCompliance result = new(
             year,
@@ -283,7 +288,10 @@ public sealed class ComplianceRegister
             forfeited,
             shortfall,
             penaltyCash,
-            penaltyAllowanceDebit);
+            penaltyAllowanceDebit)
+        {
+            OffsetsForfeited = offsetsForfeited,
+        };
 
         _results.Add(result);
 
@@ -360,7 +368,8 @@ public sealed class ComplianceRegister
     /// surrender covers as much as it can; a manual company covers what it set, as far as it holds it.
     /// What is left is banked up to one year's obligation times the banking limit (all of it under the
     /// override, or with no obligation to measure against), and no more than a bank amount the company set;
-    /// with automatic banking off, a manual company that set none banks nothing.
+    /// with automatic banking off, a manual company that set none banks nothing. Offsets left over carry
+    /// into the next year, all of them unless the carry-over limit holds them to a share of the obligation.
     /// </summary>
     private SurrenderPlan Plan(Company company, int year, Func<Product, decimal> balance)
     {
@@ -384,6 +393,10 @@ public sealed class ComplianceRegister
         // With automatic banking off, a company that surrenders by hand banks only what it set.
         decimal unset = manual && !parameters.AutomaticBanking ? 0m : left;
         decimal banked = Math.Min(Math.Min(left, cap), bank ?? unset);
+        decimal offsetsLeft = balance(Product.Offset) - offsets;
+        decimal offsetsCarried = parameters.OffsetCarryOverLimit is { } carryOver && obligation > 0m
+            ? Math.Min(offsetsLeft, Round(obligation * carryOver))
+            : offsetsLeft;
 
         return new SurrenderPlan(
             company,
@@ -398,7 +411,10 @@ public sealed class ComplianceRegister
             shortfall,
             shortfall * PenaltyRate(year),
             bank,
-            banked);
+            banked)
+        {
+            OffsetsCarriedOver = offsetsCarried,
+        };
     }
 
     /// <summary>A human company surrenders by hand when the exercise says so; a bot never does.</summary>
@@ -478,6 +494,21 @@ public sealed class ComplianceRegister
         }
 
         return (banked, forfeited);
+    }
+
+    /// <summary>Takes away the offsets above what the plan carries over (the carry-over limit), returning how many.</summary>
+    private decimal ForfeitOffsets(Company company, decimal carried)
+    {
+        decimal forfeited = _simulation.Ledger.Available(company, Product.Offset) - carried;
+
+        if (forfeited <= 0m)
+        {
+            return 0m;
+        }
+
+        _simulation.Ledger.Consume(company, Product.Offset, forfeited);
+
+        return forfeited;
     }
 
     private void RequireYear(int year)

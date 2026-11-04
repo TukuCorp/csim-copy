@@ -402,7 +402,7 @@ public sealed class SimulationRun
                 {
                     decimal cap = AllocationPlan.CapOnPath(next, fromCap, fromYear, year);
 
-                    return cap - AllocationPlan.FreeCakeFor(Simulation, next, year, cap);
+                    return Math.Max(0m, cap - AllocationPlan.FreeCakeFor(Simulation, next, year, cap));
                 });
             IReadOnlyList<AuctionSchedule.PlannedAuction> lots = Auctions.PlanFrom(fromYear, year => volumes[year]);
             Dictionary<int, decimal> before = later.ToDictionary(year => year, plan.AuctionableVolumeForYear);
@@ -581,11 +581,18 @@ public sealed class SimulationRun
     }
 
     /// <summary>Sends an OTC offer to a named unit; refused outside a running year.</summary>
-    public RunResult SendOffer(Unit seller, Unit buyer, Product product, decimal price, decimal volume)
-    {
-        OtcOffer offer = Otc.Send(seller, buyer, product, price, volume);
+    public RunResult SendOffer(Unit seller, Unit buyer, Product product, decimal price, decimal volume) =>
+        SendOffer(seller, [buyer], product, price, volume);
 
-        return Collect() with { Offer = offer };
+    /// <summary>
+    /// Sends one OTC offer to several named units, a copy each; the result names the first copy, and
+    /// the others share its <see cref="OtcOffer.GroupId"/>.
+    /// </summary>
+    public RunResult SendOffer(Unit seller, IReadOnlyList<Unit> buyers, Product product, decimal price, decimal volume)
+    {
+        IReadOnlyList<OtcOffer> offers = Otc.Send(seller, buyers, product, price, volume);
+
+        return Collect() with { Offer = offers[0] };
     }
 
     /// <summary>Answers an OTC offer: accepting needs a running year, turning it down does not.</summary>

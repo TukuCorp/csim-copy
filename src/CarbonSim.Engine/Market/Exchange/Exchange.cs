@@ -149,6 +149,14 @@ public sealed class Exchange
         return cancelled;
     }
 
+    /// <summary>Every order a company has placed on any book, oldest first, each with what it did.</summary>
+    public IReadOnlyList<OrderHistoryEntry> HistoryOf(Company company)
+    {
+        ArgumentNullException.ThrowIfNull(company);
+
+        return [.. _books.Values.SelectMany(book => book.HistoryOf(company)).OrderBy(entry => entry.Order.Id)];
+    }
+
     /// <summary>Money a company could spend, for callers working out what they can afford.</summary>
     public decimal CashOf(Company company) => _simulation.Cash.Available(company) + _simulation.Cash.CreditLimit(company);
 

@@ -37,17 +37,27 @@ public sealed record PlayerView(
     decimal AllowancesToBeAuctionedThisYear,
     IReadOnlyList<ProductBookView> Books,
     IReadOnlyList<ProductView> TradableProducts,
-    AuctionPriceSummaryView AuctionPrices,
     IReadOnlyList<CounterpartyView> Counterparties,
     IReadOnlyList<OtcOfferView> OffersToAnswer,
     IReadOnlyList<OtcOfferView> MyOffers,
     IReadOnlyList<HoldingView> Holdings,
-    IReadOnlyList<TradeRow> MyTrades,
     IReadOnlyList<LeaderboardRow> Leaderboard,
     SystemInfoView System,
     IReadOnlyList<ChatLine> Messages,
     bool MessagingEnabled)
 {
+    private readonly CurrencyDisplay? _currency;
+
+    /// <summary>
+    /// The currency this run's money is written in: its exercise's own where it names one, and
+    /// otherwise the host's, read when the screen renders.
+    /// </summary>
+    public CurrencyDisplay Currency
+    {
+        get => _currency ?? Display.Currency;
+        init => _currency = value;
+    }
+
     /// <summary>
     /// The auction the run cleared most recently. A section's result is worth reading after the
     /// clock has moved on to the next one, so the screen shows this rather than the current
@@ -62,11 +72,43 @@ public sealed record PlayerView(
     /// </summary>
     public bool YearIsOver => State is "YearEnded" or "GameEnded" || TimeLeftInYear <= TimeSpan.Zero;
 
+    /// <summary>Where the run has got to, in points of the run (year Y runs from Y to Y + 1); null before the first year.</summary>
+    public decimal? RunPosition => PointIn(Year, System.YearLength, TimeLeftInYear);
+
+    /// <summary>
+    /// A point of the run from the year and the time left in it, or null when there is no year to
+    /// place it in. The view's position and the abatement status pill both read this, so the pill and
+    /// the timeline's bar stand at the same moment.
+    /// </summary>
+    public static decimal? PointIn(int year, TimeSpan yearLength, TimeSpan timeLeftInYear) =>
+        year < 1 || yearLength <= TimeSpan.Zero
+            ? null
+            : year + Math.Clamp((decimal)((yearLength - timeLeftInYear) / yearLength), 0m, 1m);
+
+    /// <summary>
+    /// What the average company on the board pays a tonne, or null when the board is hidden. Assumption:
+    /// the dashboard's comparison sets the company's cost per tonne to date beside this average, because
+    /// the original's bar names neither side. Reading the board the player was given keeps a hidden
+    /// board hidden.
+    /// </summary>
+    public decimal? BoardAverageMarginalCost => Leaderboard.Count == 0
+        ? null
+        : Leaderboard.Average(row => row.MarginalCostOfCompliance);
+
     /// <summary>How long until the trainer's warned halt stops trading, or null when none is pending.</summary>
     public TimeSpan? TimeToHalt { get; init; }
 
+    /// <summary>The company's trade history, one row per order, newest first.</summary>
+    public IReadOnlyList<OrderHistoryView> MyOrders { get; init; } = [];
+
     /// <summary>The company's end-of-year report for each year that has started.</summary>
     public IReadOnlyList<CarbonSim.Engine.Finance.CompanyYearReport> CompanyReports { get; init; } = [];
+
+    /// <summary>
+    /// Offers made to the company that are no longer waiting, latest first, so a partner can see one
+    /// another partner took first (audit G3, state Missed) as well as the ones it answered.
+    /// </summary>
+    public IReadOnlyList<OtcOfferView> OffersReceived { get; init; } = [];
 
     /// <summary>The board for each year that has started, beside the whole-run board in <see cref="Leaderboard"/>.</summary>
     public IReadOnlyList<LeaderboardYearView> LeaderboardYears { get; init; } = [];
@@ -256,7 +298,14 @@ public sealed record AbatementView(
     int ExpiresAfterYear,
     string Status,
     decimal AnnualReduction,
-    decimal UpfrontCost);
+    decimal UpfrontCost)
+{
+    /// <summary>The project's life inside the run, oldest first, for the abatement timeline.</summary>
+    public IReadOnlyList<AbatementPhaseView> Phases { get; init; } = [];
+}
+
+/// <summary>A stretch of a project's life, in points of the run: year Y runs from Y to Y + 1.</summary>
+public sealed record AbatementPhaseView(string Status, decimal From, decimal To);
 
 public sealed record AuctionLotView(int Vintage, decimal Volume, bool IsForward);
 
@@ -293,6 +342,23 @@ public sealed record OrderView(
     decimal? StopPrice,
     string Status);
 
+/// <summary>
+/// One order in a company's history: what was asked, and what came of it. Kind and Status are the
+/// engine's names; an OTC offer counts as an order, with Kind "Otc" and its offer state as Status.
+/// </summary>
+public sealed record OrderHistoryView(
+    int Year,
+    ProductView Product,
+    string Kind,
+    string Side,
+    string FillPolicy,
+    decimal? Price,
+    decimal TargetVolume,
+    decimal Cost,
+    decimal Filled,
+    string Status,
+    string Counterparty);
+
 public sealed record TradeRow(
     int Year,
     string Channel,
@@ -327,6 +393,12 @@ public sealed record ProductBookView(
     /// <summary>The price of the product's latest deal in either market, exchange or OTC.</summary>
     public decimal? MarketLastTrade { get; init; }
 
+    /// <summary>The highest price among the OTC offers still open for the product, or null when none is.</summary>
+    public decimal? OtcBestBid { get; init; }
+
+    /// <summary>Where the product has cleared at auction; null for offsets and before its first sale.</summary>
+    public AuctionPriceSummaryView? AuctionPrices { get; init; }
+
     /// <summary>How many orders the book has taken: those that traded and those still resting.</summary>
     public int OrdersAccepted { get; init; }
 
@@ -343,8 +415,8 @@ public sealed record BookLevelsView(IReadOnlyList<BookLevelView> Bids, IReadOnly
 /// <summary>One product's price range in one virtual month of a year, for the price chart's candles.</summary>
 public sealed record PeriodPriceView(int Year, int Month, decimal Open, decimal High, decimal Low, decimal Close, decimal Volume);
 
-/// <summary>Where the auctions have cleared, for the exchange screen's summary strip.</summary>
-public sealed record AuctionPriceSummaryView(decimal? Low, decimal? High, decimal? Average, decimal? Last, decimal? ThisYearAverage);
+/// <summary>Where one vintage has cleared at auction, for the exchange screen's summary strip.</summary>
+public sealed record AuctionPriceSummaryView(decimal Low, decimal Cleared, decimal High, decimal Average);
 
 /// <summary>A unit another company owns, which an offer may be addressed to.</summary>
 public sealed record CounterpartyView(int UnitId, string UnitName, string CompanyName, string SectorName, bool Automated)
@@ -393,7 +465,32 @@ public sealed record LeaderboardYearView(int Year, IReadOnlyList<LeaderboardRow>
 
 public sealed record ChatLine(int Year, string From, string Text);
 
-public sealed record SectorView(string Name, decimal EmissionShare, int Units, decimal FreeAllocationThisYear);
+public sealed record SectorView(string Name, decimal EmissionShare, int Units, decimal FreeAllocationThisYear)
+{
+    /// <summary>The sector's benchmark and AI settings; none for a sector that sets neither.</summary>
+    public SectorSettingsView Settings { get; init; } = SectorSettingsView.None;
+}
+
+/// <summary>
+/// A sector's intensity benchmark and AI distribution as the screens read them: this year's benchmark
+/// (null when the sector is allocated by share) and its yearly change, and the AI share it asked for
+/// (null when each company named its own owner) with how many of its companies the AI runs and at
+/// what difficulty (null for the exercise's).
+/// </summary>
+public sealed record SectorSettingsView(
+    decimal? IntensityBenchmark,
+    decimal IntensityGrowth,
+    decimal? AiShare,
+    int AiCompanies,
+    int Companies,
+    string? AiDifficulty)
+{
+    public static SectorSettingsView None { get; } = new(null, 0m, null, 0, 0, null);
+
+    public bool HasBenchmark => IntensityBenchmark is not null;
+
+    public bool HasAi => AiShare is not null || AiDifficulty is not null;
+}
 
 public sealed record SystemInfoView(
     string Name,
@@ -425,6 +522,12 @@ public sealed record SystemInfoView(
 
     /// <summary>Multiple of the year's average allowance price a tonne short costs; zero when the rule is off.</summary>
     public decimal CarbonPenaltyMultiplier { get; init; }
+
+    /// <summary>Share of each vintage the government withheld from the auction schedule; zero when none.</summary>
+    public decimal GovernmentReservePercent { get; init; }
+
+    /// <summary>The most offsets carried into the next year, as a share of the obligation; null when there is no limit.</summary>
+    public decimal? OffsetCarryOverLimit { get; init; }
 
     /// <summary>How far an order without a price may move from the last trade; null when it is the band.</summary>
     public decimal? MarketOrderVariationLimit { get; init; }

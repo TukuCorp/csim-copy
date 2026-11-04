@@ -1,0 +1,64 @@
+@page "/admin/run/{SimulationId:guid}/shocks"
+@layout AdminLayout
+@inherits AdminFunctionPage
+
+@if (Run is not { } run)
+{
+    <p class="muted">@Strings["AdminSelectRunHint"]</p>
+}
+else
+{
+    <PageTitle>@Strings["AdminShock"]</PageTitle>
+    <h1>@Strings["AdminShock"]</h1>
+
+    <div class="cards">
+        <section class="card">
+            <h2>@Strings["AdminShock"]</h2>
+            <label for="shock-unit">
+                @Strings["UnitName"]
+                <select id="shock-unit" @bind="_shockUnitId">
+                    @foreach (AdminUnitView unit in run.Units)
+                    {
+                        <option value="@unit.Id">@unit.Label</option>
+                    }
+                </select>
+            </label>
+            <label for="shock-year">@Strings["AdminShockYear"]<input id="shock-year" type="text" inputmode="decimal" min="1" max="@run.Years" @bind="_shockYear" @bind:culture="CultureInfo.CurrentCulture" /></label>
+            <label for="shock-tonnes">@Strings["AdminShockTonnes"]<input id="shock-tonnes" type="text" inputmode="decimal" @bind="_shockTonnes" @bind:culture="CultureInfo.CurrentCulture" /></label>
+            <button class="button" @onclick="ApplyShockAsync">@Strings["AdminApply"]</button>
+            @if (_shockNotice is { } shock)
+            {
+                <p class="notice @(shock.IsError ? "notice-error" : "notice-status")" role="status">@shock.Text</p>
+            }
+        </section>
+    </div>
+}
+
+@code {
+    private ConsoleNotice? _shockNotice;
+    private int _shockUnitId;
+    private int _shockYear = 1;
+    private decimal _shockTonnes;
+
+    protected override void OnParametersSet()
+    {
+        if (Run is { Units.Count: > 0 } run)
+        {
+            _shockUnitId = Selected(_shockUnitId, run.Units.Select(unit => unit.Id));
+        }
+    }
+
+    private Task ApplyShockAsync()
+    {
+        if (Run is not { } run || _shockUnitId <= 0)
+        {
+            _shockNotice = new ConsoleNotice(Strings["AdminChooseUnit"], IsError: true);
+            return Task.CompletedTask;
+        }
+
+        return ActAsync(
+            session => session.ApplyShockAsync(SimulationId, _shockUnitId, _shockYear, _shockTonnes),
+            Strings["AdminShockAppliedToUnit", UnitName(run, _shockUnitId), _shockYear, Display.Tonnes(_shockTonnes)],
+            notice => _shockNotice = notice);
+    }
+}

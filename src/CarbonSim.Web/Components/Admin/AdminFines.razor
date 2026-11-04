@@ -1,0 +1,70 @@
+@page "/admin/run/{SimulationId:guid}/fines"
+@layout AdminLayout
+@inherits AdminFunctionPage
+
+@if (Run is not { } run)
+{
+    <p class="muted">@Strings["AdminSelectRunHint"]</p>
+}
+else
+{
+    <PageTitle>@Strings["AdminIssueFine"]</PageTitle>
+    <h1>@Strings["AdminIssueFine"]</h1>
+
+    <div class="cards">
+        <section class="card">
+            <h2>@Strings["AdminIssueFine"]</h2>
+            <label for="fine-unit">
+                @Strings["UnitName"]
+                <select id="fine-unit" @bind="_fineUnitId">
+                    @foreach (AdminUnitView unit in run.Units)
+                    {
+                        <option value="@unit.Id">@unit.Label</option>
+                    }
+                </select>
+            </label>
+            <label for="fine-amount">@Strings["AdminFineAmount"]<input id="fine-amount" type="text" inputmode="decimal" @bind="_fineAmount" @bind:culture="CultureInfo.CurrentCulture" /></label>
+            <label for="fine-description">@Strings["AdminFineDescription"]<input id="fine-description" type="text" @bind="_fineDescription" /></label>
+            <button class="button" @onclick="IssueFineAsync">@Strings["AdminIssueFine"]</button>
+            @if (_fineNotice is { } fine)
+            {
+                <p class="notice @(fine.IsError ? "notice-error" : "notice-status")" role="status">@fine.Text</p>
+            }
+        </section>
+    </div>
+}
+
+@code {
+    private ConsoleNotice? _fineNotice;
+    private int _fineUnitId;
+    private decimal _fineAmount = 10_000m;
+    private string _fineDescription = string.Empty;
+
+    protected override void OnParametersSet()
+    {
+        if (Run is { Units.Count: > 0 } run)
+        {
+            _fineUnitId = Selected(_fineUnitId, run.Units.Select(unit => unit.Id));
+        }
+    }
+
+    private Task IssueFineAsync()
+    {
+        if (Run is not { } run || _fineUnitId <= 0)
+        {
+            _fineNotice = new ConsoleNotice(Strings["AdminChooseUnit"], IsError: true);
+            return Task.CompletedTask;
+        }
+
+        if (string.IsNullOrWhiteSpace(_fineDescription))
+        {
+            _fineNotice = new ConsoleNotice(Strings["AdminFineNeedsDescription"], IsError: true);
+            return Task.CompletedTask;
+        }
+
+        return ActAsync(
+            session => session.IssueFineAsync(SimulationId, _fineUnitId, _fineAmount, _fineDescription),
+            Strings["AdminFinedUnit", UnitName(run, _fineUnitId), Currency.Money(_fineAmount)],
+            notice => _fineNotice = notice);
+    }
+}
