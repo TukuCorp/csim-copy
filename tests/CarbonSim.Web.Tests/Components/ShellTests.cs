@@ -105,6 +105,9 @@ public sealed class ShellTests : ScreenTestContext
     public void The_top_bar_shows_the_virtual_date_a_quarter_of_the_year_in()
     {
         // The original's calendar runs from January 1 and turns to April 1 as the second quarter opens.
+        // The culture is pinned: the day's format comes from it, and a host without en-US data (Linux
+        // under the invariant culture) writes "April 01".
+        using CultureScope culture = new("en-US");
         View = View with { Year = 1, TimeLeftInYear = View.System.YearLength * 0.75 };
 
         IRenderedComponent<TopBar> bar = RenderComponent<TopBar>(parameters => parameters.AddCascadingValue(Snapshot));
