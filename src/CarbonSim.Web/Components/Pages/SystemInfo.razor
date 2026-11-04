@@ -33,6 +33,7 @@ else
                 <div><dt>@Strings["AuctionDuration"]</dt><dd>@Display.Duration(view.System.AuctionDuration)</dd></div>
                 <div><dt>@Strings["VolatilityBand"]</dt><dd>@Display.Percent(view.System.VolatilityBand)</dd></div>
                 <div><dt>@Strings["InterestRate"]</dt><dd>@Display.Percent(view.System.OverdraftInterestRate)</dd></div>
+                <div id="info-government-reserve"><dt>@Strings["GovernmentReservePercent"]</dt><dd>@Display.Percent(view.System.GovernmentReservePercent)</dd></div>
                 <div><dt>@Strings["GovernmentReserveToAuctionPercent"]</dt><dd>@Display.Percent(view.System.GovernmentReserveToAuctionPercent)</dd></div>
                 <div><dt>@Strings["ForwardVintageShare"]</dt><dd>@Display.Percent(view.System.ForwardVintageShare)</dd></div>
                 @if (view.System.CarbonPenaltyMultiplier > 0m)

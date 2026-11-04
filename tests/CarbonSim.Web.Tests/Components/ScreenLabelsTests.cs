@@ -90,6 +90,14 @@ public sealed class ScreenLabelsTests : ScreenTestContext
         RenderSystemInfo().Find("#info-offset-carry-over").TextContent.Should().Contain(Display.Percent(0.05m));
     }
 
+    [Fact]
+    public void System_info_shows_the_share_of_each_vintage_the_government_withholds()
+    {
+        View = View with { System = View.System with { GovernmentReservePercent = 0.1m } };
+
+        RenderSystemInfo().Find("#info-government-reserve").TextContent.Should().Contain(Display.Percent(0.1m));
+    }
+
     private IRenderedComponent<SystemInfo> RenderSystemInfo() =>
         RenderComponent<SystemInfo>(parameters => parameters
             .AddCascadingValue(Snapshot)

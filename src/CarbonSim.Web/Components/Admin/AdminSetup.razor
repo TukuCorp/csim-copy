@@ -91,6 +91,13 @@ else
                     </dd>
                 </div>
                 <div>
+                    <dt><label for="setup-government-reserve">@Strings["GovernmentReservePercent"]</label></dt>
+                    <dd>
+                        <input id="setup-government-reserve" type="text" inputmode="decimal" value="@Percent(Draft.Parameters.GovernmentReservePercent ?? 0m)" @onchange="e => SetPercent(e.Value?.ToString(), v => Draft.Parameters.GovernmentReservePercent = v)" />
+                        <span class="muted small hint">@Strings["GovernmentReserveHint"]</span>
+                    </dd>
+                </div>
+                <div>
                     <dt><label for="setup-reserve-to-auction">@Strings["GovernmentReserveToAuctionPercent"]</label></dt>
                     <dd>
                         <input id="setup-reserve-to-auction" type="text" inputmode="decimal" value="@Percent(Draft.Parameters.GovernmentReserveToAuctionPercent)" @onchange="e => SetPercent(e.Value?.ToString(), v => Draft.Parameters.GovernmentReserveToAuctionPercent = v)" />

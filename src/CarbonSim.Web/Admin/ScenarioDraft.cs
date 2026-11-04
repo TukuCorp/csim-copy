@@ -80,6 +80,9 @@ public sealed class DraftParameters
     /// <summary>The most offsets carried into the next year, as a share of the obligation (absent means no limit).</summary>
     public decimal? OffsetCarryOverLimit { get; set; }
 
+    /// <summary>Share of each vintage withheld from the auction schedule (absent means none).</summary>
+    public decimal? GovernmentReservePercent { get; set; }
+
     public decimal? BankingLimit { get; set; }
 
     public decimal? PenaltyPerTonne { get; set; }

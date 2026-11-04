@@ -586,4 +586,6 @@
   <data name="UnitAbatementHint" xml:space="preserve"><value>Offered to this unit beside its sector's menu. The reduction is a share of the unit's baseline, written as a fraction (0.1 is 10%).</value></data>
   <data name="OffsetCarryOverLimitPercent" xml:space="preserve"><value>Offsets kept for next year (share of obligation)</value></data>
   <data name="OffsetCarryOverHint" xml:space="preserve"><value>Leave it empty and every unused offset stays for next year; above the share, the rest is lost at the year end.</value></data>
+  <data name="GovernmentReservePercent" xml:space="preserve"><value>Government reserve kept out of the auctions (share)</value></data>
+  <data name="GovernmentReserveHint" xml:space="preserve"><value>The share of each year's auction volume the government holds back. It is only sold if the re-offer share below puts it into a later auction.</value></data>
 </root>

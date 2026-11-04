@@ -81,6 +81,7 @@ public static class SimulationMapper
             AutomaticBanking = parameters.AutomaticBanking,
             UnlimitedBudget = parameters.UnlimitedBudget,
             OffsetCarryOverLimit = parameters.OffsetCarryOverLimit,
+            GovernmentReservePercent = parameters.GovernmentReservePercent,
                     OverdraftInterestRate = parameters.OverdraftInterestRate,
                 },
             ],
@@ -728,7 +729,8 @@ public static class SimulationMapper
                     parameters.ForwardVintageShares ?? [],
                     parameters.AutomaticBanking,
                     parameters.UnlimitedBudget,
-                    parameters.OffsetCarryOverLimit)),
+                    parameters.OffsetCarryOverLimit,
+                    parameters.GovernmentReservePercent)),
             [
                 .. run.Sectors
                     .OrderBy(sector => sector.Name, StringComparer.Ordinal)

@@ -956,6 +956,7 @@ public sealed class PlayerSession : IPlayerSession
             CarbonPenaltyMultiplier = parameters.CarbonPenaltyMultiplier,
             MarketOrderVariationLimit = parameters.MarketOrderVariationLimit,
             OffsetCarryOverLimit = parameters.OffsetCarryOverLimit,
+            GovernmentReservePercent = parameters.GovernmentReservePercent,
             EmissionVariationRange = parameters.EmissionVariationRange,
             ExchangeAccess = parameters.ExchangeAccess,
             OtcAccess = parameters.OtcAccess,

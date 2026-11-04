@@ -245,7 +245,7 @@ public sealed class RoundTripTests
     }
 
     [Fact]
-    public async Task The_offset_carry_over_limit_and_the_offsets_it_forfeited_survive_the_trip()
+    public async Task The_batch_e_rules_and_the_offsets_forfeited_survive_the_trip()
     {
         using SqliteTestDatabase database = new();
         TrainingRun run = TrainingRun.Start(Scenario);
@@ -256,7 +256,7 @@ public sealed class RoundTripTests
         {
             TradingSystem = captured.TradingSystem with
             {
-                Parameters = captured.TradingSystem.Parameters with { OffsetCarryOverLimit = 0.05m },
+                Parameters = captured.TradingSystem.Parameters with { OffsetCarryOverLimit = 0.05m, GovernmentReservePercent = 0.1m },
             },
             Compliance = captured.Compliance with
             {
@@ -267,6 +267,7 @@ public sealed class RoundTripTests
         SimulationSnapshot loaded = await SaveAndLoad(database, saved);
 
         loaded.TradingSystem.Parameters.OffsetCarryOverLimit.Should().Be(0.05m);
+        loaded.TradingSystem.Parameters.GovernmentReservePercent.Should().Be(0.1m);
         loaded.Compliance.Results.Should().ContainSingle().Which.OffsetsForfeited.Should().Be(300_000m);
     }
 
@@ -289,6 +290,7 @@ public sealed class RoundTripTests
         rules.AutomaticBanking.Should().BeTrue();
         rules.UnlimitedBudget.Should().BeFalse();
         rules.OffsetCarryOverLimit.Should().BeNull();
+        rules.GovernmentReservePercent.Should().Be(0m);
     }
 
     [Fact]

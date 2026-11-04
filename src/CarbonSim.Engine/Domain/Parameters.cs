@@ -161,6 +161,14 @@ public sealed record Parameters
     public required decimal OverdraftInterestRate { get; init; }
 
     /// <summary>
+    /// Share of each vintage's auctionable volume the government withholds when the auctions are laid
+    /// out (audit E12; catalog `GovernmentReservePercent`). It stays in the reserve, where
+    /// <see cref="GovernmentReserveToAuctionPercent"/> may offer it again. Zero, the default, schedules
+    /// the whole volume.
+    /// </summary>
+    public decimal GovernmentReservePercent { get; init; }
+
+    /// <summary>
     /// Share of the government's reserve, including volume an auction could not sell, that is
     /// offered again in the next auction. Zero leaves the reserve untouched, as it was before
     /// this setting existed.
@@ -387,6 +395,11 @@ public sealed record Parameters
                 "governmentReserveToAuctionPercent",
                 "must be between 0 and 1",
                 GovernmentReserveToAuctionPercent));
+        }
+
+        if (GovernmentReservePercent is < 0m or > 1m)
+        {
+            errors.Add(Message("governmentReservePercent", "must be between 0 and 1", GovernmentReservePercent));
         }
 
         if (AutoResumeAfterAuction < TimeSpan.Zero)

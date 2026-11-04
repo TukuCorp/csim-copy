@@ -36,13 +36,25 @@ public sealed class RemainingRulesSetupTests : AdminScreenTestContext
     }
 
     [Fact]
+    public void The_government_reserve_is_typed_as_a_percentage()
+    {
+        IRenderedComponent<AdminSetup> page = RenderComponent<AdminSetup>();
+
+        page.Find("#setup-government-reserve").Change("10");
+
+        Parameters.GovernmentReservePercent.Should().Be(0.1m);
+    }
+
+    [Fact]
     public void The_draft_carries_the_batch_e_rules_through_to_the_engine()
     {
         ScenarioDraft draft = ScenarioDraft.Parse(File.ReadAllText(Path.Combine("scenarios", "vietnam-2024.json")));
         draft.Parameters.OffsetCarryOverLimit = 0.05m;
+        draft.Parameters.GovernmentReservePercent = 0.1m;
 
         Simulation simulation = ScenarioLoader.LoadJson(draft.ToJson(), "draft");
 
         simulation.Rules.OffsetCarryOverLimit.Should().Be(0.05m);
+        simulation.Rules.GovernmentReservePercent.Should().Be(0.1m);
     }
 }

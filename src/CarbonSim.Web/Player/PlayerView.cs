@@ -426,6 +426,9 @@ public sealed record SystemInfoView(
     /// <summary>Multiple of the year's average allowance price a tonne short costs; zero when the rule is off.</summary>
     public decimal CarbonPenaltyMultiplier { get; init; }
 
+    /// <summary>Share of each vintage the government withheld from the auction schedule; zero when none.</summary>
+    public decimal GovernmentReservePercent { get; init; }
+
     /// <summary>The most offsets carried into the next year, as a share of the obligation; null when there is no limit.</summary>
     public decimal? OffsetCarryOverLimit { get; init; }
 

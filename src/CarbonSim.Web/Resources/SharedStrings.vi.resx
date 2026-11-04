@@ -586,4 +586,6 @@
   <data name="UnitAbatementHint" xml:space="preserve"><value>Được chào cho cơ sở này bên cạnh danh mục của ngành. Mức giảm là tỷ lệ của phát thải cơ sở, viết dưới dạng phân số (0,1 là 10%).</value></data>
   <data name="OffsetCarryOverLimitPercent" xml:space="preserve"><value>Tín chỉ bù trừ được giữ sang năm sau (tỷ lệ nghĩa vụ)</value></data>
   <data name="OffsetCarryOverHint" xml:space="preserve"><value>Để trống thì mọi tín chỉ bù trừ chưa dùng đều được giữ sang năm sau; phần vượt tỷ lệ sẽ bị hủy vào cuối năm.</value></data>
+  <data name="GovernmentReservePercent" xml:space="preserve"><value>Dự trữ chính phủ không đưa ra đấu giá (tỷ lệ)</value></data>
+  <data name="GovernmentReserveHint" xml:space="preserve"><value>Tỷ lệ khối lượng đấu giá mỗi năm mà chính phủ giữ lại. Phần này chỉ được bán khi tỷ lệ đấu giá lại bên dưới đưa nó vào một phiên đấu giá sau.</value></data>
 </root>

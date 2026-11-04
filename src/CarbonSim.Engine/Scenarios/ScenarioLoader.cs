@@ -177,6 +177,7 @@ public static class ScenarioLoader
             CarbonPenaltyMultiplier = file.CarbonPenaltyMultiplier ?? 0m,
             MarketOrderVariationLimit = file.MarketOrderVariationLimit,
             OffsetCarryOverLimit = file.OffsetCarryOverLimit,
+            GovernmentReservePercent = file.GovernmentReservePercent ?? 0m,
             FreeAllocationShareByYear = file.FreeAllocationShareByYear ?? [],
             EmissionVariationRange = file.EmissionVariationRange ?? 0m,
             LinearCapReduction = file.LinearCapReduction ?? false,
