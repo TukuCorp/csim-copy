@@ -148,6 +148,49 @@ Also open the player screens once in each language (the Tiếng Việt / English
 Vietnamese is complete; the figures are grouped and the decimal separator is a comma, and the bid
 and order boxes accept numbers written the Vietnamese way.
 
+### 2.4 Two more rules on the setup screen: offset carry-over and the government reserve
+
+Both rules are off by default, so an exercise built without touching them plays exactly as before.
+Both are set on **New exercise** (Bài tập mới) only. They cannot be changed once the exercise is
+created: **End-of-year system modifications** does not offer them, and the console's **Rules of the
+exercise** (Quy định của bài tập) panel on the Controls page does not list them. Players see them on
+**System info** (Thông tin hệ thống): the reserve line always (0.0% by default), the carry-over line
+only when a limit is set.
+
+| Setting on New exercise | Vietnamese label | Default | Where it sits |
+|---|---|---|---|
+| **Offsets kept for next year (share of obligation)** | Tín chỉ bù trừ được giữ sang năm sau (tỷ lệ nghĩa vụ) | Empty: no limit | Directly under **Offset usage limit**, above **Banking limit** |
+| **Government reserve kept out of the auctions (share)** | Dự trữ chính phủ không đưa ra đấu giá (tỷ lệ) | 0% | Directly above **Government reserve re-offered at auction (share)** |
+
+Type either one as a percentage: 5 and 5% both mean five per cent. A downloaded scenario file
+carries them as `offsetCarryOverLimit` and `governmentReservePercent`, as shares (0.05 is 5%).
+
+**Offsets kept for next year.** At each year end, after the surrender, a company keeps at most this
+share of its year's obligation in offsets. Any offsets above that are taken away. Leave the box empty
+and every unused offset carries over, which was the only behaviour before. A company with no
+obligation that year keeps all its offsets. AI companies are bound by the limit too.
+
+A worked example from a check run: a company owed 2,550,258 t, held 2,051,005 offsets, and played
+with a 10% offset usage limit and a 5% carry-over limit. The year end surrendered 255,026 offsets
+(10% of the obligation), kept 127,513 (5%) and took the other 1,668,466 away.
+
+Tell the room about this rule before the first year end. No screen warns a team beforehand, and no
+screen reports the loss afterwards. **Surrender and banking** shows the offsets a team may
+surrender, but not how many it will lose. After the year end, its **Forfeited** (Bị thu hồi) line
+counts allowances only, so the lost offsets are not in it (in the check run it read 0). The only sign
+is the offset holding on **Company management** (Quản lý công ty), which drops at the year end.
+
+**Government reserve kept out of the auctions.** When the auctions are laid out, the government
+holds back this share of each year's auction volume. That volume goes into the government reserve
+instead of into the auction lots. It is only ever sold if **Government reserve re-offered at
+auction** is above 0%, which offers that share of the reserve again in a later auction. The shipped scenario
+re-offers 0%, so with that scenario a reserve share simply means fewer allowances for sale each year.
+The free allocation is not affected. The same share also applies when you change later years from
+**Changes to the years still to come**. To see the effect, look at the **Government reserve** (Dự trữ
+của chính phủ) table on **System info**. In the check run with a 10% reserve, the vintage not yet
+auctioned showed 3,348,193 held out of 33,481,926 issued: exactly 10%. Once a vintage has been
+auctioned, its held figure also includes whatever the auctions did not sell.
+
 ## 3. The two-day agenda
 
 The shape below follows the deck: an hour of training, then a short practice run on day one, and a
@@ -187,10 +230,11 @@ abatement, four auctions, exchange trading, OTC, and a short debrief.
    listed, and can cancel one while the window is open; all winners pay the same clearing price. An
    alert on every screen gives the result when the auction closes.
 3. **Exchange.** Anytime while the clock runs, teams place market, limit and stop-loss orders, with
-   partial fills and immediate-or-cancel, inside a volatility band around the exchange's own last
+   partial fills, immediate-or-cancel or all-or-none (section 5.1), inside a volatility band around the exchange's own last
    price (anchored on the auction floor before the first trade). The price chart draws one candle
    per virtual month.
-4. **OTC.** A team can send a named company an offer to sell; the other side accepts or rejects.
+4. **OTC.** A team can send an offer to sell to one or more named companies; the first to accept
+   takes the whole offer (section 5.1).
 5. **Debrief.** Halt with a warning, close the year, and read the leaderboard and the system report
    before opening the next year.
 
@@ -263,11 +307,39 @@ The clock, the halt and the market switches are on the Controls page (/admin/run
   offer resting in it and hands back what it had set aside; the players' menu drops the entry at
   once. The bots stop trading there too.
 
+### 4.1 The console menu, page by page
+
+Since November 2026 the console's functions are separate pages in the left-hand menu, rather than
+cards on one long Controls page. The forms and buttons on them are unchanged. The menu names, in the
+order they appear, with the Vietnamese the console shows when it is switched to Tiếng Việt:
+
+| Menu entry | Vietnamese | What is on the page |
+|---|---|---|
+| Controls | Điều khiển | The clock (start, pause, run, set the clock), the halt, close the year, end the exercise, the three market switches, and the **Rules of the exercise** panel |
+| Message to players | Thông báo tới người chơi | Your message to everyone or one company, and the **Player messaging** (Tin nhắn của người chơi) switch |
+| Fine a unit | Phạt một đơn vị | The fine form |
+| Hand out offsets | Cấp tín chỉ bù trừ | Choose a unit, type a volume |
+| Add abatement for a unit | Thêm biện pháp giảm phát thải cho một đơn vị | Buying a project for a team, and **Add or change a sector's abatement project** (Thêm hoặc sửa dự án giảm phát thải của ngành) |
+| End-of-year modification | Điều chỉnh cuối năm | A change to one unit's emissions for a chosen year (the shock) |
+| End-of-year system modifications | Điều chỉnh hệ thống cuối năm | The offset, banking and penalty rules, **Changes to the years still to come** (Thay đổi cho các năm sắp tới), and **Change the rules** (Thay đổi quy định) for the collar |
+| Automatic trading | Tự động giao dịch | One AutoTrade switch per unit |
+| Live markets | Thị trường trực tiếp | The trainer's view of the auction and the books |
+| Reports | Báo cáo | The reports and CSV exports |
+| Surrender status by company | Trạng thái giao nộp theo công ty | Who has set a surrender, obligations and penalties |
+
+Two entries are easy to confuse. **End-of-year modification** is the single-unit emissions shock.
+**End-of-year system modifications** holds the rules for the whole system. The run header's
+**Messages** (Tin nhắn) link opens **Message to players**.
+
+Each market switch on Controls now says what it will do: **Close the exchange** / **Open the
+exchange** (Đóng / Mở sàn giao dịch), **Close the OTC market** / **Open the OTC market** (Đóng / Mở
+thị trường OTC), and **Hide the leaderboard** / **Show the leaderboard** (Ẩn / Hiện bảng xếp hạng).
+
 ## 5. What to point out on the player screens
 
 - **Dashboard** — finance, compliance, the long/short bar, abatement status, a row for each of the
   team's own auction bids (what it bid, what the lot cleared at, what it won and paid) and its own
-  trades with the side it was on and what they cost. This is the screen to put on the projector at a
+  orders and offers with what each traded for (section 5.1). This is the screen to put on the projector at a
   debrief.
 - **Abatement** — the MACC shows cost per tonne from left (cheap) to right (dear); the status box
   shows what is building, operating, in profit and complete. The opportunities table reads **over
@@ -283,12 +355,13 @@ The clock, the halt and the market switches are on the Controls page (/admin/run
   dashed line; the summary has a row per product, offsets included, with the exchange's bid, last and
   offer and the product's last OTC deal, so the offset discount reads straight off it. The top of the
   book, the last ten trades, and the order form sit beside it. The order form has the original's two
-  flags: **Partial fills accepted** (on by default; off means fill the whole order at once or not at
-  all) and **Immediate or cancel** (take what crosses now and drop the rest instead of resting it). The top bar's last trade is the
+  flags, **Partial fills accepted** (on by default) and **Immediate or cancel**; section 5.1 says what
+  each combination does. The top bar's last trade is the
   latest deal in either market, so an OTC deal shows there too.
 - **OTC market** — offers waiting for an answer and the team's own offers; the product list says how
   much of each product the team has free to offer. Offers go to other people only: AI units are not
-  in the counterparty list, and an offer addressed to one is refused.
+  in the counterparty list, and an offer addressed to one is refused. One offer can go to several
+  companies at once (section 5.1).
 - **Allowance auction history** — once an auction has cleared, how much of it was filled and how
   many bids it drew (kept back while the auction is open, because the bids are sealed).
 - **Company management** — the end-of-year company report: the capital each year opened with, its
@@ -314,8 +387,93 @@ The clock, the halt and the market switches are on the Controls page (/admin/run
   average allowance price (`carbonPenaltyMultiplier`), a separate price limit for market orders
   (`marketOrderVariationLimit`, otherwise the volatility band), and a seeded emission variation
   (`emissionVariationRange`). A free-allocation schedule (`freeAllocationShareByYear`, one share per
-  year) shows this year's share. These four are scenario-file settings; the setup screen does not
-  edit them yet.
+  year) shows this year's share. The setup screen edits all four (section 2.2). The offset carry-over
+  limit and the government reserve share are covered in section 2.4.
+
+### 5.1 What players see since November 2026
+
+These are the screen changes to walk the room through. Vietnamese labels are in brackets.
+
+**Abatement timeline.** The dashboard's **My abatement progress** (Tiến độ giảm phát thải của tôi)
+card and the Abatement page's **Abatement undertaken** (Biện pháp giảm phát thải đã thực hiện) card
+now draw the same timeline. Each project the team has bought gets one bar across every year of the
+exercise. The bar is grey while the project is **Building** (Đang xây dựng), dark blue while it is
+**Operating** (Đang vận hành) and green once it is **In profit** (Đã có lãi). A thin red line marks
+today's date in the exercise. Above each bar: a status pill, the project and unit, the year it was
+bought, its yearly reduction in tonnes, and its upfront cost. The pill shows the status at the red
+line. Use the timeline to show the room that a project bought in year 1 only starts cutting
+emissions after its build time.
+
+**How you compare.** On the dashboard, the compliance card has a small bar chart called **How you
+compare** (Bạn so với các doanh nghiệp khác). It sets **Your company's cost per tonne to date** (Chi
+phí mỗi tấn của doanh nghiệp bạn đến nay) beside the **Leaderboard average cost per tonne** (Chi
+phí mỗi tấn bình quân trên bảng xếp hạng), with both numbers under it. The average is a plain mean
+over the companies on the board. When you hide the leaderboard, the chart disappears too.
+
+**My trade history is one row per order.** The dashboard's **My trade history** (Lịch sử giao dịch
+của tôi) used to list trades. It now lists every exchange order and OTC offer the team made, newest
+first, up to 200 rows, including orders that were cancelled or never filled. The columns are: Year,
+Channel, Vintage, Offsets, Order type, Buy / sell, Partial fills accepted, Limit or stop price, Target
+volume, Cost, Filled, Status and Counterparty. An exchange order's status is **Working** (Đang chờ
+khớp), **Part filled, still working** (Đã khớp một phần, vẫn đang chờ), **Filled** (Đã khớp hết) or
+**Cancelled** (Đã hủy). An OTC row uses the offer's state. The seller sees every offer it sent; the
+buyer sees only offers it accepted. Within one year the exchange orders are listed before the OTC
+offers, because neither market records the time of day.
+
+**Exchange market price strip.** The summary table on **Exchange market** now has three groups of
+columns for each product:
+- **Exchange market**: Best bid, Last trade, Best offer.
+- **OTC market**: OTC last trade, and **Top open offer** (Chào giá cao nhất đang mở). The last trade
+  is the latest OTC deal in that product, whoever made it, and everyone sees it. The top open offer
+  is the highest price among the OTC offers still waiting for an answer that this team sent or was
+  sent. Other companies' offers do not count, so two teams can see different figures.
+- **Allowance auction**: **Lowest price** (Giá thấp nhất), **Latest price** (Giá gần nhất),
+  **Highest price** (Giá cao nhất) and **Average** (Trung bình) of that vintage's auction clearing
+  prices so far. An auction lot that sold nothing is not counted. The average is a plain mean of the
+  clearing prices, not weighted by volume. Offsets are never auctioned, so their auction cells show "-".
+
+The **Allowance auction** block above the table now shows only the collar: **Auction floor price**
+and **Auction ceiling price**. Before November it showed the lowest and highest clearing price once
+there had been one.
+
+**All-or-none orders.** The order form's two flags now combine four ways:
+
+| Partial fills accepted | Immediate or cancel | What the order does |
+|---|---|---|
+| ticked (default) | not ticked | Fills what it can and rests the rest in the book |
+| ticked | ticked | Fills what it can now and cancels the rest |
+| not ticked | not ticked | **All-or-none**: trades only with one counterparty who can take the whole order in one trade, and waits in the book until one comes. It is never part-filled by smaller orders |
+| not ticked | ticked | Fills the whole order at once, from any number of counterparties, or not at all |
+
+Before November, unticking partial fills always meant "now or never". Now it means "wait for one
+counterparty big enough", unless immediate-or-cancel is ticked too. A **Market** order or a
+triggered **Stop loss** that is all-or-none is cancelled if no single counterparty can fill it.
+The screen then only says "Order sent."; the team finds **Cancelled** in **My trade history**.
+In the trade history's **Partial fills accepted** column, all-or-none and fill-or-kill orders both
+read **No**. The bots never place all-or-none orders.
+
+**One OTC offer to several partners.** On **OTC market**, the **Counterparty unit** list (Đơn vị
+giao dịch) now takes more than one unit. Hold Ctrl (Cmd on a Mac) and click to add units. The first
+partner in the list is suggested once. **Send offer** is greyed out while no unit is chosen. Each
+partner gets its own copy of the offer, but the allowances or offsets are set aside only once. The
+first partner to **Accept** (Chấp nhận) takes the whole offer, and every other copy still waiting changes to **Taken by
+another buyer** (Đã được bên mua khác nhận). A partner who presses **Reject** (Từ chối) turns down only its
+own copy; the others stay open. **Withdraw offer** (Rút chào bán) on any copy withdraws every copy.
+The seller's **My offers** (Chào hàng của tôi) lists each copy on its own row. A partner also has
+a new card, **Offers made to you** (Chào bán gửi đến bạn). It lists the offers sent to that team
+that are no longer waiting, and how each ended: **Accepted** (Đã chấp nhận), **Declined** (Đã từ
+chối), **Withdrawn** (Đã rút) or **Taken by another buyer**. Offers still waiting stay in **Offers
+waiting for my answer** (Chào hàng chờ tôi trả lời). The card appears once one offer to the team
+has ended.
+
+**Still open, so do not promise them to the room:**
+- No screen shows offsets that the carry-over limit will remove or has removed (section 2.4).
+- The carry-over limit and the government reserve share are set before the exercise only.
+- The bots never send all-or-none orders or offers to several partners. OTC offers go to people
+  only, as before.
+- The auction **Average** is a plain mean of clearing prices, not weighted by volume.
+- **Top open offer** reads only the OTC offers the team is part of, so it is not a market-wide
+  price.
 
 ## 6. Reports and CSV
 
