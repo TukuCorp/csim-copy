@@ -2207,10 +2207,10 @@ recount files below once they exist. Do not re-read the audits from scratch.
   Batch F, numbers: E6 leaderboard spread inside -40..+40 with the other envelopes held; levers not
   yet swept: abatement menus, offset supply per provider, BAU growth (lesson 6)
   Batch G, decisions taken as assumptions:
-  - [ ] B12 + admin #32 intensity targets (assumption: an optional per-sector tCO2e per unit of output benchmark sets free allocation)
-  - [ ] Admin #30 AI distribution within a sector (assumption: share of a sector's companies run by bots, and their difficulty)
+  - [x] B12 + admin #32 intensity targets (assumption: an optional per-sector tCO2e per unit of output benchmark sets free allocation)
+  - [x] Admin #30 AI distribution within a sector (assumption: share of a sector's companies run by bots, and their difficulty)
   - [ ] Admin #25 server page: health, version, database size, recent log lines (read-only, admin only)
-  - [ ] Admin #38 currency per exercise (code and symbol) instead of host-wide
+  - [x] Admin #38 currency per exercise (code and symbol) instead of host-wide
 - [ ] Build test-first; gate (build 0 warnings, format clean, each test project green after the last
       edit); docs (runbook, tester guide, handover); review and re-score here
 

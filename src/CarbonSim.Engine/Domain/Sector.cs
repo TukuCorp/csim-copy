@@ -108,7 +108,8 @@ public sealed class Sector
     /// <summary>
     /// The sector's benchmark in year 1, in tonnes CO2e per unit of normal operating profit (catalog
     /// `CarbonIntensityTarget`). Set, it replaces the sector's share of the cap: each of its units is
-    /// allocated the benchmark times what it earns in a normal year. Null allocates by share, as before.
+    /// allocated the benchmark times what it earns in a normal year, whatever its allocation factor, and
+    /// the cap no longer bounds what the sector is given. Null allocates by share, as before.
     /// Assumption: the clone has no physical output, so normal operating profit is the output the
     /// benchmark is measured against, which is how the catalog's own label words it.
     /// </summary>

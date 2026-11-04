@@ -569,6 +569,7 @@ else
         _pin = Context.Snapshot.Registration.Pin;
         _draft = await Session.SetupDraftAsync();
         _auctionShare = AuctionShareOf(_draft);
+        ApplyAiShares();
     }
 
     private static decimal? AuctionShareOf(ScenarioDraft? draft) =>
@@ -853,6 +854,7 @@ else
             _openUnit = null;
             _auctionShare = AuctionShareOf(draft);
             _reductionTarget = null;
+            ApplyAiShares();
         }
         catch (ScenarioLoadException exception)
         {

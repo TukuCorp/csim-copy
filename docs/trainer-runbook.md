@@ -55,8 +55,8 @@ too, and each price box names its currency. An export keeps the internal unit so
 not have to guess. When you explain the collar from the deck, give it in the currency on screen
 (100 USD is 2,500,000 dong at 25,000 to the dollar).
 
-An exercise may also name its own currency on **New exercise** (**Currency code**, **Currency sign**,
-**Exchange rate**), which then replaces the host's for that exercise alone: every screen of that run
+An exercise may also name its own currency on **New exercise** (**Three-letter currency code**, **Currency sign**,
+**Conversion rate**), which then replaces the host's for that exercise alone: every screen of that run
 writes and reads money in it, and a run beside it on the same host keeps the host's currency. The
 rate is how much of that currency one unit of the scenario's amounts is worth; leave it empty when the
 scenario is already written in that currency. An empty code leaves the currency to the host, as

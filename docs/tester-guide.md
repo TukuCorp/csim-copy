@@ -96,7 +96,7 @@ Sign in with the trainer account the operator gives you, then open the console a
    downloaded. Upload a file that is not a scenario and check that its problems are listed.
 8. On **New exercise**, give the first sector an **Intensity benchmark** a little under the
    intensity the hint shows, a **Share of companies run by AI** of 50% and an **AI difficulty in
-   this sector**, and set the **Currency code** to EUR with the sign €. Check that the company
+   this sector**, and set the **Three-letter currency code** to EUR with the sign €. Check that the company
    table's owners for that sector follow the share and are locked, create the exercise, and check
    on System info that the sector shows its benchmark and its AI companies and that money is written
    in € EUR. Clear every new box on another exercise and check nothing changed.

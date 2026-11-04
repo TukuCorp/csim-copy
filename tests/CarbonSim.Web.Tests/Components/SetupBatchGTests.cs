@@ -98,6 +98,19 @@ public sealed class SetupBatchGTests : AdminScreenTestContext
     }
 
     [Fact]
+    public void A_scenario_that_arrives_with_an_ai_share_shows_the_owners_the_run_will_get()
+    {
+        string json = File.ReadAllText(Path.Combine("scenarios", "vietnam-2024.json"));
+        int sectors = json.IndexOf("\"emissionShare\":", StringComparison.Ordinal);
+        Session.Draft = ScenarioDraft.Parse(json.Insert(sectors, "\"aiShare\": 0.25, "));
+
+        RenderComponent<AdminSetup>();
+
+        Loaded().Companies.Select(company => company.Owner.Kind == PlayerKind.Ai ? "ai" : "human")
+            .Should().Equal(Draft.Companies.Select(company => company.OwnerKind));
+    }
+
+    [Fact]
     public void The_exercises_currency_code_symbol_and_rate_reach_the_scenario()
     {
         IRenderedComponent<AdminSetup> page = RenderComponent<AdminSetup>();

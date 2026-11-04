@@ -610,9 +610,9 @@
   <data name="AdminOtcSwitchOn" xml:space="preserve"><value>Open the OTC market</value></data>
   <data name="AdminLeaderboardSwitchOff" xml:space="preserve"><value>Hide the leaderboard</value></data>
   <data name="AdminLeaderboardSwitchOn" xml:space="preserve"><value>Show the leaderboard</value></data>
-  <data name="CurrencyCode" xml:space="preserve"><value>Currency code</value></data>
+  <data name="CurrencyCode" xml:space="preserve"><value>Three-letter currency code</value></data>
   <data name="CurrencySymbolLabel" xml:space="preserve"><value>Currency sign</value></data>
-  <data name="ExchangeRate" xml:space="preserve"><value>Exchange rate</value></data>
+  <data name="ExchangeRate" xml:space="preserve"><value>Conversion rate</value></data>
   <data name="SetupCurrencyHint" xml:space="preserve"><value>Three letters, such as VND. Leave it empty to show the host's currency.</value></data>
   <data name="SetupExchangeRateHint" xml:space="preserve"><value>How much of this currency one unit of the scenario's amounts is worth. Leave it empty if the scenario is already written in it.</value></data>
   <data name="CarbonIntensityTarget" xml:space="preserve"><value>Intensity benchmark (t CO2e per unit of normal profit)</value></data>
