@@ -28,13 +28,22 @@ public static class DatabaseBackup
     /// Writes a consistent copy of the database beside the running host and hands back its path. The
     /// caller streams it and closes the stream, which deletes the copy.
     /// </summary>
-    public static async Task<string> CopyAsync(string connectionString, CancellationToken cancellationToken = default)
+    public static Task<string> CopyAsync(string connectionString, CancellationToken cancellationToken = default) =>
+        CopyToFolderAsync(connectionString, Path.Combine(Path.GetTempPath(), "carbonsim-downloads"), "carbonsim", cancellationToken);
+
+    /// <summary>
+    /// Writes a consistent copy of the database into <paramref name="folder"/> under a timestamped
+    /// name starting with <paramref name="prefix"/> and hands back its path. A reset keeps this copy,
+    /// so it lands in the app data folder rather than beside a download.
+    /// </summary>
+    public static async Task<string> CopyToFolderAsync(string connectionString, string folder, string prefix, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
+        ArgumentException.ThrowIfNullOrWhiteSpace(folder);
+        ArgumentException.ThrowIfNullOrWhiteSpace(prefix);
 
-        string folder = Path.Combine(Path.GetTempPath(), "carbonsim-downloads");
         Directory.CreateDirectory(folder);
-        string target = Path.Combine(folder, $"carbonsim-{DateTime.UtcNow:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}.sqlite");
+        string target = Path.Combine(folder, $"{prefix}-{DateTime.UtcNow:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}.sqlite");
 
         await using SqliteConnection source = new(connectionString);
         await source.OpenAsync(cancellationToken).ConfigureAwait(false);

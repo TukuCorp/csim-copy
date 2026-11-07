@@ -10,6 +10,7 @@ using CarbonSim.Engine.Market.Exchange;
 using CarbonSim.Engine.Reporting;
 using CarbonSim.Engine.Run;
 using CarbonSim.Web.Currency;
+using CarbonSim.Web.Infrastructure;
 using CarbonSim.Web.Player;
 using CarbonSim.Web.Simulations;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -464,6 +465,70 @@ public sealed class AdminSession : IAdminSession
         IReadOnlySet<string> inUse = await CurrenciesInUseAsync(cancellationToken).ConfigureAwait(false);
 
         await _currencies.RemoveAsync(code, [.. inUse]).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Deletes every saved exercise, keeping a consistent backup first (admin #25). The backup is
+    /// SQLite's own online copy, so a save in flight cannot tear it; the reset is refused while a
+    /// live exercise is on the shelf, so a run in memory never outlives its save.
+    /// </summary>
+    public async Task<ResetDatabaseResult> ResetDatabaseAsync(string confirmWord, CancellationToken cancellationToken = default)
+    {
+        await RequireAdministratorAsync().ConfigureAwait(false);
+
+        if (!string.Equals(confirmWord, "RESET", StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException("Type RESET to confirm the database reset.");
+        }
+
+        if (DatabaseBackup.RefusalFor(_options.Provider) is { } refusal)
+        {
+            throw new InvalidOperationException(refusal);
+        }
+
+        int live = _runs.Ids.Count;
+
+        if (live > 0)
+        {
+            throw new AdminBusyException(live, $"The database cannot be reset while {live} live exercises are on the shelf; unload them first.");
+        }
+
+        string folder = Path.Combine(_environment.ContentRootPath, "App_Data", "backups");
+        string path = await DatabaseBackup.CopyToFolderAsync(_options.ConnectionString, folder, "carbonsim-backup", cancellationToken).ConfigureAwait(false);
+
+        int deleted = 0;
+
+        using (IServiceScope scope = _scopes.CreateScope())
+        {
+            ISimulationRepository store = scope.ServiceProvider.GetRequiredService<ISimulationRepository>();
+
+            foreach (SimulationSummary summary in await store.ListAsync(cancellationToken).ConfigureAwait(false))
+            {
+                if (await store.DeleteAsync(summary.Id, cancellationToken).ConfigureAwait(false))
+                {
+                    deleted++;
+                }
+            }
+        }
+
+        return new ResetDatabaseResult(Path.GetFileName(path), path, deleted);
+    }
+
+    /// <summary>
+    /// Stops the host (admin #25). The caller passes the lifetime whose StopApplication runs after
+    /// its response is sent, so the administrator reads the acknowledgement, not a dropped connection.
+    /// </summary>
+    public async Task RequestRestartAsync(string confirmWord, IHostApplicationLifetime lifetime, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(lifetime);
+        await RequireAdministratorAsync().ConfigureAwait(false);
+
+        if (!string.Equals(confirmWord, "RESTART", StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException("Type RESTART to confirm the server restart.");
+        }
+
+        lifetime.StopApplication();
     }
 
     /// <summary>Every currency a live run or a saved run is played in.</summary>

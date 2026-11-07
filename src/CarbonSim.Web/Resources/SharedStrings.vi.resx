@@ -713,7 +713,21 @@
   <data name="GlossaryFileHint" xml:space="preserve"><value>Tải tệp thuật ngữ về để sửa rồi tải lên lại. Mỗi ngôn ngữ liệt kê thuật ngữ và nghĩa của nó.</value></data>
   <data name="GlossaryUploaded" xml:space="preserve"><value>Đã tải tệp thuật ngữ lên; trang thuật ngữ của người chơi sẽ hiển thị nội dung này.</value></data>
   <data name="DownloadDatabase" xml:space="preserve"><value>Tải cơ sở dữ liệu</value></data>
-  <data name="DownloadDatabaseHint" xml:space="preserve"><value>Bản sao nhất quán, lấy trong lúc máy chủ vẫn đang ghi. Khởi động lại máy chủ và đặt lại cơ sở dữ liệu cố ý không có ở đây: một việc là điều khiển tiến trình, việc kia là xoá mất bài tập.</value></data>
+  <data name="DownloadDatabaseHint" xml:space="preserve"><value>Bản sao nhất quán, lấy trong lúc máy chủ vẫn đang ghi. Khởi động lại máy chủ và đặt lại cơ sở dữ liệu được giữ ở bên dưới: mỗi việc đều hỏi từ xác nhận trước.</value></data>
+  <data name="AllocationMethod" xml:space="preserve"><value>Phương thức phân bổ</value></data>
+  <data name="AllocationMethodFixed" xml:space="preserve"><value>Phân bổ miễn phí theo phát thải lịch sử; do kịch bản quy định</value></data>
+  <data name="ResetDatabase" xml:space="preserve"><value>Đặt lại cơ sở dữ liệu</value></data>
+  <data name="ResetDatabaseHint" xml:space="preserve"><value>Xóa mọi bài tập đã lưu khỏi cơ sở dữ liệu. Trước tiên máy chủ lưu một bản dự phòng và hiển thị tên tệp. Không thể đặt lại khi đang có bài tập mở trên máy chủ.</value></data>
+  <data name="ResetConfirmWord" xml:space="preserve"><value>Nhập RESET để xác nhận</value></data>
+  <data name="ResetDatabaseButton" xml:space="preserve"><value>Đặt lại cơ sở dữ liệu</value></data>
+  <data name="ResetDatabaseDone" xml:space="preserve"><value>Đã đặt lại cơ sở dữ liệu. Bản dự phòng: {0}.</value></data>
+  <data name="ResetRefusedRunning" xml:space="preserve"><value>Không thể đặt lại khi còn {0} bài tập đang mở trên máy chủ.</value></data>
+  <data name="RestartServer" xml:space="preserve"><value>Khởi động lại máy chủ</value></data>
+  <data name="RestartServerHint" xml:space="preserve"><value>Dừng máy chủ sau khi gửi trả lời. Hãy khởi động lại bằng scripts/run-demo.ps1 hoặc trình quản lý dịch vụ.</value></data>
+  <data name="RestartConfirmWord" xml:space="preserve"><value>Nhập RESTART để xác nhận</value></data>
+  <data name="RestartServerButton" xml:space="preserve"><value>Khởi động lại máy chủ</value></data>
+  <data name="RestartServerAccepted" xml:space="preserve"><value>Máy chủ đang dừng. Hãy khởi động lại bằng scripts/run-demo.ps1 hoặc trình quản lý dịch vụ.</value></data>
+  <data name="ConfirmWordMismatch" xml:space="preserve"><value>Từ vừa nhập chưa đúng. Hãy nhập đúng từ xác nhận.</value></data>
   <data name="ChooseSystem" xml:space="preserve"><value>Chọn hệ thống</value></data>
   <data name="TradingSystems" xml:space="preserve"><value>Các hệ thống giao dịch</value></data>
   <data name="TradingSystemsHint" xml:space="preserve"><value>Mỗi hệ thống có quy tắc, ngành và công ty riêng. Bài tập một hệ thống dùng các mục ở trên; thêm hệ thống thứ hai để chuyển thành bài tập nhiều hệ thống.</value></data>

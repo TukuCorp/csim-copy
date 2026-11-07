@@ -713,7 +713,21 @@
   <data name="GlossaryFileHint" xml:space="preserve"><value>Download the glossary to edit it, then upload it back. Each language lists its terms and what they mean.</value></data>
   <data name="GlossaryUploaded" xml:space="preserve"><value>Glossary uploaded; the player glossary shows it.</value></data>
   <data name="DownloadDatabase" xml:space="preserve"><value>Download the database</value></data>
-  <data name="DownloadDatabaseHint" xml:space="preserve"><value>A consistent copy taken while the host keeps writing. Restarting the server and resetting the database are deliberately not offered here: one is process control and the other destroys the exercise.</value></data>
+  <data name="DownloadDatabaseHint" xml:space="preserve"><value>A consistent copy taken while the host keeps writing. Restarting the server and resetting the database are guarded below: each asks for its confirmation word first.</value></data>
+  <data name="AllocationMethod" xml:space="preserve"><value>Allocation method</value></data>
+  <data name="AllocationMethodFixed" xml:space="preserve"><value>Free allocation by historical emissions; set by the scenario</value></data>
+  <data name="ResetDatabase" xml:space="preserve"><value>Reset database</value></data>
+  <data name="ResetDatabaseHint" xml:space="preserve"><value>Deletes every saved exercise from the database. A backup is taken first and its file name is shown. The reset is refused while a live exercise is on the shelf.</value></data>
+  <data name="ResetConfirmWord" xml:space="preserve"><value>Type RESET to confirm</value></data>
+  <data name="ResetDatabaseButton" xml:space="preserve"><value>Reset the database</value></data>
+  <data name="ResetDatabaseDone" xml:space="preserve"><value>The database was reset. Backup kept as {0}.</value></data>
+  <data name="ResetRefusedRunning" xml:space="preserve"><value>Cannot reset while {0} live exercises are on the shelf.</value></data>
+  <data name="RestartServer" xml:space="preserve"><value>Restart server</value></data>
+  <data name="RestartServerHint" xml:space="preserve"><value>Stops the host after the response is sent. Start it again with scripts/run-demo.ps1 or the service manager.</value></data>
+  <data name="RestartConfirmWord" xml:space="preserve"><value>Type RESTART to confirm</value></data>
+  <data name="RestartServerButton" xml:space="preserve"><value>Restart the server</value></data>
+  <data name="RestartServerAccepted" xml:space="preserve"><value>The host is stopping. Start it again with scripts/run-demo.ps1 or the service manager.</value></data>
+  <data name="ConfirmWordMismatch" xml:space="preserve"><value>That word does not match. Type the confirmation word exactly.</value></data>
   <data name="ChooseSystem" xml:space="preserve"><value>Choose system</value></data>
   <data name="TradingSystems" xml:space="preserve"><value>Trading systems</value></data>
   <data name="TradingSystemsHint" xml:space="preserve"><value>Each system has its own rules, sectors and companies. A run with one system uses the fields above; add a second to turn this exercise into a multi-system one.</value></data>
