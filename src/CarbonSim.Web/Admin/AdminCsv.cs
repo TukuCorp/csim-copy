@@ -39,6 +39,10 @@ public static class AdminCsv
         Row(csv, "Cap", Number(now.Cap), Number(all.Cap));
         Row(csv, "Free allocation", Number(now.FreeAllocation), Number(all.FreeAllocation));
         Row(csv, "Allowances on offer", Number(now.AuctionableVolume), Number(all.AuctionableVolume));
+        if (run.ReserveWithheldToDate > 0m)
+        {
+            Row(csv, "Government reserve withheld", Number(run.ReserveWithheldThisYear), Number(run.ReserveWithheldToDate));
+        }
         Row(csv, "Forecast emissions before abatement", Number(now.BusinessAsUsualEmissions), Number(all.BusinessAsUsualEmissions));
         Row(csv, "Forecast emissions after abatement", Number(now.ForecastEmissions), Number(all.ForecastEmissions));
         Row(csv, "Allowances surrendered", Number(now.AllowancesSurrendered), Number(all.AllowancesSurrendered));
@@ -48,10 +52,13 @@ public static class AdminCsv
         Row(csv, "Banked", Number(now.Banked), Number(all.Banked));
         Row(csv, "Forfeited", Number(now.Forfeited), Number(all.Forfeited));
         Row(csv, "Auction volume", Number(now.AuctionVolume), Number(all.AuctionVolume));
+        Row(csv, "Secondary market sales", Number(now.AllowancesSold), Number(all.AllowancesSold));
         Row(csv, "Auction revenue", Number(now.AuctionRevenue), Number(all.AuctionRevenue));
         Row(csv, "Average allowance price", Number(now.AverageAllowancePrice), Number(all.AverageAllowancePrice));
+        Row(csv, "Average auction price", Number(now.AuctionAveragePrice), Number(all.AuctionAveragePrice));
         Row(csv, "Average offset price", Number(now.AverageOffsetPrice), Number(all.AverageOffsetPrice));
         Row(csv, "Abatement implemented", now.AbatementsImplemented.ToString(CultureInfo.InvariantCulture), all.AbatementsImplemented.ToString(CultureInfo.InvariantCulture));
+        Row(csv, "Abatement undertaken", Number(now.AbatementTonnes), Number(all.AbatementTonnes));
         Row(csv, "Emissions reduced", Number(now.EmissionsReduced), Number(all.EmissionsReduced));
         Row(csv, "Penalties", now.PenaltyCount.ToString(CultureInfo.InvariantCulture), all.PenaltyCount.ToString(CultureInfo.InvariantCulture));
         Row(csv, "Penalty value", Number(now.PenaltyValue), Number(all.PenaltyValue));
