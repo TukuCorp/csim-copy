@@ -334,6 +334,8 @@ public sealed class OrderBook
             throw new ArgumentOutOfRangeException(nameof(request), request.Volume, "An order volume must be greater than zero.");
         }
 
+        Lots.RequireWholeTonnes(request.Volume, nameof(request));
+
         if (request.Kind == OrderKind.Limit && request.Price is null)
         {
             throw new ArgumentException("A limit order needs a price.", nameof(request));

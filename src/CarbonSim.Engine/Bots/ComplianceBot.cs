@@ -299,6 +299,12 @@ public sealed class ComplianceBot
         decimal reservation = _expectedPrice * _settings.AbatementMargin;
         int remainingYears = simulation.Allocation.Years.Count - year + 1;
         decimal shareOfYear = Math.Clamp((decimal)(simulation.YearOffset / simulation.Rules.YearLength), 0m, 1m);
+        // A company that already holds what it owes has no tonne for a costly project to replace;
+        // building one would only leave it with an allowance to sell before the year end. Assumption:
+        // the original's AI abates what it owes (FAQ #8, it acts rationally), and keeps building a
+        // project that pays for itself however long it is. This is what keeps the profitable
+        // outliers the lecture's leaderboard shows from disappearing under the gross-cost basis.
+        bool covered = Shortfall(simulation, year) <= 0m;
 
         foreach (Unit unit in _units)
         {
@@ -316,6 +322,7 @@ public sealed class ComplianceBot
                 // (FAQ #4): the build runs from now, so it has to finish inside the years left.
                 if (simulation.Abatements.HasImplemented(unit, option)
                     || costPerTonne >= reservation
+                    || (covered && costPerTonne >= 0m)
                     || shareOfYear + option.ImplementationYears >= remainingYears)
                 {
                     continue;
@@ -369,9 +376,15 @@ public sealed class ComplianceBot
         // tonnes twice.
         AuctionLot[] current = [.. auction.Lots.Where(lot => lot.Vintage <= year)];
 
-        foreach (AuctionLot lot in current)
+        // One whole-tonne need is split across the lots, with the leftover tonnes going to the first
+        // lots, so the split never invents or loses a tonne (Lot Size).
+        decimal whole = Math.Ceiling(wanted);
+        decimal each = current.Length == 0 ? 0m : Math.Floor(whole / current.Length);
+        decimal leftover = whole - (each * current.Length);
+
+        for (int index = 0; index < current.Length; index++)
         {
-            PlaceBid(simulation, auction, lot, price, wanted / current.Length, actions, year, "position");
+            PlaceBid(simulation, auction, current[index], price, each + (index < leftover ? 1m : 0m), actions, year, "position");
         }
 
     }
@@ -600,7 +613,9 @@ public sealed class ComplianceBot
         OrderBook book = markets.Exchange.Book(product);
         decimal price = book.FitToBand(limitPrice);
         decimal affordable = markets.Exchange.CashOf(_company) / price;
-        decimal wanted = Math.Min(volume, affordable);
+        // The need is rounded up to the next tonne and the cash limit down, so a part-tonne need is
+        // covered without ever asking for more than the money set aside can pay for (Lot Size).
+        decimal wanted = Math.Min(Math.Ceiling(volume), Math.Floor(affordable));
 
         if (wanted <= 0m)
         {
@@ -630,7 +645,9 @@ public sealed class ComplianceBot
     {
         OrderBook book = markets.Exchange.Book(product);
         decimal price = book.FitToBand(limitPrice);
-        decimal wanted = Math.Min(volume, markets.Exchange.HoldingsOf(_company, product));
+        // Offered tonnes are whole and come out of what the company holds; a part-tonne surplus is
+        // left where it is rather than offered (Lot Size).
+        decimal wanted = Math.Min(Math.Floor(volume), Math.Floor(markets.Exchange.HoldingsOf(_company, product)));
 
         if (wanted <= 0m)
         {

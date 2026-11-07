@@ -195,6 +195,14 @@ public sealed class ComplianceRegister
 
         SurrenderPlan plan = Plan(company, year);
 
+        // A surrender names a quantity of compliance instruments, and the smallest lot is one tonne.
+        Lots.RequireWholeTonnes(allowances, nameof(allowances));
+        Lots.RequireWholeTonnes(offsets, nameof(offsets));
+        if (bank is { } amount)
+        {
+            Lots.RequireWholeTonnes(amount, nameof(bank));
+        }
+
         if (allowances < 0m || allowances > plan.AllowancesAvailable)
         {
             throw new ArgumentOutOfRangeException(
@@ -366,7 +374,9 @@ public sealed class ComplianceRegister
     {
         Standing standing = new(_simulation);
         decimal obligation = standing.Emissions(company, year);
-        decimal offsetsAvailable = Math.Min(balance(Product.Offset), standing.OffsetLimit(company, year));
+        // Offsets are surrendered in whole tonnes, so the usage limit (a share of emissions) and what
+        // is held are both cut down to the last whole tonne (Lot Size).
+        decimal offsetsAvailable = Math.Floor(Math.Min(balance(Product.Offset), standing.OffsetLimit(company, year)));
         decimal allowancesAvailable = Standing.UsableVintages(year).Sum(balance);
         bool manual = IsManual(company);
         SurrenderInstruction? instruction = InstructionFor(company, year);

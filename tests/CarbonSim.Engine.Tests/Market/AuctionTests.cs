@@ -110,6 +110,18 @@ public sealed class AuctionTests
     }
 
     [Fact]
+    public void A_bid_has_to_be_for_whole_tonnes()
+    {
+        Simulation simulation = TestSimulation.Build();
+        Auction auction = FirstAuction(simulation);
+
+        Action fractional = () => auction.PlaceBid(simulation.FindUnit(1), 1, 150m, 1_000.5m);
+
+        fractional.Should().Throw<ArgumentOutOfRangeException>().WithMessage("*whole*");
+        auction.Bids.Should().BeEmpty();
+    }
+
+    [Fact]
     public void A_unit_may_bid_several_times_and_bids_are_sealed_until_the_auction_clears()
     {
         Simulation simulation = TestSimulation.Build();

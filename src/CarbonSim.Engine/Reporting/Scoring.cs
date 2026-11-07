@@ -8,9 +8,11 @@ namespace CarbonSim.Engine.Reporting;
 
 /// <summary>
 /// What a company's compliance cost it, and what it is left holding. The cost of compliance is
-/// every compliance-related movement of its money — allowances and offsets it bought, abatement
-/// it paid for or earned from, penalties and fines, interest — less what it made selling
-/// instruments. Dividing that by what it emitted gives the figure the leaderboard ranks on.
+/// the total monies expended on abatements and compliance instruments divided by the compliance
+/// obligation (Glossary, Marginal Cost of Compliance): allowances and offsets bought on any channel,
+/// and what abatement cost it, over what it emitted. Money made selling instruments, penalties,
+/// fines and interest are not expenditure on compliance and do not enter the figure (the board
+/// shows penalties beside it).
 /// Abatement capital is scored over the project's life, a share in each year from the one it was
 /// bought in, as the original's demo shows: a 546k project moved its company's cost by 0.03 a tonne
 /// on about 1.18 Mt. The money itself still leaves the company when the project is bought.
@@ -23,10 +25,6 @@ public static class Scoring
         CashCategory.SecondaryPurchase,
         CashCategory.OtcPurchase,
         CashCategory.AbatementNetRevenue,
-        CashCategory.InstrumentSale,
-        CashCategory.Penalty,
-        CashCategory.Fine,
-        CashCategory.Interest,
     ];
 
     /// <summary>One company's year: emissions, what it spent, and what that costs per tonne.</summary>

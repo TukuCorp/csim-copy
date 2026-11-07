@@ -1,7 +1,7 @@
 {
   "name": "Vietnam ETS Pilot 2024",
   "seed": 20240916,
-  "notes": "Vietnam ETS pilot scenario authored for this project from public documentation only; no content is taken from the CarbonSim application. Parameters follow the ETS parameters slide of the Vietnam trainer deck: cap 355,850,000 t CO2e, 3%/yr cap reduction (the deck states a 15-18% reduction over the term), 90% free allocation, 4 auctions per year, USD 100/300 auction collar, 10% offset limit, banking capped at the compliance obligation, penalty USD 300 plus one allowance, 10% exchange volatility band, and 20-30 minutes per virtual year (this file uses 20). The deck quotes the collar and penalty in US dollars, so the engine internal money unit is the US dollar and the host may display Vietnamese dong instead at a configured rate. Enterprises: the deck says 242 units (about 36 human and 206 AI); this file has 242 units in 242 companies, of which 37 are human and 205 are AI. Term: the deck offers 5-6 years while this file runs 3, so the seeded fidelity run and the Phase 1-4 tests stay short; the term is a trainer setting. Auction window: the deck timeline shows 2:45 windows with 2:15 interims (55% open), while this file opens each auction for 2:15 of a 5:00 section, that is 45% of the year in total open time, which reads the deck 45% of the year as total open time. The window opens at the start of each section, as the original's first auction is open when the year starts and the next one opens on the first day of the next quarter. Sector emission shares follow the covered-emissions split in the ETS Task 9 technical report (power 43%, cement 33%, steel 24%). All company names are original fiction written for this project. AI participants are named AI Sector NN. Unit baseline emissions are placeholders: year-1 business-as-usual totals exactly the cap, split evenly inside each sector, so the fleet starts short by the volume auctioned and the gap widens as the cap falls. Company capital is a placeholder at 500 x the unit baseline emissions, with a credit limit of half that and 7%/yr interest on a negative balance; on this fleet that is about 1.28 bn for a 2.55 Mt unit, roughly fifty times a year of compliance cost at the auction floor, so cash is deliberately not the binding constraint and the exercise turns on abatement and trading rather than on financing. Unit operating profit is a placeholder at 40 currency units per tonne of baseline emissions. Abatement menus are placeholders, sized as a share of each unit baseline and priced per tonne over the project service life. Each sector carries four rungs, shaped like the original's menus (build times from a fraction of a year to several years, some options below the auction floor): a cheap rung at about 5 per tonne for 1% of the baseline that is built in a quarter of a year, so part of it cuts year-one emissions; a rung at about 60-70 per tonne for 4% built in a year; a rung at about 150-160 per tonne for 6-8% built in one to one and a half years, economic once the market tightens; and a dear rung at about 240 per tonne for 10-15% built in two years. A build runs from the moment the project is bought, so a project's first and last years count only the part of the year it operates. Replace these placeholders when the Vietnam instance data or the trainer parameter sheets are available. governmentReserveToAuctionPercent is the share of the government reserve, including volume an auction could not sell, offered again in the next year's auctions; it is 0.0 here: re-offering the reserve re-supplies the volume the price path depends on leaving unsold, and the later vintages stop pricing above the current one once that volume is sold again in later years. Forward-cover bidding, not the reserve, is what carries supply between years. Allocation factors are a placeholder grandfathering pattern, original fiction written for this project: one unit in ten is weighted at 1.5 and the rest at 0.9444, which leaves the forty or so units on the generous basis holding more allowances than they emit. They sell the surplus on the exchange, which is what gives the market a sell side; with every unit on the same basis the whole fleet is short by the same fraction of its baseline and nothing is ever offered, so a human can only buy at auction. The weights are mean-preserving, so the sector cakes and every cap figure are unchanged, and only the split between companies moves. forwardVintageShare is the share of the next year's auctionable volume that a year's last auction sells early as a forward vintage; it is 0.20 here, the share the fidelity calibration measures, and it is a setting of the run so that the host, the bots and every harness build the same schedule. offsetSupplyShare on a unit is the share of its business-as-usual emissions it is handed in offsets each year with its free allocation, the scenario's own offset supply as the original's scenarios carry one: every unit gets 2%, and one company in ten is an offset provider at 12%, above the 10% usage limit, so it has offsets to sell. Together that is about 3% of emissions, inside the 2-3% of the cap the exercise reports surrender. The trainer can still hand out more from the console.",
+  "notes": "Vietnam ETS pilot scenario authored for this project from public documentation only; no content is taken from the CarbonSim application. Parameters follow the ETS parameters slide of the Vietnam trainer deck: cap 355,850,000 t CO2e, 3%/yr cap reduction (the deck states a 15-18% reduction over the term), 90% free allocation, 4 auctions per year, USD 100/300 auction collar, 10% offset limit, banking capped at the compliance obligation, penalty USD 300 plus one allowance, 10% exchange volatility band, and 20-30 minutes per virtual year (this file uses 20). The deck quotes the collar and penalty in US dollars, so the engine internal money unit is the US dollar and the host may display Vietnamese dong instead at a configured rate. Enterprises: the deck says 242 units (about 36 human and 206 AI); this file has 242 units in 242 companies, of which 37 are human and 205 are AI. Term: the deck offers 5-6 years while this file runs 3, so the seeded fidelity run and the Phase 1-4 tests stay short; the term is a trainer setting. Auction window: the deck timeline shows 2:45 windows with 2:15 interims (55% open), while this file opens each auction for 2:15 of a 5:00 section, that is 45% of the year in total open time, which reads the deck 45% of the year as total open time. The window opens at the start of each section, as the original's first auction is open when the year starts and the next one opens on the first day of the next quarter. Sector emission shares follow the covered-emissions split in the ETS Task 9 technical report (power 43%, cement 33%, steel 24%). All company names are original fiction written for this project. AI participants are named AI Sector NN. Unit baseline emissions are placeholders: year-1 business-as-usual totals exactly the cap, split evenly inside each sector, so the fleet starts short by the volume auctioned and the gap widens as the cap falls. Company capital is a placeholder at 500 x the unit baseline emissions, with a credit limit of half that and 7%/yr interest on a negative balance; on this fleet that is about 1.28 bn for a 2.55 Mt unit, roughly fifty times a year of compliance cost at the auction floor, so cash is deliberately not the binding constraint and the exercise turns on abatement and trading rather than on financing. Unit operating profit is a placeholder at 40 currency units per tonne of baseline emissions. Abatement menus are placeholders, sized as a share of each unit baseline and priced per tonne over the project service life. Each sector carries four rungs, shaped like the original's menus (build times from a fraction of a year to several years, some options below the auction floor): a cheap rung that earns 1-3 per tonne net for 1% of the baseline, as several of the original's own options do, built in a quarter of a year so part of it cuts year-one emissions; a rung at about 60-70 per tonne for 4% built in a year; a rung at about 150-160 per tonne for 6-8% built in one to one and a half years, economic once the market tightens; and a dear rung at about 200 per tonne for 10-15% built in two years, priced where the most exposed units can still take it rather than pay the ceiling. Business-as-usual growth is 2-4% a year in every sector, the lower half of the deck's 2-6% band: the full band pushed the dearest bot past the lecture's 40 a tonne. A build runs from the moment the project is bought, so a project's first and last years count only the part of the year it operates. Replace these placeholders when the Vietnam instance data or the trainer parameter sheets are available. governmentReserveToAuctionPercent is the share of the government reserve, including volume an auction could not sell, offered again in the next year's auctions; it is 0.0 here: re-offering the reserve re-supplies the volume the price path depends on leaving unsold, and the later vintages stop pricing above the current one once that volume is sold again in later years. Forward-cover bidding, not the reserve, is what carries supply between years. Allocation factors are a placeholder grandfathering pattern, original fiction written for this project: one unit in ten is weighted at 1.5 and the rest at 0.9444, which leaves the forty or so units on the generous basis holding more allowances than they emit. They sell the surplus on the exchange, which is what gives the market a sell side; with every unit on the same basis the whole fleet is short by the same fraction of its baseline and nothing is ever offered, so a human can only buy at auction. The weights are mean-preserving, so the sector cakes and every cap figure are unchanged, and only the split between companies moves. forwardVintageShare is the share of the next year's auctionable volume that a year's last auction sells early as a forward vintage; it is 0.20 here, the share the fidelity calibration measures, and it is a setting of the run so that the host, the bots and every harness build the same schedule. offsetSupplyShare on a unit is the share of its business-as-usual emissions it is handed in offsets each year with its free allocation, the scenario's own offset supply as the original's scenarios carry one: every unit gets 2%, and one company in ten is an offset provider at 12%, above the 10% usage limit, so it has offsets to sell. Together that is about 3% of emissions, inside the 2-3% of the cap the exercise reports surrender. The trainer can still hand out more from the console.",
   "parameters": {
     "cap": 355850000,
     "annualCapReductionRate": 0.03,
@@ -23,17 +23,17 @@
       {
         "sector": "Power",
         "minAnnualRate": 0.02,
-        "maxAnnualRate": 0.06
+        "maxAnnualRate": 0.04
       },
       {
         "sector": "Cement",
         "minAnnualRate": 0.02,
-        "maxAnnualRate": 0.06
+        "maxAnnualRate": 0.04
       },
       {
         "sector": "Steel",
         "minAnnualRate": 0.02,
-        "maxAnnualRate": 0.06
+        "maxAnnualRate": 0.04
       }
     ],
     "overdraftInterestRate": 0.07
@@ -48,7 +48,7 @@
           "name": "Boiler and turbine efficiency",
           "annualReductionShare": 0.01,
           "upfrontCostPerTonne": 30,
-          "annualNetRevenuePerTonne": -2,
+          "annualNetRevenuePerTonne": 4,
           "implementationYears": 0.25,
           "lifetimeYears": 10
         },
@@ -74,7 +74,7 @@
           "code": "P4",
           "name": "Carbon capture retrofit",
           "annualReductionShare": 0.12,
-          "upfrontCostPerTonne": 4000,
+          "upfrontCostPerTonne": 3200,
           "annualNetRevenuePerTonne": -40,
           "implementationYears": 2,
           "lifetimeYears": 20
@@ -90,7 +90,7 @@
           "name": "Kiln thermal efficiency",
           "annualReductionShare": 0.01,
           "upfrontCostPerTonne": 24,
-          "annualNetRevenuePerTonne": -3,
+          "annualNetRevenuePerTonne": 4,
           "implementationYears": 0.25,
           "lifetimeYears": 12
         },
@@ -116,7 +116,7 @@
           "code": "C4",
           "name": "Kiln carbon capture",
           "annualReductionShare": 0.1,
-          "upfrontCostPerTonne": 4900,
+          "upfrontCostPerTonne": 4100,
           "annualNetRevenuePerTonne": 5,
           "implementationYears": 2,
           "lifetimeYears": 20
@@ -132,7 +132,7 @@
           "name": "Process efficiency and yield",
           "annualReductionShare": 0.01,
           "upfrontCostPerTonne": 12,
-          "annualNetRevenuePerTonne": -4,
+          "annualNetRevenuePerTonne": 4,
           "implementationYears": 0.25,
           "lifetimeYears": 12
         },
@@ -158,7 +158,7 @@
           "code": "S4",
           "name": "Hydrogen direct reduced iron",
           "annualReductionShare": 0.15,
-          "upfrontCostPerTonne": 4750,
+          "upfrontCostPerTonne": 3750,
           "annualNetRevenuePerTonne": -50,
           "implementationYears": 2,
           "lifetimeYears": 25
