@@ -154,7 +154,9 @@ public sealed class SimulationRun
     /// <summary>Halts trading, warning the players first when a lead is given.</summary>
     public RunResult RequestHalt(TimeSpan? warnLead = null)
     {
-        CancelOnHalt(Clock.RequestHalt(warnLead));
+        IReadOnlyList<ClockEvent> halt = Clock.RequestHalt(warnLead);
+        _pendingNotices.AddRange(halt);
+        CancelOnHalt(halt);
 
         return Collect();
     }
@@ -194,7 +196,8 @@ public sealed class SimulationRun
                     _clearedSinceAnnounced[@event] = auction;
                 }
 
-                if (@event.Kind is ClockEventKind.AuctionOpened or ClockEventKind.AuctionEndingSoon or ClockEventKind.AuctionClosed)
+                if (@event.Kind is ClockEventKind.AuctionOpened or ClockEventKind.AuctionEndingSoon or ClockEventKind.AuctionClosed
+                    or ClockEventKind.TradingHaltWarned or ClockEventKind.TradingHalted)
                 {
                     _pendingNotices.Add(@event);
                 }
@@ -646,6 +649,15 @@ public sealed class SimulationRun
 
                 case ClockEventKind.AuctionClosed when _clearedSinceAnnounced.TryGetValue(notice, out Auction? cleared):
                     notices.Add(new RunNotice(notice.Kind, notice.Year, notice.Auction, Cleared: cleared));
+                    break;
+
+                case ClockEventKind.TradingHaltWarned:
+                    notices.Add(new RunNotice(
+                        notice.Kind, notice.Year, notice.Auction, TimeLeft: Clock.TimeToHalt ?? TimeSpan.Zero));
+                    break;
+
+                case ClockEventKind.TradingHalted:
+                    notices.Add(new RunNotice(notice.Kind, notice.Year, notice.Auction));
                     break;
             }
         }
