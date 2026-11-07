@@ -444,6 +444,8 @@ public sealed class DraftUnit
     public decimal? NormalOperatingProfit { get; set; }
 
     /// <summary>How generously the unit was allocated, carried through the setup screen untouched.</summary>
+    /// <remarks>Assumption (B3, reversible): the factor is scenario fiction like baseline emissions, not an
+    /// administrator control, so the console offers no editor for it (see AllocationMethodPinTests).</remarks>
     public decimal? AllocationFactor { get; set; }
 
     /// <summary>The unit's yearly offset supply, carried through the setup screen untouched.</summary>
