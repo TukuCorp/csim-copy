@@ -68,6 +68,7 @@ public sealed class EfSimulationRepository(CarbonSimDbContext context) : ISimula
             LedgerAvailable = await _context.LedgerAvailable.AsNoTracking().Where(row => row.SimulationId == simulationId).ToListAsync(cancellationToken).ConfigureAwait(false),
             LedgerEscrowed = await _context.LedgerEscrowed.AsNoTracking().Where(row => row.SimulationId == simulationId).ToListAsync(cancellationToken).ConfigureAwait(false),
             LedgerGrantedYears = await _context.LedgerGrantedYears.AsNoTracking().Where(row => row.SimulationId == simulationId).ToListAsync(cancellationToken).ConfigureAwait(false),
+            UnitAllotments = await _context.UnitAllotments.AsNoTracking().Where(row => row.SimulationId == simulationId).ToListAsync(cancellationToken).ConfigureAwait(false),
             Government = await _context.Government.AsNoTracking().SingleOrDefaultAsync(row => row.SimulationId == simulationId, cancellationToken).ConfigureAwait(false),
             GovernmentReserves = await _context.GovernmentReserves.AsNoTracking().Where(row => row.SimulationId == simulationId).ToListAsync(cancellationToken).ConfigureAwait(false),
             GovernmentIssued = await _context.GovernmentIssued.AsNoTracking().Where(row => row.SimulationId == simulationId).ToListAsync(cancellationToken).ConfigureAwait(false),
@@ -104,7 +105,13 @@ public sealed class EfSimulationRepository(CarbonSimDbContext context) : ISimula
         return await _context
             .Simulations.AsNoTracking()
             .OrderBy(saved => saved.Name)
-            .Select(saved => new SimulationSummary(saved.SimulationId, saved.Name, saved.Seed, saved.State, saved.CurrentYear))
+            .Select(saved => new SimulationSummary(
+                saved.SimulationId,
+                saved.Name,
+                saved.Seed,
+                saved.State,
+                saved.CurrentYear,
+                saved.TradingSystem!.Parameters!.CurrencyCode))
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
     }
@@ -150,6 +157,7 @@ public sealed class EfSimulationRepository(CarbonSimDbContext context) : ISimula
         _context.LedgerAvailable.AddRange(run.LedgerAvailable);
         _context.LedgerEscrowed.AddRange(run.LedgerEscrowed);
         _context.LedgerGrantedYears.AddRange(run.LedgerGrantedYears);
+        _context.UnitAllotments.AddRange(run.UnitAllotments);
 
         if (run.Government is not null)
         {

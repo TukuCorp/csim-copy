@@ -52,6 +52,12 @@ public interface IPlayerSession
     /// <summary>Withdraws one of the company's bids from the auction that is open.</summary>
     Task CancelBidAsync(Guid simulationId, int bidId, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Moves allowances or offsets between two units of the caller's own company, which changes which
+    /// unit's share of the company's holdings each tonne is.
+    /// </summary>
+    Task TransferHoldingsAsync(Guid simulationId, int fromUnitId, int toUnitId, string product, decimal volume, CancellationToken cancellationToken = default);
+
     Task ImplementAbatementAsync(Guid simulationId, int unitId, int optionIndex, CancellationToken cancellationToken = default);
 
     Task SendOtcOfferAsync(Guid simulationId, int sellerUnitId, int buyerUnitId, string product, decimal price, decimal volume, CancellationToken cancellationToken = default);

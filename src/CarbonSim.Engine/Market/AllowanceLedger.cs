@@ -92,6 +92,15 @@ public sealed class AllowanceLedger
             if (entitlement > 0m)
             {
                 Grant(company, Product.Allowance(year), entitlement);
+
+                // The year's free allocation is the units' own: what each unit is due is allotted to
+                // it, so a unit shows what it was given and can hand some to a sister unit. A penalty
+                // debit is taken off the company's grant, so the units' shares are cut by the same
+                // fraction rather than one unit paying for another's shortfall.
+                decimal due = _simulation.Allocation.FreeAllocationFor(company, year);
+                decimal share = due > 0m ? entitlement / due : 0m;
+
+                AllotToUnits(company, Product.Allowance(year), unit => _simulation.Allocation.FreeAllocationFor(unit, year) * share);
             }
 
             decimal offsets = _simulation.Allocation.OffsetSupplyFor(company, year);
@@ -99,6 +108,26 @@ public sealed class AllowanceLedger
             if (offsets > 0m)
             {
                 Grant(company, Product.Offset, offsets);
+                AllotToUnits(company, Product.Offset, unit => _simulation.Allocation.OffsetSupplyFor(unit, year));
+            }
+        }
+    }
+
+    /// <summary>
+    /// Splits what a company was just granted between its units, never above what the company still
+    /// holds unallotted. A rounding remainder stays with the company rather than forcing one unit's
+    /// share over the company's balance.
+    /// </summary>
+    private void AllotToUnits(Company company, Product product, Func<Unit, decimal> due)
+    {
+        foreach (Unit unit in company.Units)
+        {
+            decimal room = _simulation.Allotments.Unallotted(company, product);
+            decimal share = due(unit);
+
+            if (room > 0m && share > 0m)
+            {
+                _simulation.Allotments.Allot(unit, product, Math.Min(share, room));
             }
         }
     }

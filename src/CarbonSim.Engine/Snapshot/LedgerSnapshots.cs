@@ -17,6 +17,16 @@ public sealed record AllowanceLedgerSnapshot(
 public sealed record LedgerBalanceSnapshot(int CompanyId, ProductSnapshot Product, decimal Volume);
 
 /// <summary>
+/// How the year's free allocation, and anything else a year put in a company's hands, was split
+/// between that company's units. Missing from a save made before the split was kept, which reads as
+/// no unit holding an allotment of its own.
+/// </summary>
+public sealed record UnitAllotmentsSnapshot(IReadOnlyList<UnitAllotmentSnapshot> Rows);
+
+/// <summary>One unit's share of what its company holds of one product.</summary>
+public sealed record UnitAllotmentSnapshot(int UnitId, ProductSnapshot Product, decimal Volume);
+
+/// <summary>
 /// The government's side: the money it raised and the allowances of each vintage it still
 /// holds. The reserve is the authoritative figure — it is what the auctions draw from and pay
 /// back into — while the issued volumes record what the cap handed over in the first place.

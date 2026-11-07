@@ -41,7 +41,15 @@ public sealed record SimulationSnapshot(
     OtcMarketSnapshot Otc,
     AuctionScheduleSnapshot Auctions,
     ClockSnapshot Clock,
-    BotsSnapshot? Bots);
+    BotsSnapshot? Bots)
+{
+    /// <summary>
+    /// How each company's holdings were split between its units, unit by unit. Optional because a
+    /// save made before the split was kept has none: such a run reloads with every unit holding
+    /// nothing of its own, and the company's balances are what they were.
+    /// </summary>
+    public UnitAllotmentsSnapshot? Allotments { get; init; }
+}
 
 /// <summary>
 /// The trading system the run is played under. A simulation runs one system today: the

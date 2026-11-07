@@ -92,6 +92,12 @@ public sealed record PlayerView(
 
     /// <summary>What the year end would surrender now, or null before the first year and once it is settled.</summary>
     public SurrenderView? Surrender { get; init; }
+
+    /// <summary>
+    /// Each unit's own share of the company's holdings, for a company with more than one unit; empty
+    /// for a one-unit company and before the first year.
+    /// </summary>
+    public IReadOnlyList<UnitHoldingView> UnitHoldings { get; init; } = [];
 }
 
 /// <summary>
@@ -177,6 +183,23 @@ public sealed record ProductView(string Key, int Vintage, bool IsOffset)
 public sealed record HoldingView(ProductView Product, decimal Available, decimal Escrowed)
 {
     public decimal Held => Available + Escrowed;
+}
+
+/// <summary>
+/// One unit's own share of what its company holds, with the obligation that share is measured
+/// against (catalog <c>CompanyResourceManagementOptions</c>). Listed only for a company with more
+/// than one unit: a one-unit company has nobody to move anything to.
+/// </summary>
+public sealed record UnitHoldingView(int UnitId, string UnitName, decimal Obligation, IReadOnlyList<HoldingView> Allotted)
+{
+    /// <summary>The allowances of every vintage this unit's share includes.</summary>
+    public decimal Allowances => Allotted.Where(row => !row.Product.IsOffset).Sum(row => row.Held);
+
+    /// <summary>The offsets this unit's share includes, before the year's usage limit cuts them.</summary>
+    public decimal Offsets => Allotted.Where(row => row.Product.IsOffset).Sum(row => row.Held);
+
+    /// <summary>Everything the unit's share comes to, in tonnes.</summary>
+    public decimal Held => Allowances + Offsets;
 }
 
 public sealed record FinancialView(

@@ -64,6 +64,7 @@ public sealed class Simulation
         Abatements = new AbatementPortfolio(this);
         Compliance = new ComplianceRegister(this);
         Ledger = new AllowanceLedger(this);
+        Allotments = new UnitAllotments(this);
         Government = new GovernmentAccount(Allocation);
         Cash = new CashLedger(this);
         Finance = new CompanyFinance(this);
@@ -108,6 +109,13 @@ public sealed class Simulation
 
     /// <summary>What each company holds, per vintage and for offsets.</summary>
     public AllowanceLedger Ledger { get; }
+
+    /// <summary>
+    /// How what a company holds is split between its units. The ledger stays the company's; the
+    /// allotments say which unit's share each tonne is, so a company can move its own units' shares
+    /// around and the year end draws its surrender out of the units that hold them.
+    /// </summary>
+    public UnitAllotments Allotments { get; }
 
     /// <summary>The allowances the government keeps from the cap, and the money it raises.</summary>
     public GovernmentAccount Government { get; }

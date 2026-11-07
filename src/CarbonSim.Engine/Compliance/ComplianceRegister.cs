@@ -429,6 +429,7 @@ public sealed class ComplianceRegister
         if (plan.Offsets > 0m)
         {
             _simulation.Ledger.Consume(company, Product.Offset, plan.Offsets);
+            _simulation.Allotments.DrawDown(company, Product.Offset, plan.Offsets);
         }
 
         decimal needed = plan.Allowances;
@@ -448,6 +449,7 @@ public sealed class ComplianceRegister
             }
 
             _simulation.Ledger.Consume(company, product, take);
+            _simulation.Allotments.DrawDown(company, product, take);
             needed -= take;
         }
 
@@ -492,6 +494,7 @@ public sealed class ComplianceRegister
             }
 
             _simulation.Ledger.Consume(company, product, take);
+            _simulation.Allotments.DrawDown(company, product, take);
             remaining -= take;
         }
 
@@ -519,6 +522,7 @@ public sealed class ComplianceRegister
         }
 
         _simulation.Ledger.Consume(company, Product.Offset, excess);
+        _simulation.Allotments.DrawDown(company, Product.Offset, excess);
 
         return excess;
     }

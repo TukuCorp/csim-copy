@@ -70,6 +70,75 @@ else
                 </table>
             </section>
         }
+
+        @if (view.UnitHoldings.Count > 0)
+        {
+            @* I6: a company with more than one unit moves allowances and offsets between its own
+               units. Each unit's share is what the year end draws its surrender out of, so the
+               company's total, and every figure the year end reports, stays where it was. *@
+            <section id="unit-holdings" class="card wide" tabindex="0">
+                <h2>@Strings["UnitHoldings"]</h2>
+                <p class="muted small">@Strings["UnitHoldingsHint"]</p>
+                <table class="grid" id="unit-holdings-table">
+                    <thead>
+                        <tr>
+                            <th>@Strings["UnitName"]</th>
+                            <th>@Strings["AllowancesAllotted"]</th>
+                            <th>@Strings["OffsetsAllotted"]</th>
+                            <th>@Strings["Held"]</th>
+                            <th>@Strings["ComplianceObligation"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (UnitHoldingView unit in view.UnitHoldings)
+                        {
+                            <tr>
+                                <td>@unit.UnitName</td>
+                                <td>@Display.Tonnes(unit.Allowances)</td>
+                                <td>@Display.Tonnes(unit.Offsets)</td>
+                                <td>@Display.Tonnes(unit.Held)</td>
+                                <td>@Display.Tonnes(unit.Obligation)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+
+                <h3>@Strings["TransferBetweenUnits"]</h3>
+                <label>
+                    @Strings["ResourceToTransfer"]
+                    <select id="transfer-product" @bind="_product">
+                        @foreach (ProductView product in view.TradableProducts)
+                        {
+                            <option value="@product.Key">@Display.Product(product, Strings)</option>
+                        }
+                    </select>
+                </label>
+                <label>
+                    @Strings["TransferFrom"]
+                    <select id="transfer-from" @bind="_fromUnitId">
+                        @foreach (UnitHoldingView unit in view.UnitHoldings)
+                        {
+                            <option value="@unit.UnitId">@unit.UnitName</option>
+                        }
+                    </select>
+                </label>
+                <label>
+                    @Strings["TransferTo"]
+                    <select id="transfer-to" @bind="_toUnitId">
+                        @foreach (UnitHoldingView unit in view.UnitHoldings)
+                        {
+                            <option value="@unit.UnitId">@unit.UnitName</option>
+                        }
+                    </select>
+                </label>
+                <label>
+                    @Strings["Volume"]
+                    @* Text, not number, so a Vietnamese player can type 1.000 for a thousand tonnes. *@
+                    <input id="transfer-volume" type="text" inputmode="decimal" @bind="_volume" @bind:culture="CultureInfo.CurrentCulture" />
+                </label>
+                <button id="transfer-submit" class="button" @onclick="TransferAsync">@Strings["TransferHoldingsAction"]</button>
+            </section>
+        }
     </div>
 }
 
@@ -80,6 +149,36 @@ else
 
     private PlayerView? View => Screen?.View;
 
+    private string _product = ProductView.Offset.Key;
+    private int _fromUnitId;
+    private int _toUnitId;
+    private decimal _volume;
+
     private Task SetAutoTradeAsync(UnitView unit) =>
         Context.ActAsync(session => session.SetAutoTradeAsync(SimulationId, unit.Id, !unit.AutoTrade), Strings["AutoTrade"]);
+
+    protected override void OnParametersSet()
+    {
+        // The form opens on the company's first two units, which is the transfer a player is most
+        // likely to want: the unit holding more than its obligation, and the one short of it.
+        if (View?.UnitHoldings is not { Count: > 0 } units)
+        {
+            return;
+        }
+
+        if (units.All(unit => unit.UnitId != _fromUnitId))
+        {
+            _fromUnitId = units[0].UnitId;
+        }
+
+        if (units.All(unit => unit.UnitId != _toUnitId) || _toUnitId == _fromUnitId)
+        {
+            _toUnitId = units[Math.Min(1, units.Count - 1)].UnitId;
+        }
+    }
+
+    private Task TransferAsync() =>
+        Context.ActAsync(
+            session => session.TransferHoldingsAsync(SimulationId, _fromUnitId, _toUnitId, _product, _volume),
+            Strings["CompanyTransferAllowancesSuccessful"]);
 }

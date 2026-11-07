@@ -49,6 +49,8 @@ public sealed class SavedRun
 
     public IReadOnlyList<LedgerGrantedYearRecord> LedgerGrantedYears { get; init; } = [];
 
+    public IReadOnlyList<UnitAllotmentRecord> UnitAllotments { get; init; } = [];
+
     public GovernmentRecord? Government { get; init; }
 
     public IReadOnlyList<GovernmentReserveRecord> GovernmentReserves { get; init; } = [];
