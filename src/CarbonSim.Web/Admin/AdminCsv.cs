@@ -24,6 +24,7 @@ public static class AdminCsv
             AdminReport.Units => Units(run),
             AdminReport.Prices => Prices(run),
             AdminReport.Leaderboard => Leaderboard(run),
+            AdminReport.CompanyReports => CompanyReports(run),
             _ => null,
         };
     }
@@ -151,6 +152,42 @@ public static class AdminCsv
                 Number(row.MarginalCost),
                 Number(row.FinalPosition),
                 Yes(row.Automated));
+        }
+
+        return csv.ToString();
+    }
+
+    /// <summary>
+    /// One row per company and year with every profit-and-loss line the on-screen report
+    /// shows, so the debrief spreadsheet and the screen never disagree.
+    /// </summary>
+    private static string CompanyReports(AdminRunDetail run)
+    {
+        StringBuilder csv = new();
+        Row(csv, "Company", "Year", "Capital at start", "Operating profit", "Abatement net revenue", "Abatement capital", "Auction purchases", "Secondary market purchases", "Instrument sales", "Compliance penalties", "Compliance net", "Other fines", "Loan interest", "Change in capital", "Capital at end");
+
+        foreach (AdminCompanyReportView company in run.CompanyReports)
+        {
+            foreach (CarbonSim.Engine.Finance.CompanyYearReport year in company.Years)
+            {
+                Row(
+                    csv,
+                    company.Company,
+                    year.Year.ToString(CultureInfo.InvariantCulture),
+                    Number(year.CapitalAtStart),
+                    Number(year.OperatingProfit),
+                    Number(year.AbatementNetRevenue),
+                    Number(year.AbatementCapital),
+                    Number(year.AuctionPurchases),
+                    Number(year.SecondaryMarketPurchases),
+                    Number(year.InstrumentSales),
+                    Number(year.CompliancePenalties),
+                    Number(year.ComplianceNet),
+                    Number(year.OtherFines),
+                    Number(year.LoanInterest),
+                    Number(year.ChangeInCapital),
+                    Number(year.CapitalAtEnd));
+            }
         }
 
         return csv.ToString();
