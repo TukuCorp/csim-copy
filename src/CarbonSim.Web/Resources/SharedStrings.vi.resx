@@ -596,4 +596,65 @@
   <data name="AuctionLowest" xml:space="preserve"><value>Giá thấp nhất</value></data>
   <data name="AuctionLastCleared" xml:space="preserve"><value>Giá gần nhất</value></data>
   <data name="AuctionHighest" xml:space="preserve"><value>Giá cao nhất</value></data>
+  <!-- i18n: bypass sweep (item 1). One block so the lanes merge cleanly. -->
+  <data name="AbatementOptionLabel" xml:space="preserve"><value>{0} {1} (chi phí {2}, -{3} tấn/năm)</value></data>
+  <data name="TonnesShort" xml:space="preserve"><value>t</value></data>
+  <data name="DurationHours" xml:space="preserve"><value>{0} giờ {1} phút {2} giây</value></data>
+  <data name="DurationMinutes" xml:space="preserve"><value>{0} phút {1:D2} giây</value></data>
+  <data name="NotFound" xml:space="preserve"><value>Không có gì ở đây.</value></data>
+  <!-- i18n: translations console page (item 3a, admin #39). One block so the lanes merge cleanly. -->
+  <data name="AdminTranslations" xml:space="preserve"><value>Bản dịch</value></data>
+  <data name="TranslationsHint" xml:space="preserve"><value>Ghi đè có hiệu lực ngay trên máy chủ này, không cần khởi động lại.</value></data>
+  <data name="TranslationsSearch" xml:space="preserve"><value>Tìm kiếm</value></data>
+  <data name="TranslationsKey" xml:space="preserve"><value>Khóa</value></data>
+  <data name="TranslationsOverride" xml:space="preserve"><value>Ghi đè trên máy này (Anh / Việt)</value></data>
+  <data name="TranslationsSave" xml:space="preserve"><value>Lưu</value></data>
+  <data name="TranslationsClear" xml:space="preserve"><value>Xóa</value></data>
+  <data name="TranslationsSaved" xml:space="preserve"><value>Đã lưu.</value></data>
+  <!-- i18n: player glossary (item 3b, admin #39). Our own definitions of the domain vocabulary. -->
+  <data name="Glossary" xml:space="preserve"><value>Thuật ngữ</value></data>
+  <data name="GlossaryTerm_Allowance" xml:space="preserve"><value>Hạn ngạch</value></data>
+  <data name="Glossary_Allowance" xml:space="preserve"><value>Giấy phép phát thải một tấn CO2 trong một năm xác định (niên hạn). Doanh nghiệp nộp một hạn ngạch, hoặc một tín chỉ bù trừ trong giới hạn, cho mỗi tấn đã phát thải.</value></data>
+  <data name="GlossaryTerm_Offset" xml:space="preserve"><value>Tín chỉ bù trừ</value></data>
+  <data name="Glossary_Offset" xml:space="preserve"><value>Tín chỉ từ dự án giảm phát thải ngoài các ngành bị giới hạn. Được nộp như hạn ngạch nhưng không vượt quá giới hạn bù trừ của kịch bản và không có niên hạn.</value></data>
+  <data name="GlossaryTerm_Cap" xml:space="preserve"><value>Hạn mức</value></data>
+  <data name="Glossary_Cap" xml:space="preserve"><value>Tổng lượng phát thải toàn chương trình được phép trong một năm. Hạn mức giảm dần mỗi năm nên dư địa thị trường chia nhau ngày càng hẹp.</value></data>
+  <data name="GlossaryTerm_FreeAllocation" xml:space="preserve"><value>Phân bổ miễn phí</value></data>
+  <data name="Glossary_FreeAllocation" xml:space="preserve"><value>Hạn ngạch phát không cho doanh nghiệp đầu năm theo tỷ lệ phát thải gần đây. Phần còn lại phải mua hoặc cắt giảm.</value></data>
+  <data name="GlossaryTerm_BauGrowth" xml:space="preserve"><value>Tăng trưởng BAU</value></data>
+  <data name="Glossary_BauGrowth" xml:space="preserve"><value>Mức tăng phát thải nếu không làm gì. Kịch bản đặt theo khoảng cho từng ngành.</value></data>
+  <data name="GlossaryTerm_ComplianceObligation" xml:space="preserve"><value>Nghĩa vụ tuân thủ</value></data>
+  <data name="Glossary_ComplianceObligation" xml:space="preserve"><value>Lượng phải nộp cuối năm: phát thải thực tế trừ hạn ngạch và tín chỉ đã nộp. Phần thiếu chịu phạt.</value></data>
+  <data name="GlossaryTerm_LongPosition" xml:space="preserve"><value>Vị thế dư</value></data>
+  <data name="Glossary_LongPosition" xml:space="preserve"><value>Nắm giữ nhiều công cụ hơn nghĩa vụ cần. Doanh nghiệp dư có thể bán phần thừa hoặc lưu giữ sang năm sau.</value></data>
+  <data name="GlossaryTerm_ShortPosition" xml:space="preserve"><value>Vị thế thiếu</value></data>
+  <data name="Glossary_ShortPosition" xml:space="preserve"><value>Nợ nhiều tấn hơn số đang giữ. Doanh nghiệp thiếu phải mua, cắt giảm hoặc chịu phạt.</value></data>
+  <data name="GlossaryTerm_Abatement" xml:space="preserve"><value>Giảm phát thải</value></data>
+  <data name="Glossary_Abatement" xml:space="preserve"><value>Dự án cắt phát thải của một đơn vị theo lượng cố định mỗi năm sau khi xây xong: chi phí đầu tư, lượng giảm mỗi năm, thời gian xây dựng và tuổi thọ.</value></data>
+  <data name="GlossaryTerm_Macc" xml:space="preserve"><value>Chi phí giảm phát thải biên (MACC)</value></data>
+  <data name="Glossary_Macc" xml:space="preserve"><value>Mọi dự án còn mở vẽ thành cột, rẻ nhất trước. Cho thấy một tấn giảm thêm tốn bao nhiêu.</value></data>
+  <data name="GlossaryTerm_Auction" xml:space="preserve"><value>Đấu giá</value></data>
+  <data name="Glossary_Auction" xml:space="preserve"><value>Phiên bán kín hạn ngạch của nhà nước, mỗi năm vài lần theo giá thanh toán thống nhất, có giá sàn và giá trần.</value></data>
+  <data name="GlossaryTerm_Exchange" xml:space="preserve"><value>Sàn giao dịch</value></data>
+  <data name="Glossary_Exchange" xml:space="preserve"><value>Thị trường thứ cấp nơi doanh nghiệp mua bán hạn ngạch và tín chỉ bằng lệnh giới hạn, lệnh thị trường và lệnh dừng suốt năm.</value></data>
+  <data name="GlossaryTerm_Otc" xml:space="preserve"><value>OTC</value></data>
+  <data name="Glossary_Otc" xml:space="preserve"><value>Thỏa thuận song phương: người bán chào trực tiếp một đơn vị mua về sản phẩm, giá và khối lượng. Bot không bao giờ xuất hiện bên mua.</value></data>
+  <data name="GlossaryTerm_Surrender" xml:space="preserve"><value>Giao nộp</value></data>
+  <data name="Glossary_Surrender" xml:space="preserve"><value>Nộp hạn ngạch và tín chỉ cho nhà nước cuối năm để bù đắp phát thải của năm.</value></data>
+  <data name="GlossaryTerm_Banking" xml:space="preserve"><value>Lưu giữ</value></data>
+  <data name="Glossary_Banking" xml:space="preserve"><value>Chuyển hạn ngạch chưa dùng sang năm sau trong giới hạn lưu giữ.</value></data>
+  <data name="GlossaryTerm_Penalty" xml:space="preserve"><value>Chế tài</value></data>
+  <data name="Glossary_Penalty" xml:space="preserve"><value>Giá của phần thiếu: phạt tiền cho mỗi tấn không bù đắp cộng phần hạn ngạch còn nợ, do giảng viên đặt.</value></data>
+  <data name="GlossaryTerm_MarginalCost" xml:space="preserve"><value>Chi phí tuân thủ biên</value></data>
+  <data name="Glossary_MarginalCost" xml:space="preserve"><value>Chi phí để bù thêm một tấn theo cách đắt nhất; con số xếp hạng trên bảng xếp hạng.</value></data>
+  <data name="GlossaryTerm_TradingSystem" xml:space="preserve"><value>Hệ thống giao dịch</value></data>
+  <data name="Glossary_TradingSystem" xml:space="preserve"><value>Một chương trình giao dịch phát thải trong kịch bản: lộ trình hạn mức, các ngành, doanh nghiệp và luật thị trường.</value></data>
+  <data name="GlossaryTerm_Unit" xml:space="preserve"><value>Đơn vị</value></data>
+  <data name="Glossary_Unit" xml:space="preserve"><value>Một cơ sở phát thải, nhà máy điện, nhà máy hay tòa nhà: nơi thực hiện giảm phát thải, giao dịch và giao nộp.</value></data>
+  <data name="GlossaryTerm_Company" xml:space="preserve"><value>Doanh nghiệp</value></data>
+  <data name="Glossary_Company" xml:space="preserve"><value>Người chơi: một hay nhiều đơn vị quản lý chung một tài khoản, một số dư tiền và một vị thế tuân thủ.</value></data>
+  <data name="GlossaryTerm_AiUnit" xml:space="preserve"><value>Đơn vị bot</value></data>
+  <data name="Glossary_AiUnit" xml:space="preserve"><value>Đơn vị do bot vận hành thay vì con người, được đánh dấu trên màn hình để người chơi biết nó giao dịch theo luật.</value></data>
+  <data name="GlossaryTerm_Administrator" xml:space="preserve"><value>Quản trị viên</value></data>
+  <data name="Glossary_Administrator" xml:space="preserve"><value>Bàn điều khiển của giảng viên: dựng kịch bản, điều khiển đồng hồ và theo dõi mọi thị trường.</value></data>
 </root>

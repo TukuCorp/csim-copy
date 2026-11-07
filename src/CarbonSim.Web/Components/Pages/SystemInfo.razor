@@ -15,7 +15,7 @@ else
         <section class="card">
             <h2>@view.System.Name</h2>
             <dl class="metrics">
-                <div><dt>@Strings["Cap"]</dt><dd>@Display.Tonnes(view.System.Cap) t</dd></div>
+                <div><dt>@Strings["Cap"]</dt><dd>@Display.Tonnes(view.System.Cap) @Strings["TonnesShort"]</dd></div>
                 <div><dt>@Strings["AnnualCapReductionRate"]</dt><dd>@Display.Percent2(view.System.AnnualCapReductionRate)</dd></div>
                 <div><dt>@Strings["FreeAllocationShare"]</dt><dd>@Display.Percent(view.System.FreeAllocationShare)</dd></div>
                 <div><dt>@Strings["OffsetUsageLimit"]</dt><dd>@Display.Percent(view.System.OffsetUsageLimit)</dd></div>

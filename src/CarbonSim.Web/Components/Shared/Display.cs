@@ -64,9 +64,19 @@ public static class Display
 
     public static string Duration(TimeSpan value)
     {
+        // Assumption: English keeps the clock symbols while Vietnamese writes the units out.
         return value.TotalHours >= 1d
-            ? $"{(int)value.TotalHours}h {value.Minutes}m {value.Seconds}s"
-            : $"{value.Minutes}m {value.Seconds:D2}s";
+            ? string.Format(
+                CultureInfo.CurrentUICulture,
+                Resources.GetString("DurationHours", CultureInfo.CurrentUICulture)!,
+                (int)value.TotalHours,
+                value.Minutes,
+                value.Seconds)
+            : string.Format(
+                CultureInfo.CurrentUICulture,
+                Resources.GetString("DurationMinutes", CultureInfo.CurrentUICulture)!,
+                value.Minutes,
+                value.Seconds);
     }
 
     /// <summary>
