@@ -23,6 +23,8 @@ public sealed class StubAdminSession : IAdminSession
 
     public Task<AdminSnapshot> SnapshotAsync(Guid? runId, CancellationToken cancellationToken = default) => Task.FromResult(Snapshot);
 
+    public Task<AdminSnapshot> SnapshotAsync(Guid? runId, int? systemId, CancellationToken cancellationToken = default) => Task.FromResult(Snapshot);
+
     public Task<ScenarioDraft?> SetupDraftAsync(CancellationToken cancellationToken = default) => Task.FromResult(Draft);
 
     public Task<Guid> CreateRunAsync(ScenarioDraft draft, CancellationToken cancellationToken = default)
@@ -97,7 +99,7 @@ public sealed class StubAdminSession : IAdminSession
         return Task.CompletedTask;
     }
 
-    public Task DisburseOffsetsAsync(Guid simulationId, int companyId, decimal volume, CancellationToken cancellationToken = default)
+    public Task DisburseOffsetsAsync(Guid simulationId, int companyId, decimal volume, int? fromSystemId = null, CancellationToken cancellationToken = default)
     {
         Actions.Add($"offsets:{companyId}:{volume}");
         return Task.CompletedTask;
@@ -291,6 +293,7 @@ internal static class AdminViewFixture
 
     public static AdminRunDetail Detail(Guid simulationId, string state) => new(
         simulationId,
+        1,
         "Vietnam pilot",
         state,
         1,

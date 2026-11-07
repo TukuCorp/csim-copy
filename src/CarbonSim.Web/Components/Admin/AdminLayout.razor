@@ -41,6 +41,20 @@ else
                             }
                         </span>
                     </div>
+                    @* A run with several systems scopes its reports to one of them, as the original's
+                       "Choose System" does; one system needs no picker. *@
+                    @if (run.Systems.Count > 1)
+                    {
+                        <label class="muted small" for="console-system">
+                            @Strings["ChooseSystem"]
+                            <select id="console-system" value="@run.SystemId" @onchange="ChooseSystemAsync">
+                                @foreach (AdminSystemView system in run.Systems)
+                                {
+                                    <option value="@system.Id">@system.Name</option>
+                                }
+                            </select>
+                        </label>
+                    }
                 }
                 <div class="topbar-tools">
                     @if (Context.Snapshot.Run is { } messagesRun)
@@ -150,4 +164,13 @@ else
     }
 
     private void HandleChanged() => _ = InvokeAsync(StateHasChanged);
+
+    /// <summary>Scopes the report pages to the system the trainer picked.</summary>
+    private async Task ChooseSystemAsync(ChangeEventArgs change)
+    {
+        if (int.TryParse(change.Value?.ToString(), out int systemId))
+        {
+            await Context.SelectSystemAsync(systemId);
+        }
+    }
 }

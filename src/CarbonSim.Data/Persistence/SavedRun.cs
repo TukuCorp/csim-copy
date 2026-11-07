@@ -51,7 +51,7 @@ public sealed class SavedRun
 
     public IReadOnlyList<UnitAllotmentRecord> UnitAllotments { get; init; } = [];
 
-    public GovernmentRecord? Government { get; init; }
+    public IReadOnlyList<GovernmentRecord> Governments { get; init; } = [];
 
     public IReadOnlyList<GovernmentReserveRecord> GovernmentReserves { get; init; } = [];
 
@@ -69,7 +69,7 @@ public sealed class SavedRun
 
     public IReadOnlyList<JournalTradeRecord> JournalTrades { get; init; } = [];
 
-    public ExchangeRecord? Exchange { get; init; }
+    public IReadOnlyList<ExchangeRecord> Exchanges { get; init; } = [];
 
     public IReadOnlyList<OrderBookRecord> OrderBooks { get; init; } = [];
 

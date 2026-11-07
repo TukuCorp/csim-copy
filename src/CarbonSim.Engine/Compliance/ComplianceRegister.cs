@@ -19,14 +19,14 @@ namespace CarbonSim.Engine.Compliance;
 /// </remarks>
 public sealed class ComplianceRegister
 {
-    private readonly Simulation _simulation;
+    private readonly ISystemScope _simulation;
     private readonly List<CompanyCompliance> _results = [];
     private readonly Dictionary<(Company Company, int Year), CompanyCompliance> _byCompanyYear = [];
     private readonly List<Fine> _fines = [];
     private readonly HashSet<(int CompanyId, int Year)> _reconciled = [];
     private readonly Dictionary<(int CompanyId, int Year), SurrenderInstruction> _instructions = [];
 
-    internal ComplianceRegister(Simulation simulation)
+    internal ComplianceRegister(ISystemScope simulation)
     {
         _simulation = simulation;
     }
@@ -83,7 +83,8 @@ public sealed class ComplianceRegister
                 result.Shortfall,
                 result.PenaltyCash,
                 result.PenaltyAllowanceDebit,
-                result.OffsetsForfeited))],
+                result.OffsetsForfeited,
+                result.OffsetsFromOtherSystems))],
             [.. _fines.Select(fine => new FineSnapshot(
                 fine.Id,
                 fine.Unit.Id,
@@ -135,6 +136,7 @@ public sealed class ComplianceRegister
                 result.PenaltyAllowanceDebit)
             {
                 OffsetsForfeited = result.OffsetsForfeited,
+                OffsetsFromOtherSystems = result.OffsetsFromOtherSystems,
             });
         }
 
@@ -247,7 +249,7 @@ public sealed class ComplianceRegister
         ArgumentNullException.ThrowIfNull(company);
         RequireYear(year);
 
-        return Plan(company, year, product => _simulation.Ledger.Held(company, product));
+        return Plan(company, year, product => _simulation.Ledger.Held(company, product), () => _simulation.Ledger.HeldFromOthers(company));
     }
 
     /// <summary>Reconciles one company for one year.</summary>
@@ -263,7 +265,11 @@ public sealed class ComplianceRegister
         }
 
         Parameters parameters = _simulation.Rules;
-        SurrenderPlan plan = Plan(company, year, product => _simulation.Ledger.Available(company, product));
+        SurrenderPlan plan = Plan(
+            company,
+            year,
+            product => _simulation.Ledger.Available(company, product),
+            () => _simulation.Ledger.AvailableFromOthers(company));
         decimal obligation = plan.Obligation;
         (decimal offsetsSurrendered, decimal allowancesSurrendered) = Surrender(company, year, plan);
         decimal shortfall = plan.Shortfall;
@@ -299,6 +305,7 @@ public sealed class ComplianceRegister
             penaltyAllowanceDebit)
         {
             OffsetsForfeited = offsetsForfeited,
+            OffsetsFromOtherSystems = plan.OffsetsFromOtherSystems,
         };
 
         _results.Add(result);
@@ -378,13 +385,22 @@ public sealed class ComplianceRegister
     /// override, or with no obligation to measure against), and no more than a bank amount the company set;
     /// with automatic banking off, a manual company that set none banks nothing.
     /// </summary>
-    private SurrenderPlan Plan(Company company, int year, Func<Product, decimal> balance)
+    private SurrenderPlan Plan(Company company, int year, Func<Product, decimal> balance, Func<decimal> offsetsFromOthers)
     {
         Standing standing = new(_simulation);
         decimal obligation = standing.Emissions(company, year);
         // Offsets are surrendered in whole tonnes, so the usage limit (a share of emissions) and what
         // is held are both cut down to the last whole tonne (Lot Size).
-        decimal offsetsAvailable = Math.Floor(Math.Min(balance(Product.Offset), standing.OffsetLimit(company, year)));
+        decimal offsetsHeld = balance(Product.Offset);
+        decimal otherHeld = Math.Floor(offsetsFromOthers());
+        decimal offsetLimit = standing.OffsetLimit(company, year);
+
+        // Offsets issued by another system count only up to this system's cross-system share of the
+        // obligation, and both pools still have to fit the ordinary offset usage limit. Own offsets fill
+        // the limit first, so the cross-system pool is what a company falls back on (assumption).
+        decimal ownAvailable = Math.Floor(Math.Min(Math.Max(0m, offsetsHeld - otherHeld), offsetLimit));
+        decimal otherAvailable = Math.Floor(Math.Min(Math.Min(otherHeld, offsetLimit - ownAvailable), obligation * _simulation.Rules.OffsetsFromOtherSystemsLimit));
+        decimal offsetsAvailable = ownAvailable + otherAvailable;
         decimal allowancesAvailable = Standing.UsableVintages(year).Sum(balance);
         bool manual = IsManual(company);
         SurrenderInstruction? instruction = InstructionFor(company, year);
@@ -392,6 +408,7 @@ public sealed class ComplianceRegister
         decimal offsets = manual
             ? Math.Min(Math.Min(instruction?.Offsets ?? 0m, offsetsAvailable), Math.Max(0m, obligation))
             : offsetsAvailable;
+        decimal offsetsFromOtherSystems = Math.Min(offsets, otherAvailable);
         decimal wanted = manual ? instruction?.Allowances ?? 0m : allowancesAvailable;
         decimal allowances = Math.Min(wanted, Math.Min(allowancesAvailable, Math.Max(0m, obligation - offsets)));
         decimal shortfall = Math.Max(0m, obligation - offsets - allowances);
@@ -416,7 +433,10 @@ public sealed class ComplianceRegister
             shortfall,
             shortfall * PenaltyRate(year),
             bank,
-            banked);
+            banked)
+        {
+            OffsetsFromOtherSystems = offsetsFromOtherSystems,
+        };
     }
 
     /// <summary>A human company surrenders by hand when the exercise says so; a bot never does.</summary>

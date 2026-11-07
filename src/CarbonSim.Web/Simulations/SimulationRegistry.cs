@@ -70,6 +70,18 @@ public sealed class HostedRun
 
     public AuctionSchedule Auctions => Module.Auctions;
 
+    /// <summary>Every system's markets, which is what a save carries.</summary>
+    public IReadOnlyList<SystemMarkets> Markets => Module.Markets;
+
+    /// <summary>One system's books and markets, which is what a console screen scoped to it reads.</summary>
+    public TradingSystemScope ScopeFor(TradingSystem system) => Simulation.ScopeFor(system);
+
+    /// <summary>One system's markets.</summary>
+    public SystemMarkets MarketsFor(TradingSystem system) => Module.MarketsFor(system);
+
+    /// <summary>The markets a company can reach: its own system's, and only those.</summary>
+    public SystemMarkets MarketsOf(Company company) => Module.MarketsFor(company.System);
+
     public SimulationBots? Bots
     {
         get => Module.Bots;
@@ -269,9 +281,7 @@ public sealed class SimulationRegistry
             SimulationRun.Restore(
                 restored.Simulation,
                 restored.Clock,
-                restored.Exchange,
-                restored.Otc,
-                restored.Auctions,
+                restored.Markets,
                 restored.Bots),
             restored.Simulation.Name);
 
@@ -325,7 +335,7 @@ public sealed class SimulationRegistry
             Unit unit = run.Simulation.FindUnit(unitId);
             RequireOwner(company, unit);
 
-            if (!run.Simulation.Rules.AiTradeAssistance)
+            if (!run.Simulation.ScopeOf(unit.Company).Rules.AiTradeAssistance)
             {
                 throw new InvalidOperationException("The trainer has not let players put their units on AutoTrade in this exercise.");
             }
@@ -349,7 +359,7 @@ public sealed class SimulationRegistry
         await ApplyAsync(simulationId, run =>
         {
             Company own = run.Simulation.Companies.Single(candidate => candidate.Name == company);
-            run.Simulation.Compliance.SetSurrender(own, run.Simulation.CurrentYear, allowances, offsets, bank);
+            run.Simulation.ScopeOf(own).Compliance.SetSurrender(own, run.Simulation.CurrentYear, allowances, offsets, bank);
 
             return run.Module.Inspect();
         }).ConfigureAwait(false);
@@ -367,7 +377,7 @@ public sealed class SimulationRegistry
         {
             Unit unit = run.Simulation.Units.SingleOrDefault(candidate => candidate.Id == unitId && candidate.Company.Name == company)
                 ?? throw new InvalidOperationException($"Unit {unitId} does not belong to '{company}'.");
-            run.Simulation.Abatements.ShutdownForYear(unit, run.Simulation.CurrentYear);
+            run.Simulation.ScopeOf(unit.Company).Abatements.ShutdownForYear(unit, run.Simulation.CurrentYear);
 
             return run.Module.Inspect();
         }).ConfigureAwait(false);
@@ -783,7 +793,7 @@ public sealed class SimulationRegistry
                     $"That abatement project is not on the menu of '{unit.Name}'.");
             }
 
-            run.Simulation.Abatements.Implement(unit, unit.AbatementOptions[optionIndex], run.Simulation.CurrentYear);
+            run.Simulation.ScopeOf(unit.Company).Abatements.Implement(unit, unit.AbatementOptions[optionIndex], run.Simulation.CurrentYear);
 
             return run.Module.Inspect();
         }).ConfigureAwait(false);

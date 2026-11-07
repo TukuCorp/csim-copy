@@ -714,4 +714,17 @@
   <data name="GlossaryUploaded" xml:space="preserve"><value>Glossary uploaded; the player glossary shows it.</value></data>
   <data name="DownloadDatabase" xml:space="preserve"><value>Download the database</value></data>
   <data name="DownloadDatabaseHint" xml:space="preserve"><value>A consistent copy taken while the host keeps writing. Restarting the server and resetting the database are deliberately not offered here: one is process control and the other destroys the exercise.</value></data>
+  <data name="ChooseSystem" xml:space="preserve"><value>Choose system</value></data>
+  <data name="TradingSystems" xml:space="preserve"><value>Trading systems</value></data>
+  <data name="TradingSystemsHint" xml:space="preserve"><value>Each system has its own rules, sectors and companies. A run with one system uses the fields above; add a second to turn this exercise into a multi-system one.</value></data>
+  <data name="SystemName" xml:space="preserve"><value>System name</value></data>
+  <data name="AddSystem" xml:space="preserve"><value>Add system</value></data>
+  <data name="DuplicateSystem" xml:space="preserve"><value>Duplicate</value></data>
+  <data name="DeleteSystem" xml:space="preserve"><value>Remove</value></data>
+  <data name="RenameSystem" xml:space="preserve"><value>Rename</value></data>
+  <data name="AssignCompanyToSystem" xml:space="preserve"><value>Company&apos;s system</value></data>
+  <data name="OffsetsFromThisSystem" xml:space="preserve"><value>Offsets from this system</value></data>
+  <data name="OffsetsFromOtherSystems" xml:space="preserve"><value>Offsets from other systems</value></data>
+  <data name="AverageOffsetPriceThisSystem" xml:space="preserve"><value>Average offsets sale price (this system)</value></data>
+  <data name="AverageOffsetPriceOtherSystems" xml:space="preserve"><value>Average offsets sale price (other systems)</value></data>
 </root>

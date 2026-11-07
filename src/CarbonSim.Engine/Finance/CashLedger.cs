@@ -11,10 +11,10 @@ namespace CarbonSim.Engine.Finance;
 /// </summary>
 public sealed class CashLedger
 {
-    private readonly Simulation _simulation;
+    private readonly ISystemScope _simulation;
     private readonly List<CashMovement> _movements = [];
 
-    internal CashLedger(Simulation simulation)
+    internal CashLedger(ISystemScope simulation)
     {
         _simulation = simulation;
     }

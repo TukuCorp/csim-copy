@@ -218,8 +218,11 @@ public sealed record AdminSurrenderView(
 }
 
 /// <summary>Everything the console shows for one run, gathered while its gate was held.</summary>
+public sealed record AdminSystemView(int Id, string Name, decimal Cap, int Companies, int Units);
+
 public sealed record AdminRunDetail(
     Guid Id,
+    int SystemId,
     string Name,
     string State,
     int Year,
@@ -245,6 +248,12 @@ public sealed record AdminRunDetail(
     IReadOnlyList<HoldingView> GovernmentReserve,
     bool CanEndSimulation)
 {
+    /// <summary>The chosen system's name, which the console's picker shows.</summary>
+    public string SystemName { get; init; } = string.Empty;
+
+    /// <summary>Every trading system of the run, so the console can offer "Choose System".</summary>
+    public IReadOnlyList<AdminSystemView> Systems { get; init; } = [];
+
     /// <summary>The offsets the scenario hands out over the whole run.</summary>
     public decimal TotalOffsetsAvailable { get; init; }
 
@@ -283,6 +292,15 @@ public sealed record AdminRunDetail(
 
     /// <summary>Whether players see the leaderboard right now.</summary>
     public bool LeaderboardVisible { get; init; } = true;
+
+    /// <summary>The offsets surrendered this year that this system issued, and that another system issued.</summary>
+    public decimal OffsetsFromThisSystemThisYear { get; init; }
+
+    public decimal OffsetsFromOtherSystemsThisYear { get; init; }
+
+    public decimal AverageOffsetPriceThisSystem { get; init; }
+
+    public decimal AverageOffsetPriceOtherSystems { get; init; }
 
     /// <summary>
     /// Whether the clock may be let run again: a year paused mid-flight, or a halt the trainer

@@ -165,3 +165,20 @@ Run this once on the demo box, with two or three colleagues, before the real ses
       connections).
 - [ ] Copy demo-data/carbonsim.sqlite and demo-data/logs/ into reports/qa/ afterwards, and note what
       went wrong in reports/qa/feedback-08.md.
+
+## 10. Several trading systems
+
+1. Setup, *Trading systems*: add a second system, move one company into it, and confirm the
+   *Companies* count under each system follows. Removing a system that still has a company should be
+   refused with a message about moving its companies first.
+2. Save the exercise and reopen it: both systems should come back, each with its own companies and
+   cap, and the console header should offer *Choose system*.
+3. Choose each system in turn on Reports and Live markets: the companies, units, cap, reserve and
+   books should be that system's only, and the CSV should match the screen.
+4. With two systems, disburse offsets naming the issuing system, set that system's
+   offsetsFromOtherSystemsLimit above zero, and reconcile a year: the report's "Offsets from other
+   systems" row shows what was used, and with the limit at zero nothing from elsewhere is counted.
+5. A player signed in for a company in one system should never see another system's companies,
+   units, offers or leaderboard rows.
+
+

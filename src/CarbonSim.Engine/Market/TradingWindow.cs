@@ -26,7 +26,7 @@ public enum TradeRefusal
 public static class TradingWindow
 {
     /// <summary>Refuses unless the year is running.</summary>
-    public static void RequireTrading(Simulation simulation)
+    public static void RequireTrading(ISystemScope simulation)
     {
         ArgumentNullException.ThrowIfNull(simulation);
 

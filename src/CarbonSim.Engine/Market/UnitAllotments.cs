@@ -25,10 +25,10 @@ public sealed record UnitAllotment(Unit Unit, Product Product, decimal Volume);
 /// </remarks>
 public sealed class UnitAllotments
 {
-    private readonly Simulation _simulation;
+    private readonly ISystemScope _simulation;
     private readonly Dictionary<(int UnitId, Product Product), decimal> _allotted = [];
 
-    internal UnitAllotments(Simulation simulation)
+    internal UnitAllotments(ISystemScope simulation)
     {
         _simulation = simulation;
     }

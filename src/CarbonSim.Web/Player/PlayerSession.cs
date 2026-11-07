@@ -263,7 +263,7 @@ public sealed class PlayerSession : IPlayerSession
     private static RunSummary Summarise(HostedRun run)
     {
         Simulation simulation = run.Simulation;
-        Parameters parameters = simulation.Rules;
+        Parameters parameters = simulation.ClockRules;
 
         return new RunSummary(
             simulation.Id,
@@ -295,14 +295,16 @@ public sealed class PlayerSession : IPlayerSession
             return null;
         }
 
-        Parameters parameters = simulation.Rules;
+        // Rules, books and markets come from the system the company plays in.
+        TradingSystemScope books = run.ScopeFor(company.System);
+        Parameters parameters = books.Rules;
         int played = simulation.CurrentYear;
         int year = Math.Max(1, played);
         bool started = played >= 1;
         // A year that has been closed has nothing left to count down; the screens show the
         // settlement instead of a countdown to an auction that is not coming.
         bool yearOver = simulation.State is SimulationState.YearEnded or SimulationState.GameEnded;
-        Standing standing = new(simulation);
+        Standing standing = new(books);
         List<ProductView> tradable =
         [
             .. Enumerable.Range(1, parameters.Years).Select(ProductView.Allowance),
@@ -334,16 +336,16 @@ public sealed class PlayerSession : IPlayerSession
             BuildUnits(simulation, standing, company, year, started),
             BuildAbatements(simulation, company, year),
             BuildAuctions(simulation, run, company),
-            started ? BuildAuction(run.Auctions.ForSection(year, run.Clock.CurrentAuction), company) : null,
-            started ? AuctionableForYear(run, year) : 0m,
+            started ? BuildAuction(run.MarketsOf(company).Auctions.ForSection(year, run.Clock.CurrentAuction), company) : null,
+            started ? AuctionableForYear(run, company, year) : 0m,
             BuildBooks(simulation, run, company, tradable),
             tradable,
-            BuildCounterparties(run, company),
+            BuildCounterparties(run, books, company),
             BuildOffersToAnswer(run, company),
             BuildMyOffers(run, company),
             BuildHoldings(simulation, company, tradable),
-            parameters.LeaderboardVisible ? BuildLeaderboard(run, company) : [],
-            BuildSystemInfo(run, parameters, year, started),
+            parameters.LeaderboardVisible ? BuildLeaderboard(run, books, company) : [],
+            BuildSystemInfo(run, books, parameters, year, started),
             // The room reads the room's lines; a line addressed to one company is that company's, which
             // is what keeps a sealed bid out of everybody else's feed.
             [.. run.Chat
@@ -355,11 +357,11 @@ public sealed class PlayerSession : IPlayerSession
             TimeToHalt = run.Clock.TimeToHalt,
             MyOrders = BuildMyOrders(run, company),
             MissedOffers = BuildMissedOffers(run, company),
-            CompanyReports = started ? [.. Enumerable.Range(1, year).Select(each => simulation.Finance.YearReport(company, each))] : [],
+            CompanyReports = started ? [.. Enumerable.Range(1, year).Select(each => books.Finance.YearReport(company, each))] : [],
             LeaderboardYears = parameters.LeaderboardVisible && started
-                ? [.. Enumerable.Range(1, year).Select(each => new LeaderboardYearView(each, BuildLeaderboardYear(run, company, each)))]
+                ? [.. Enumerable.Range(1, year).Select(each => new LeaderboardYearView(each, BuildLeaderboardYear(run, books, company, each)))]
                 : [],
-            Surrender = started && simulation.Compliance.For(company, year) is null
+            Surrender = started && books.Compliance.For(company, year) is null
                 ? BuildSurrender(simulation, standing, company, year)
                 : null,
             UnitHoldings = BuildUnitHoldings(simulation, standing, company, year, tradable, started),
@@ -373,7 +375,7 @@ public sealed class PlayerSession : IPlayerSession
     /// company's units.
     /// </summary>
     private static IReadOnlyList<UnitHoldingView> BuildUnitHoldings(
-        Simulation simulation,
+        ISystemScope simulation,
         Standing standing,
         Company company,
         int year,
@@ -402,7 +404,7 @@ public sealed class PlayerSession : IPlayerSession
         ];
     }
 
-    private static SurrenderView BuildSurrender(Simulation simulation, Standing standing, Company company, int year)
+    private static SurrenderView BuildSurrender(ISystemScope simulation, Standing standing, Company company, int year)
     {
         SurrenderPlan plan = simulation.Compliance.Plan(company, year);
 
@@ -425,7 +427,7 @@ public sealed class PlayerSession : IPlayerSession
         };
     }
 
-    private static FinancialView BuildFinance(Simulation simulation, Company company, int year, bool started)
+    private static FinancialView BuildFinance(ISystemScope simulation, Company company, int year, bool started)
     {
         decimal nop = started ? simulation.Finance.NormalOperatingProfit(company, year) : 0m;
         decimal abatement = started ? simulation.Finance.AbatementNetRevenue(company, year) : 0m;
@@ -445,7 +447,7 @@ public sealed class PlayerSession : IPlayerSession
             nop + abatement + netRevenue);
     }
 
-    private static ComplianceView BuildCompliance(Simulation simulation, Company company, int year, bool started)
+    private static ComplianceView BuildCompliance(ISystemScope simulation, Company company, int year, bool started)
     {
         CompanyScore? thisYear = started ? Scoring.ForYear(simulation, company, year) : null;
         CompanyScore overall = Scoring.Overall(simulation, company);
@@ -469,7 +471,7 @@ public sealed class PlayerSession : IPlayerSession
     }
 
     private static PositionView BuildPosition(
-        Simulation simulation,
+        ISystemScope simulation,
         Standing standing,
         Company company,
         int year,
@@ -509,7 +511,7 @@ public sealed class PlayerSession : IPlayerSession
     }
 
     private static List<UnitView> BuildUnits(
-        Simulation simulation,
+        ISystemScope simulation,
         Standing standing,
         Company company,
         int year,
@@ -568,7 +570,7 @@ public sealed class PlayerSession : IPlayerSession
         return units;
     }
 
-    private static List<AbatementView> BuildAbatements(Simulation simulation, Company company, int year)
+    private static List<AbatementView> BuildAbatements(ISystemScope simulation, Company company, int year)
     {
         List<AbatementView> projects = [];
 
@@ -596,11 +598,11 @@ public sealed class PlayerSession : IPlayerSession
         return projects;
     }
 
-    private static List<AuctionView> BuildAuctions(Simulation simulation, HostedRun run, Company company)
+    private static List<AuctionView> BuildAuctions(ISystemScope simulation, HostedRun run, Company company)
     {
         List<AuctionView> auctions = [];
 
-        foreach (Auction auction in run.Auctions.Auctions.Where(auction => HasStarted(run, auction)))
+        foreach (Auction auction in run.MarketsOf(company).Auctions.Auctions.Where(auction => HasStarted(run, auction)))
         {
             auctions.Add(BuildAuction(auction, company));
         }
@@ -656,9 +658,9 @@ public sealed class PlayerSession : IPlayerSession
         };
     }
 
-    private static decimal AuctionableForYear(HostedRun run, int year)
+    private static decimal AuctionableForYear(HostedRun run, Company company, int year)
     {
-        return run.Auctions.Auctions.Where(auction => auction.Year == year).Sum(auction => auction.OfferedVolume);
+        return run.MarketsOf(company).Auctions.Auctions.Where(auction => auction.Year == year).Sum(auction => auction.OfferedVolume);
     }
 
     /// <summary>
@@ -667,7 +669,7 @@ public sealed class PlayerSession : IPlayerSession
     /// so the exchange screen lists its vintages and offsets from the moment the year opens.
     /// </summary>
     private static List<ProductBookView> BuildBooks(
-        Simulation simulation,
+        ISystemScope simulation,
         HostedRun run,
         Company company,
         IReadOnlyList<ProductView> tradable)
@@ -678,8 +680,8 @@ public sealed class PlayerSession : IPlayerSession
         foreach (ProductView view in tradable)
         {
             Product product = ToProduct(view);
-            OrderBook? book = run.Exchange.Products.Contains(product) ? run.Exchange.Book(product) : null;
-            (decimal bandFloor, decimal bandCeiling) = run.Exchange.BandFor(product);
+            OrderBook? book = run.MarketsOf(company).Exchange.Products.Contains(product) ? run.MarketsOf(company).Exchange.Book(product) : null;
+            (decimal bandFloor, decimal bandCeiling) = run.MarketsOf(company).Exchange.BandFor(product);
 
             // The top of the book, the tape and the candles are the same for every player, so each
             // is built once per change; only a player's own resting orders are cut per player. The
@@ -744,8 +746,8 @@ public sealed class PlayerSession : IPlayerSession
                 MarketLastTrade = last.Market,
                 OrdersAccepted = activity.OrdersAccepted,
                 TotalVolume = activity.TotalVolume,
-                OtcBestBid = run.Otc.BestBidFor(product),
-                AuctionPrices = AuctionPricesOf(run, view),
+                OtcBestBid = run.MarketsOf(company).Otc.BestBidFor(product),
+                AuctionPrices = AuctionPricesOf(run.MarketsOf(company).Auctions, view),
             });
         }
 
@@ -776,7 +778,7 @@ public sealed class PlayerSession : IPlayerSession
     /// <summary>A product's latest OTC deal and its latest deal in either secondary market.</summary>
     private sealed record LastTrades(decimal? Otc, decimal? Market);
 
-    private static LastTrades LastTradesOf(Simulation simulation, Product product)
+    private static LastTrades LastTradesOf(ISystemScope simulation, Product product)
     {
         MarketTrade? otc = simulation.Journal.Trades.LastOrDefault(trade => trade.Channel == TradeChannel.Otc && trade.Product == product);
         MarketTrade? market = simulation.Journal.Trades.LastOrDefault(trade =>
@@ -785,7 +787,7 @@ public sealed class PlayerSession : IPlayerSession
         return new LastTrades(otc?.Price, market?.Price);
     }
 
-    private static List<PeriodPriceView> MonthPrices(Simulation simulation, Product product) =>
+    private static List<PeriodPriceView> MonthPrices(ISystemScope simulation, Product product) =>
     [
         .. simulation.Journal.Trades
             .Where(trade => trade.Channel == TradeChannel.Exchange && trade.Product == product)
@@ -802,12 +804,12 @@ public sealed class PlayerSession : IPlayerSession
                 group.Sum(trade => trade.Volume))),
     ];
 
-    private static AuctionPriceSummaryView? AuctionPricesOf(HostedRun run, ProductView product) =>
-        !product.IsOffset && run.Auctions.PricesFor(product.Vintage) is { } prices
+    private static AuctionPriceSummaryView? AuctionPricesOf(AuctionSchedule auctions, ProductView product) =>
+        !product.IsOffset && auctions.PricesFor(product.Vintage) is { } prices
             ? new AuctionPriceSummaryView(prices.Low, prices.Cleared, prices.High, prices.Average)
             : null;
 
-    private static IReadOnlyList<CounterpartyView> BuildCounterparties(HostedRun run, Company company)
+    private static IReadOnlyList<CounterpartyView> BuildCounterparties(HostedRun run, ISystemScope books, Company company)
     {
         // The roster of other units is the same for everyone, so it is sorted once per change and
         // each player only filters out their own company from it. The companies a person plays
@@ -817,7 +819,7 @@ public sealed class PlayerSession : IPlayerSession
             "counterparties",
             () => (IReadOnlyList<CounterpartyView>)
             [
-                .. run.Simulation.Units
+                .. run.ScopeFor(company.System).Units
                     // OTC is between people: a bot never answers an offer, and the market refuses one to it.
                     .Where(unit => unit.Company.Owner.Kind == PlayerKind.Human)
                     .OrderByDescending(unit => unit.Company.Owner.Kind == PlayerKind.Human)
@@ -837,14 +839,14 @@ public sealed class PlayerSession : IPlayerSession
 
     private static List<OtcOfferView> BuildOffersToAnswer(HostedRun run, Company company) =>
     [
-        .. run.Otc.Pending
+        .. run.MarketsOf(company).Otc.Pending
             .Where(offer => ReferenceEquals(offer.Buyer.Company, company))
             .Select(offer => ToView(offer, company)),
     ];
 
     private static List<OtcOfferView> BuildMyOffers(HostedRun run, Company company) =>
     [
-        .. run.Otc.Offers
+        .. run.MarketsOf(company).Otc.Offers
             .Where(offer => ReferenceEquals(offer.Seller.Company, company))
             .TakeLast(HistoryCount)
             .Reverse()
@@ -853,14 +855,14 @@ public sealed class PlayerSession : IPlayerSession
 
     private static List<OtcOfferView> BuildMissedOffers(HostedRun run, Company company) =>
     [
-        .. run.Otc.Offers
+        .. run.MarketsOf(company).Otc.Offers
             .Where(offer => ReferenceEquals(offer.Buyer.Company, company) && offer.State == OtcOfferState.Missed)
             .TakeLast(HistoryCount)
             .Reverse()
             .Select(offer => ToView(offer, company)),
     ];
 
-    private static List<HoldingView> BuildHoldings(Simulation simulation, Company company, IReadOnlyList<ProductView> tradable)
+    private static List<HoldingView> BuildHoldings(ISystemScope simulation, Company company, IReadOnlyList<ProductView> tradable)
     {
         List<HoldingView> holdings = [];
 
@@ -890,10 +892,10 @@ public sealed class PlayerSession : IPlayerSession
             $"my-orders:{company.Name}",
             () => (IReadOnlyList<OrderHistoryView>)
             [
-                .. run.Exchange.HistoryOf(company)
+                .. run.MarketsOf(company).Exchange.HistoryOf(company)
                     .Reverse()
                     .Select(ToHistoryRow)
-                    .Concat(run.Otc.Offers
+                    .Concat(run.MarketsOf(company).Otc.Offers
                         .Where(offer => ReferenceEquals(offer.Seller.Company, company)
                             || (ReferenceEquals(offer.Buyer.Company, company) && offer.State == OtcOfferState.Accepted))
                         .Reverse()
@@ -935,22 +937,22 @@ public sealed class PlayerSession : IPlayerSession
             selling ? offer.Buyer.Company.Name : offer.Seller.Company.Name);
     }
 
-    private static IReadOnlyList<LeaderboardRow> BuildLeaderboard(HostedRun run, Company company)
+    private static IReadOnlyList<LeaderboardRow> BuildLeaderboard(HostedRun run, ISystemScope books, Company company)
     {
         // The ranking touches every company in the run, so it is built once per change and shared;
         // only the "is this mine" flag is per player, and that is set as the rows are handed out.
         IReadOnlyList<LeaderboardEntry> ranked = run.Shared(
             "leaderboard",
-            () => (IReadOnlyList<LeaderboardEntry>)Leaderboard.Rank(run.Simulation));
+            () => (IReadOnlyList<LeaderboardEntry>)Leaderboard.Rank(books));
 
         return Rows(ranked, company);
     }
 
-    private static IReadOnlyList<LeaderboardRow> BuildLeaderboardYear(HostedRun run, Company company, int year)
+    private static IReadOnlyList<LeaderboardRow> BuildLeaderboardYear(HostedRun run, ISystemScope books, Company company, int year)
     {
         IReadOnlyList<LeaderboardEntry> ranked = run.Shared(
             $"leaderboard:{year}",
-            () => (IReadOnlyList<LeaderboardEntry>)Leaderboard.RankYear(run.Simulation, year));
+            () => (IReadOnlyList<LeaderboardEntry>)Leaderboard.RankYear(books, year));
 
         return Rows(ranked, company);
     }
@@ -978,17 +980,18 @@ public sealed class PlayerSession : IPlayerSession
 
     private static SystemInfoView BuildSystemInfo(
         HostedRun run,
+        ISystemScope books,
         Parameters parameters,
         int year,
         bool started)
     {
         // The system report walks every company and unit, so it is built once per change and the
         // same answer is handed to every player; before the first year starts nothing is reported.
-        return run.Shared("system-info", () => BuildSystemInfoCore(run.Simulation, parameters, year, started));
+        return run.Shared("system-info", () => BuildSystemInfoCore(books, parameters, year, started));
     }
 
     private static SystemInfoView BuildSystemInfoCore(
-        Simulation simulation,
+        ISystemScope simulation,
         Parameters parameters,
         int year,
         bool started)

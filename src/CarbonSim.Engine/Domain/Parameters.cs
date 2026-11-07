@@ -96,6 +96,13 @@ public sealed record Parameters
     /// </summary>
     public decimal? OffsetCarryOverLimit { get; init; }
 
+    /// <summary>
+    /// Share of a year's obligation that may be met with offsets that were issued in another trading
+    /// system (catalog `FromOtherSystems`, a percentage). Zero, the default, keeps every system on its
+    /// own offsets; the offsets still have to fit <see cref="OffsetUsageLimit"/> as well.
+    /// </summary>
+    public decimal OffsetsFromOtherSystemsLimit { get; init; }
+
     /// <summary>Cash penalty per tonne of uncovered obligation, in simulation currency.</summary>
     public decimal PenaltyPerTonne { get; internal set; }
 
@@ -319,6 +326,11 @@ public sealed record Parameters
         if (OffsetUsageLimit is < 0m or > 1m)
         {
             errors.Add(Message("offsetUsageLimit", "must be between 0 and 1", OffsetUsageLimit));
+        }
+
+        if (OffsetsFromOtherSystemsLimit is < 0m or > 1m)
+        {
+            errors.Add(Message("offsetsFromOtherSystemsLimit", "must be between 0 and 1", OffsetsFromOtherSystemsLimit));
         }
 
         if (BankingLimit is < 0m or > 1m)

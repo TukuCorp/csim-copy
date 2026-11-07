@@ -16,12 +16,11 @@ internal static class RunViews
     public static int YearOf(Simulation simulation) => Math.Max(1, simulation.CurrentYear);
 
     /// <summary>The government's allowance reserve, one row per vintage it was issued for.</summary>
-    public static List<HoldingView> Reserve(Simulation simulation) =>
+    public static List<HoldingView> Reserve(ISystemScope system) =>
     [
-        .. simulation.Allocation.Years.Select(vintage => new HoldingView(
+        .. system.Allocation.Years.Select(vintage => new HoldingView(
             ProductView.Allowance(vintage),
-            simulation.Government.Held(vintage),
-            simulation.Government.Issued(vintage))),
+            system.Government.Held(vintage),
+            system.Government.Issued(vintage))),
     ];
 }
-

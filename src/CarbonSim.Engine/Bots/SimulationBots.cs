@@ -35,8 +35,7 @@ public sealed class SimulationBots
     {
         ArgumentNullException.ThrowIfNull(simulation);
 
-        settings ??= BotSettings.For(simulation.Rules.AiDifficulty);
-        decimal referencePrice = simulation.Rules.AuctionFloorPrice;
+        settings ??= BotSettings.For(simulation.ClockRules.AiDifficulty);
         List<ComplianceBot> bots = [];
 
         foreach (Company company in simulation.Companies)
@@ -45,7 +44,14 @@ public sealed class SimulationBots
 
             if (units.Count > 0)
             {
-                bots.Add(new ComplianceBot(company, units, SettingsFor(company, settings), simulation.Random, referencePrice));
+                // A company's bot bids and values allowances in the company's own system: its floor
+                // is that system's floor, and its books are that system's books.
+                bots.Add(new ComplianceBot(
+                    company,
+                    units,
+                    SettingsFor(company, settings),
+                    simulation.Random,
+                    simulation.ScopeOf(company).Rules.AuctionFloorPrice));
             }
         }
 
@@ -68,7 +74,7 @@ public sealed class SimulationBots
         // A sector with its own difficulty must not retune the sectors that have none, and a
         // fleet built at an explicit difficulty keeps it for the companies it gains.
         BotSettings settings = existing.FirstOrDefault(bot => bot.Company.Sector.AiDifficulty is null)?.Settings
-            ?? BotSettings.For(simulation.Rules.AiDifficulty);
+            ?? BotSettings.For(simulation.ClockRules.AiDifficulty);
         List<ComplianceBot> bots = [];
 
         foreach (Company company in simulation.Companies)
@@ -88,7 +94,7 @@ public sealed class SimulationBots
                     units,
                     kept?.Settings ?? SettingsFor(company, settings),
                     simulation.Random,
-                    kept?.ExpectedAllowancePrice ?? simulation.Rules.AuctionFloorPrice));
+                    kept?.ExpectedAllowancePrice ?? simulation.ScopeOf(company).Rules.AuctionFloorPrice));
         }
 
         return new SimulationBots(bots);
@@ -112,8 +118,11 @@ public sealed class SimulationBots
             : fleet;
     }
 
-    /// <summary>Gives every bot its turn for the time the clock is showing.</summary>
-    public IReadOnlyList<BotAction> Act(Simulation simulation, SimulationClock clock, BotMarkets markets)
+    /// <summary>
+    /// Gives every bot its turn for the time the clock is showing. Each bot trades out of its own
+    /// company's system, so the markets are looked up per system rather than handed in once.
+    /// </summary>
+    public IReadOnlyList<BotAction> Act(Simulation simulation, SimulationClock clock, Func<TradingSystem, BotMarkets> markets)
     {
         ArgumentNullException.ThrowIfNull(simulation);
         ArgumentNullException.ThrowIfNull(clock);
@@ -123,20 +132,20 @@ public sealed class SimulationBots
 
         foreach (ComplianceBot bot in _bots)
         {
-            actions.AddRange(bot.Act(simulation, clock, markets));
+            actions.AddRange(bot.Act(simulation.ScopeOf(bot.Company), clock, markets(bot.Company.System)));
         }
 
         return actions;
     }
 
-    /// <summary>The markets the bots in this simulation may use.</summary>
-    public static BotMarkets Markets(Simulation simulation, Exchange? exchange = null, OtcMarket? otc = null, AuctionSchedule? schedule = null)
+    /// <summary>The markets a system's bots may use.</summary>
+    public static BotMarkets Markets(ISystemScope scope, Exchange? exchange = null, OtcMarket? otc = null, AuctionSchedule? schedule = null)
     {
-        ArgumentNullException.ThrowIfNull(simulation);
+        ArgumentNullException.ThrowIfNull(scope);
 
         return new BotMarkets(
-            exchange ?? new Exchange(simulation),
-            otc ?? new OtcMarket(simulation),
-            schedule ?? AuctionSchedule.Build(simulation));
+            exchange ?? new Exchange(scope),
+            otc ?? new OtcMarket(scope),
+            schedule ?? AuctionSchedule.Build(scope));
     }
 }

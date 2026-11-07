@@ -25,6 +25,21 @@ else
                 </select>
             </label>
             <label for="offset-volume">@Strings["AdminOffsetVolume"]<input id="offset-volume" type="text" inputmode="decimal" @bind="_offsetVolume" @bind:culture="CultureInfo.CurrentCulture" /></label>
+            @* A run with several systems can hand over offsets issued elsewhere, which its companies
+               may count only up to that system's cross-system share. *@
+            @if (run.Systems.Count > 1)
+            {
+                <label for="offset-origin">
+                    @Strings["OffsetsFromOtherSystems"]
+                    <select id="offset-origin" @bind="_offsetOriginId">
+                        <option value="">@Strings["ExerciseDefault"]</option>
+                        @foreach (AdminSystemView system in run.Systems)
+                        {
+                            <option value="@system.Id">@system.Name</option>
+                        }
+                    </select>
+                </label>
+            }
             <button class="button" @onclick="DisburseAsync">@Strings["AdminDisburseOffsets"]</button>
             @if (_offsetNotice is { } offsets)
             {
@@ -38,6 +53,7 @@ else
     private ConsoleNotice? _offsetNotice;
     private int _offsetUnitId;
     private decimal _offsetVolume = 1_000m;
+    private string? _offsetOriginId;
 
     protected override void OnParametersSet()
     {
@@ -68,7 +84,11 @@ else
         }
 
         return ActAsync(
-            session => session.DisburseOffsetsAsync(SimulationId, CompanyOf(run, _offsetUnitId), _offsetVolume),
+            session => session.DisburseOffsetsAsync(
+                SimulationId,
+                CompanyOf(run, _offsetUnitId),
+                _offsetVolume,
+                int.TryParse(_offsetOriginId, out int origin) ? origin : null),
             Strings["AdminOffsetsGivenTo", Display.Tonnes(_offsetVolume), CompanyName(run, CompanyOf(run, _offsetUnitId))],
             notice => _offsetNotice = notice);
     }

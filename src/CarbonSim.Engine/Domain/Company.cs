@@ -54,6 +54,29 @@ public sealed class Company
 
     public Player Owner { get; }
 
+    /// <summary>
+    /// The trading system the company complies in. A company belongs to exactly one system, and its
+    /// units belong with it, so this is the way every per-system object is reached from a company.
+    /// </summary>
+    public TradingSystem System => _system
+        ?? throw new InvalidOperationException($"Company '{Name}' has not been placed in a trading system yet.");
+
+    private TradingSystem? _system;
+
+    /// <summary>Places the company in its system; done once, by the system that lists it.</summary>
+    internal void AttachSystem(TradingSystem system)
+    {
+        ArgumentNullException.ThrowIfNull(system);
+
+        if (_system is { } existing && !ReferenceEquals(existing, system))
+        {
+            throw new InvalidOperationException(
+                $"Company '{Name}' already belongs to trading system '{existing.Name}' and cannot join '{system.Name}'.");
+        }
+
+        _system = system;
+    }
+
     /// <summary>Cash the company owns; abatement, trades and penalties move it.</summary>
     public decimal Capital { get; private set; }
 

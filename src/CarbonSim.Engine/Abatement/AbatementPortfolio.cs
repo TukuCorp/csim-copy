@@ -13,11 +13,11 @@ namespace CarbonSim.Engine.Abatement;
 /// </summary>
 public sealed class AbatementPortfolio
 {
-    private readonly Simulation _simulation;
+    private readonly ISystemScope _simulation;
     private readonly Dictionary<int, List<ImplementedAbatement>> _byUnit = [];
     private readonly HashSet<(int UnitId, int Year)> _shutdowns = [];
 
-    internal AbatementPortfolio(Simulation simulation)
+    internal AbatementPortfolio(ISystemScope simulation)
     {
         _simulation = simulation;
     }

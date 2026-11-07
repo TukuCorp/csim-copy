@@ -1,4 +1,4 @@
-# Trainer runbook — the two-day CarbonSim exercise
+﻿# Trainer runbook — the two-day CarbonSim exercise
 
 This runbook is for the person driving the exercise from the trainer console. It covers the setup
 that has to happen before the room arrives, the session-by-session flow of the two days and which
@@ -426,6 +426,23 @@ dearest menu rung was priced at 200 and the growth band narrowed to 2-4% (the sw
 swarm-numbers.md). Treat the price path and the leaderboard as directionally right, and do not
 present a specific number as the original's.
 
-These figures are the ones in tests/CarbonSim.Engine.Tests/Golden/fidelity-golden.md, which the
+These figures are the ones in tests/CarbonSim.Engine.Tests/Golden/fidelity-golden.md, which the suite asserts on every run: if a change moves the seeded run, that file changes and the build says
 suite asserts on every run: if a change moves the seeded run, that file changes and the build says
 so. Read the numbers there rather than trusting this paragraph.
+
+## Multiple trading systems
+
+A scenario may carry several trading systems (a "systems" array), each with its own rules, sectors
+and companies. Add, copy, rename or remove one on the setup screen's *Trading systems* card, and move
+a company into a system with the table under it; a system that still has companies, and the first
+system, cannot be removed. Every system runs the same years and auctions, so the clock drives them
+together.
+
+On a run with more than one system, pick one in the console header's *Choose system*. Every report,
+the live markets and the CSV then show that system only, exactly as the original's Choose System
+scopes its reports. Players see their own company's system and nothing else.
+
+Offsets can be surrendered in a system they were not issued in, but only up to that system's
+offsetsFromOtherSystemsLimit (a share of the year's obligation, default 0). The Disburse offsets form
+names the issuing system; the report shows "Offsets from this system" and "Offsets from other
+systems" apart, each with its average sale price.

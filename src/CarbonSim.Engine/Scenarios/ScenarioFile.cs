@@ -16,6 +16,28 @@ internal sealed class ScenarioFile
     public List<SectorFile>? Sectors { get; set; }
 
     public List<CompanyFile>? Companies { get; set; }
+
+    /// <summary>
+    /// The trading systems of a multi-system exercise. When present the top-level parameters, sectors
+    /// and companies are not used; when absent the file is today's single-system scenario, which still
+    /// loads exactly as it always did.
+    /// </summary>
+    public List<SystemFile>? Systems { get; set; }
+}
+
+/// <summary>One trading system as a scenario author writes it: its own rules, sectors and companies.</summary>
+internal sealed class SystemFile
+{
+    /// <summary>The system's number; absent numbers the systems in file order, from 1.</summary>
+    public int? Id { get; set; }
+
+    public string? Name { get; set; }
+
+    public ParametersFile? Parameters { get; set; }
+
+    public List<SectorFile>? Sectors { get; set; }
+
+    public List<CompanyFile>? Companies { get; set; }
 }
 
 internal sealed class ParametersFile
@@ -34,6 +56,9 @@ internal sealed class ParametersFile
 
     /// <summary>The most offsets a company may carry out of a year; absent means no limit.</summary>
     public decimal? OffsetCarryOverLimit { get; set; }
+
+    /// <summary>Share of a year's obligation offsets from another system may cover; absent means none.</summary>
+    public decimal? OffsetsFromOtherSystemsLimit { get; set; }
 
     public decimal? PenaltyPerTonne { get; set; }
 

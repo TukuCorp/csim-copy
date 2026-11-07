@@ -75,6 +75,9 @@ public sealed class AdminContext
 
     public Guid? RunId { get; private set; }
 
+    /// <summary>The trading system the report pages are scoped to, or null for the run's first.</summary>
+    public int? SystemId { get; private set; }
+
     public event Action? Changed;
 
     /// <summary>Points the context at a run's pages, if it is not already there.</summary>
@@ -95,7 +98,7 @@ public sealed class AdminContext
     /// </summary>
     public async Task RefreshAsync()
     {
-        AdminSnapshot loaded = await _session.SnapshotAsync(RunId).ConfigureAwait(false);
+        AdminSnapshot loaded = await _session.SnapshotAsync(RunId, SystemId).ConfigureAwait(false);
         Snapshot = loaded with { Error = Snapshot.Error, Status = Snapshot.Status };
         Changed?.Invoke();
     }
@@ -106,6 +109,14 @@ public sealed class AdminContext
         RunId = runId;
 
         return LoadAsync(runId);
+    }
+
+    /// <summary>Scopes the console's reports to another trading system; null returns to the run's first.</summary>
+    public Task SelectSystemAsync(int? systemId)
+    {
+        SystemId = systemId;
+
+        return LoadAsync(RunId);
     }
 
     /// <summary>Runs a control and reloads, reporting a refusal instead of throwing at the UI.</summary>
@@ -122,14 +133,14 @@ public sealed class AdminContext
             error = exception.Message;
         }
 
-        AdminSnapshot loaded = await _session.SnapshotAsync(RunId).ConfigureAwait(false);
+        AdminSnapshot loaded = await _session.SnapshotAsync(RunId, SystemId).ConfigureAwait(false);
         Snapshot = loaded with { Error = error, Status = error is null ? status : null };
         Changed?.Invoke();
     }
 
     private async Task LoadAsync(Guid? runId)
     {
-        Snapshot = await _session.SnapshotAsync(runId).ConfigureAwait(false);
+        Snapshot = await _session.SnapshotAsync(runId, SystemId).ConfigureAwait(false);
         Changed?.Invoke();
     }
 }

@@ -31,13 +31,13 @@ internal sealed class OrderIds
 /// </summary>
 public sealed class OrderBook
 {
-    private readonly Simulation _simulation;
+    private readonly ISystemScope _simulation;
     private readonly OrderIds _ids;
     private readonly List<Order> _resting = [];
     private readonly List<Order> _orders = [];
     private readonly List<Trade> _trades = [];
 
-    internal OrderBook(Simulation simulation, Product product, decimal referencePrice, OrderIds ids)
+    internal OrderBook(ISystemScope simulation, Product product, decimal referencePrice, OrderIds ids)
     {
         _simulation = simulation;
         _ids = ids;
@@ -215,6 +215,13 @@ public sealed class OrderBook
     public Order Submit(OrderRequest request)
     {
         Validate(request);
+
+        if (!ReferenceEquals(request.Unit.Company.System, _simulation.TradingSystem))
+        {
+            throw new ArgumentException(
+                $"Unit '{request.Unit.Name}' complies in trading system '{request.Unit.Company.System.Name}', so it cannot trade on this system's book.",
+                nameof(request));
+        }
 
         Unit unit = request.Unit;
         Order order = new(

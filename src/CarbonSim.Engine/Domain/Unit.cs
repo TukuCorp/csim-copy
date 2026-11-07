@@ -90,6 +90,9 @@ public sealed class Unit
     /// <summary>The sector the unit is covered under, taken from its company.</summary>
     public Sector Sector => Company.Sector;
 
+    /// <summary>The trading system the unit complies in, taken from its company.</summary>
+    public TradingSystem System => Company.System;
+
     /// <summary>Year-0 emissions in tonnes CO2e, before business-as-usual growth.</summary>
     public decimal BaselineEmissions { get; }
 
