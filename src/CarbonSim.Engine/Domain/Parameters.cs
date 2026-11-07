@@ -232,6 +232,17 @@ public sealed record Parameters
     public bool UnlimitedBanking { get; init; }
 
     /// <summary>
+    /// The ISO code of the money this exercise is played in (USD, EUR, VND); it travels
+    /// with the run, so one exercise may play in dollars and the next in dong.
+    /// </summary>
+    public string CurrencyCode { get; init; } = "USD";
+
+    /// <summary>
+    /// The sign the screens put beside the code; empty means the code stands on its own.
+    /// </summary>
+    public string CurrencySymbol { get; init; } = "$";
+
+    /// <summary>
     /// Whether the year end banks what a company has left (catalog `AutomaticAllowanceBanking`). Off, a
     /// company that surrenders by hand banks only the amount it set; AI companies always bank for themselves.
     /// </summary>
@@ -366,6 +377,16 @@ public sealed record Parameters
         if (OverdraftInterestRate is < 0m or > 1m)
         {
             errors.Add(Message("overdraftInterestRate", "must be between 0 and 1", OverdraftInterestRate));
+        }
+
+        if (string.IsNullOrWhiteSpace(CurrencyCode) || CurrencyCode.Trim().Length > 8)
+        {
+            errors.Add("currencyCode is required and must be no longer than 8 characters.");
+        }
+
+        if (CurrencySymbol is { Length: > 4 })
+        {
+            errors.Add("currencySymbol must be no longer than 4 characters.");
         }
 
         if (GovernmentReserveToAuctionPercent is < 0m or > 1m)

@@ -61,7 +61,19 @@ public static class ScenarioLoader
             throw new ScenarioLoadException(sourceName, errors);
         }
 
-        return Build(name!, file.Seed ?? 0UL, parameters!, sectors, companies);
+        Simulation simulation = Build(name!, file.Seed ?? 0UL, parameters!, sectors, companies);
+
+        // Benchmark entitlements are fixed while the cap falls, so a benchmark that fits year 1
+        // may still leave nothing to auction later. Every year is checked, not only the first.
+        foreach (int year in simulation.Allocation.Years)
+        {
+            if (simulation.Allocation.AuctionableVolumeForYear(year) < 0m)
+            {
+                throw new ScenarioLoadException(sourceName, [$"parameters: intensity benchmarks allocate more than the cap in year {year}, leaving no allowances to auction."]);
+            }
+        }
+
+        return simulation;
     }
 
     private static ScenarioFile Parse(string json, string sourceName)
@@ -139,6 +151,19 @@ public static class ScenarioLoader
             problems.Add($"aiDifficulty must be Easy, Normal or Hard (got \"{named}\").");
         }
 
+        string currencyCode = file.CurrencyCode?.Trim() ?? "USD";
+        string currencySymbol = file.CurrencySymbol ?? "$";
+
+        if (currencyCode.Length is 0 or > 8)
+        {
+            problems.Add("currencyCode is required and must be no longer than 8 characters.");
+        }
+
+        if (currencySymbol is { Length: > 4 })
+        {
+            problems.Add("currencySymbol must be no longer than 4 characters.");
+        }
+
         if (problems.Count > 0)
         {
             errors.AddRange(problems.Select(problem => $"{Prefix}: {problem}"));
@@ -182,6 +207,8 @@ public static class ScenarioLoader
             ForwardVintageShares = file.ForwardVintageShares ?? [],
             AutomaticBanking = file.AutomaticBanking ?? true,
             UnlimitedBudget = file.UnlimitedBudget ?? false,
+            CurrencyCode = currencyCode,
+            CurrencySymbol = currencySymbol,
         };
 
         errors.AddRange(parameters.Validate().Select(error => $"{Prefix}: {error}"));
@@ -256,12 +283,40 @@ public static class ScenarioLoader
                 continue;
             }
 
+            if (file.IntensityBenchmark is <= 0m)
+            {
+                errors.Add($"{path}: intensityBenchmark must be greater than zero (was {Invariant(file.IntensityBenchmark.Value)}).");
+                continue;
+            }
+
+            if (file.AiShare is < 0m or > 1m)
+            {
+                errors.Add($"{path}: aiShare must be between 0 and 1 (was {Invariant(file.AiShare.Value)}).");
+                continue;
+            }
+
+            BotDifficulty? aiDifficulty = null;
+
+            if (file.AiDifficulty is { } sectorNamed)
+            {
+                if (!Enum.TryParse(sectorNamed.Trim(), ignoreCase: true, out BotDifficulty sectorDifficulty) || !Enum.IsDefined(sectorDifficulty))
+                {
+                    errors.Add($"{path}: aiDifficulty must be Easy, Normal or Hard (got \"{sectorNamed}\").");
+                    continue;
+                }
+
+                aiDifficulty = sectorDifficulty;
+            }
+
             sectors.Add(new Sector(
                 name,
                 file.EmissionShare.Value,
                 ReadAbatementOptions(file.AbatementOptions, path, errors),
                 file.FreeAllocationShare,
-                file.EmissionVariationRange));
+                file.EmissionVariationRange,
+                file.IntensityBenchmark,
+                file.AiShare,
+                aiDifficulty));
         }
 
         if (sharesKnown && names.Count > 0 && shareTotal != 1m)
@@ -470,6 +525,18 @@ public static class ScenarioLoader
                     continue;
                 }
 
+                if (unit.AnnualOutput is <= 0m)
+                {
+                    errors.Add($"{unitPath} '{unitName}': annualOutput must be greater than zero.");
+                    continue;
+                }
+
+                if (sector.IntensityBenchmark is not null && unit.AnnualOutput is null)
+                {
+                    errors.Add($"{unitPath} '{unitName}': annualOutput is required because sector '{sector.Name}' sets an intensityBenchmark.");
+                    continue;
+                }
+
                 // A unit's own projects sit on one menu with its sector's, and a project is known by
                 // its code there, so a code may not repeat one of the sector's.
                 List<AbatementMenu> own = ReadAbatementOptions(unit.AbatementOptions ?? [], $"{unitPath} '{unitName}'", errors);
@@ -487,6 +554,7 @@ public static class ScenarioLoader
                     unit.OffsetSupplyShare ?? 0m,
                     unit.MaximumAbatementShare ?? 1m,
                     unit.AllowReimplement ?? false,
+                    unit.AnnualOutput,
                     own));
             }
 
@@ -563,7 +631,8 @@ public static class ScenarioLoader
                     unitTemplate.AllocationFactor,
                     unitTemplate.OffsetSupplyShare,
                     unitTemplate.MaximumAbatementShare,
-                    unitTemplate.AllowReimplement));
+                    unitTemplate.AllowReimplement,
+                    unitTemplate.AnnualOutput));
             }
 
             players.Add(player);
@@ -602,5 +671,6 @@ public static class ScenarioLoader
         decimal OffsetSupplyShare,
         decimal MaximumAbatementShare,
         bool AllowReimplement,
+        decimal? AnnualOutput,
         IReadOnlyList<AbatementMenu> OwnAbatement);
 }

@@ -1,3 +1,4 @@
+using CarbonSim.Engine.Bots;
 using CarbonSim.Engine.Clock;
 using CarbonSim.Engine.Domain;
 
@@ -104,11 +105,19 @@ internal static class TestSimulation
         decimal? cementFreeAllocationShare = null,
         Func<Parameters, Parameters>? rules = null,
         decimal maximumAbatementShare = 1m,
-        bool allowReimplement = false)
+        bool allowReimplement = false,
+        decimal? powerIntensityBenchmark = null,
+        decimal? unitOutput = null,
+        BotDifficulty? powerAiDifficulty = null)
     {
         decimal companyCapital = capital ?? CompanyCapital;
         decimal credit = overdraftLimit ?? 0m;
-        Sector power = new("Power", PowerShare, PowerMenu);
+        Sector power = new(
+            "Power",
+            PowerShare,
+            PowerMenu,
+            intensityBenchmark: powerIntensityBenchmark,
+            aiDifficulty: powerAiDifficulty);
         Sector cement = new("Cement", CementShare, CementMenu, cementFreeAllocationShare);
 
         Player human = new(1, "Nguyen Van A", PlayerKind.Human);
@@ -118,10 +127,10 @@ internal static class TestSimulation
         Company cementCompany = new(2, "Cong ty Xi mang Da Trang", cement, human, companyCapital, credit);
         Company aiPower = new(3, "AI Power 1", power, bot, companyCapital, credit);
 
-        AddUnit(evn, 1, "Phu My 1", PowerUnitBaseline, maximumAbatementShare, allowReimplement);
-        AddUnit(evn, 2, "Phu My 2", PowerUnitBaseline, maximumAbatementShare, allowReimplement);
-        AddUnit(aiPower, 3, "Song Xanh", PowerUnitBaseline, maximumAbatementShare, allowReimplement);
-        AddUnit(cementCompany, 4, "Kien Giang", CementUnitBaseline, maximumAbatementShare, allowReimplement);
+        AddUnit(evn, 1, "Phu My 1", PowerUnitBaseline, maximumAbatementShare, allowReimplement, unitOutput);
+        AddUnit(evn, 2, "Phu My 2", PowerUnitBaseline, maximumAbatementShare, allowReimplement, unitOutput);
+        AddUnit(aiPower, 3, "Song Xanh", PowerUnitBaseline, maximumAbatementShare, allowReimplement, unitOutput);
+        AddUnit(cementCompany, 4, "Kien Giang", CementUnitBaseline, maximumAbatementShare, allowReimplement, unitOutput);
 
         Parameters parameters = Parameters(
             years,
@@ -162,7 +171,7 @@ internal static class TestSimulation
 
     public const decimal ProfitPerTonne = 40m;
 
-    private static void AddUnit(Company company, int id, string name, decimal baselineEmissions, decimal maximumAbatementShare, bool allowReimplement)
+    private static void AddUnit(Company company, int id, string name, decimal baselineEmissions, decimal maximumAbatementShare, bool allowReimplement, decimal? annualOutput = null)
     {
         company.AddUnit(new Unit(
             id,
@@ -172,6 +181,7 @@ internal static class TestSimulation
             AbatementMenu.For(company.Sector, baselineEmissions),
             baselineEmissions * ProfitPerTonne,
             maximumAbatementShare: maximumAbatementShare,
-            allowReimplement: allowReimplement));
+            allowReimplement: allowReimplement,
+            annualOutput: annualOutput));
     }
 }

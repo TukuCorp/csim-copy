@@ -1,3 +1,5 @@
+using CarbonSim.Engine.Bots;
+
 namespace CarbonSim.Engine.Domain;
 
 /// <summary>A sector of the economy whose units are covered by a trading system.</summary>
@@ -10,7 +12,10 @@ public sealed class Sector
         decimal emissionShare,
         IReadOnlyList<AbatementMenu>? abatementMenu = null,
         decimal? freeAllocationShare = null,
-        decimal? emissionVariationRange = null)
+        decimal? emissionVariationRange = null,
+        decimal? intensityBenchmark = null,
+        decimal? aiShare = null,
+        BotDifficulty? aiDifficulty = null)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
@@ -41,11 +46,30 @@ public sealed class Sector
                 "A sector's emission variation range is a share of its forecast, at least 0 and below 1.");
         }
 
+        if (intensityBenchmark is <= 0m)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(intensityBenchmark),
+                intensityBenchmark,
+                "An intensity benchmark is tonnes of CO2e per unit of output, so it must be greater than zero.");
+        }
+
+        if (aiShare is < 0m or > 1m)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(aiShare),
+                aiShare,
+                "The AI share is the fraction of the sector's companies run by bots, so it must be between 0 and 1.");
+        }
+
         Name = name.Trim();
         EmissionShare = emissionShare;
         _abatementMenu = [.. abatementMenu ?? []];
         FreeAllocationShare = freeAllocationShare;
         EmissionVariationRange = emissionVariationRange;
+        IntensityBenchmark = intensityBenchmark;
+        AiShare = aiShare;
+        AiDifficulty = aiDifficulty;
     }
 
     public string Name { get; }
@@ -70,6 +94,25 @@ public sealed class Sector
     /// `EmissionVariationRange` on the sector); null takes the trading system's range.
     /// </summary>
     public decimal? EmissionVariationRange { get; }
+
+    /// <summary>
+    /// The intensity target for this sector in tCO2e per unit of output (catalog
+    /// `CarbonIntensityTarget`); null, the default, allocates by emission share as before.
+    /// Assumption: the original names a target but no arithmetic, so a benchmark sector's free
+    /// allocation is the benchmark times each unit's annual output.
+    /// </summary>
+    public decimal? IntensityBenchmark { get; }
+
+    /// <summary>
+    /// The share of this sector's companies run by bots (catalog `AIDistributionWithinSector`);
+    /// null leaves the draft's owners as the administrator arranged them.
+    /// </summary>
+    public decimal? AiShare { get; }
+
+    /// <summary>
+    /// How sharp this sector's bots are; null plays at the exercise-wide difficulty.
+    /// </summary>
+    public BotDifficulty? AiDifficulty { get; }
 
     /// <summary>Puts a project on the menu: in place of the one with its code, or at the end.</summary>
     internal void SetAbatementMenu(AbatementMenu entry)

@@ -85,7 +85,9 @@ public sealed record ParametersSnapshot(
     bool LinearCapReduction = false,
     IReadOnlyList<decimal>? ForwardVintageShares = null,
     bool AutomaticBanking = true,
-    bool UnlimitedBudget = false);
+    bool UnlimitedBudget = false,
+    string CurrencyCode = "USD",
+    string CurrencySymbol = "$");
 
 /// <summary>The growth band a sector's business-as-usual emissions were drawn from.</summary>
 public sealed record SectorBausGrowthSnapshot(string Sector, decimal MinAnnualRate, decimal MaxAnnualRate);
@@ -96,7 +98,10 @@ public sealed record SectorSnapshot(
     decimal EmissionShare,
     IReadOnlyList<AbatementMenuSnapshot> AbatementMenu,
     decimal? FreeAllocationShare = null,
-    decimal? EmissionVariationRange = null);
+    decimal? EmissionVariationRange = null,
+    decimal? IntensityBenchmark = null,
+    decimal? AiShare = null,
+    BotDifficulty? AiDifficulty = null);
 
 /// <summary>An abatement project as the scenario defines it for a sector, before being sized for a unit.</summary>
 public sealed record AbatementMenuSnapshot(
@@ -143,6 +148,9 @@ public sealed record UnitSnapshot(
 
     /// <summary>Whether a project that has run its life may be bought again.</summary>
     public bool AllowReimplement { get; init; }
+
+    /// <summary>What the unit produces in a year; null for a save from before it was kept.</summary>
+    public decimal? AnnualOutput { get; init; }
 }
 
 /// <summary>An abatement project sized for the unit that can buy it.</summary>
