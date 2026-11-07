@@ -12,6 +12,8 @@ namespace CarbonSim.Engine.Run;
 /// One thing the feed owes its watchers: an auction that opened, is closing soon, or closed. A
 /// closed auction carries the auction itself, because the result it produced (the uniform price,
 /// the volume sold, who was served) is the news.
+/// A halt the trainer warned carries the time left until trading stops; a carried-out halt names
+/// the year and section it stopped in.
 /// </summary>
 public sealed record RunNotice(
     ClockEventKind Kind,

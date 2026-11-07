@@ -16,6 +16,12 @@ public interface ISimulationClient
         decimal offeredVolume,
         CancellationToken cancellationToken = default);
 
+    /// <summary>The trainer warned the room that trading halts soon, with how long is left.</summary>
+    Task TradingHaltWarned(int year, TimeSpan timeLeft, CancellationToken cancellationToken = default);
+
+    /// <summary>Trading halted in the named year and section.</summary>
+    Task TradingHalted(int year, int auction, CancellationToken cancellationToken = default);
+
     Task MarketStateChanged(
         string state,
         int currentYear,

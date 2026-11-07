@@ -62,6 +62,30 @@ public sealed class PlayerRuleVerbsTests : IClassFixture<SimulationTestHost>
     }
 
     [Fact]
+    public async Task A_player_cancels_their_own_pending_bid_while_its_auction_is_open()
+    {
+        // The auction page lists one row per pending bid with a cancel control; this is the path
+        // behind it, through the same owner check as every other player action.
+        Guid id = Registry().Start(Build(automaticSurrender: true, redRiverIsAi: false));
+        SimulationClockService driver = _host.CreateDriver();
+        SignedIn delta = await _host.SignInAsync(TestRunFactory.DeltaCompany);
+        await driver.StartAsync(id);
+
+        Simulation simulation = Registry().Run(id).Simulation;
+        Unit own = simulation.Units.Single(unit => unit.Company.Name == TestRunFactory.DeltaCompany);
+        decimal floor = simulation.Rules.AuctionFloorPrice;
+
+        await Registry().BidAtAuctionAsync(id, delta.Actor, own.Id, 1, floor + 5m, 20_000m);
+        int bidId = Registry().Run(id).Auctions.ForSection(1, 1).Bids.Should().ContainSingle().Subject.Id;
+
+        await Registry().CancelBidAsync(id, delta.Actor, bidId);
+
+        Registry().Run(id).Auctions.ForSection(1, 1).Bids.Should().BeEmpty();
+        PlayerView view = (await Session(delta.AccountId).ForPlayerAsync(id))!;
+        view.CurrentAuction!.MyBids.Should().BeEmpty("the screen lists the bids still resting, and none are");
+    }
+
+    [Fact]
     public async Task The_otc_picker_leaves_ai_units_out()
     {
         Guid id = Registry().Start(Build(automaticSurrender: true, redRiverIsAi: true));

@@ -100,6 +100,24 @@ public sealed class PlayerActionsTests : ScreenTestContext
     }
 
     [Fact]
+    public void A_pending_bid_cannot_be_cancelled_once_its_window_has_shut()
+    {
+        // The control is only live while the window is open; a shut window leaves it disabled.
+        View = View with
+        {
+            AuctionOpen = false,
+            CurrentAuction = View.CurrentAuction! with { MyBids = [new MyBidView(1, 123m, 63_000m, 0m, 0m, 7)] },
+        };
+
+        IRenderedComponent<Auction> page = RenderComponent<Auction>(parameters => parameters
+            .AddCascadingValue(Snapshot)
+            .Add(component => component.SimulationId, SimulationId));
+
+        page.Find("#pending-bids").TextContent.Should().Contain("63,000");
+        page.Find("#pending-bids button").HasAttribute("disabled").Should().BeTrue();
+    }
+
+    [Fact]
     public void Place_order_sends_the_order_the_form_shows()
     {
         IRenderedComponent<Exchange> page = RenderComponent<Exchange>(parameters => parameters

@@ -603,6 +603,19 @@ public sealed class SimulationRegistry
                 case ClockEventKind.AuctionClosed when notice.Cleared is { } auction:
                     await AnnounceClearedAsync(group, auction).ConfigureAwait(false);
                     break;
+
+                // The halt warning rides the same push as the auction notices: the player screens
+                // re-read the run on their refresh and the Blazor circuit carries the redraw, so the
+                // header-strip countdown and any SignalR consumer hear the warning together.
+                // Assumption: nothing in the browser holds a hub connection of its own today; the
+                // push is the broadcast, and the screens read it on their next refresh.
+                case ClockEventKind.TradingHaltWarned:
+                    await _hub.Clients.Group(group).TradingHaltWarned(notice.Year, notice.TimeLeft).ConfigureAwait(false);
+                    break;
+
+                case ClockEventKind.TradingHalted:
+                    await _hub.Clients.Group(group).TradingHalted(notice.Year, notice.Sequence).ConfigureAwait(false);
+                    break;
             }
         }
 
