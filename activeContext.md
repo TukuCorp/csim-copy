@@ -2190,3 +2190,94 @@ projects in year 1 plus buying three years of need in year 1 scores 25.33 per to
 but stocking up loses once 34 firms copy it (55.15 against 44.75) and 80 copying leaves about half non-compliant.
 Bots score 39.37 but spend 87.27 in cash, because the board spreads project capital over its life. No engine code
 changed. Scripted single-company runs on placeholder menus; not run on the original or with people.
+
+## Swarm toward 100% (2026-11-07)
+
+User goal: "get project to 100% match with carbonsim using /swarm; deepseek v4.1 for harder tasks, muse spark 1.3
+for labour/token-intensive tasks". Batch D was already done on branch `batch-d-larger-player-screens` (5 commits,
+not merged). Four Codex lanes branch from it, each in its own worktree under `C:\Users\tukum\Downloads\csim-swarm\`,
+with every dotnet call serialised by `csim-swarm\build-lock.ps1` (about 1 GB free RAM).
+- [x] Lane `rules` (deepseek-v4.1-flash): Batch E, A5, E12, F3, G3
+- [x] Lane `numbers` (deepseek-v4.1-flash): A8, J1, B3, E6 (may move the golden, documented)
+- [x] Lane `console` (muse-spark-1.3): Batch G, B12 + admin #32, #30, #25, #38
+- [x] Lane `i18n` (muse-spark-1.3): admin #39, Vietnamese completeness, strings that bypass resources
+- [x] Verify each lane (read diffs, re-run gate), merge Batch D + lanes into one integration branch, reconcile migrations and resx
+- [x] Round 2 lane `systems` (deepseek-v4.1-flash, started 2026-11-07 from swarm/integration): multiple trading systems (K8, C6, player #33, admin #21, #31)
+- [x] Re-score against the recounts; review section here
+  - Merged so far into `swarm/integration` (worktree csim-swarm/integration): Batch D, numbers, console, rules.
+    Gate after the rules merge: build 0 warnings, format clean, no pending EF model changes; Engine 507 + 0
+    skipped (E6 now passes), Data 30, Web 395 + 1 skipped. Lane reports: swarm-<lane>.md on each branch.
+  - i18n merged too (round 1 complete). Gate after it: build 0 warnings, format clean; Engine 507, Data 30,
+    Web 443 + 1 skipped. Lane re-scores: A5 E12 F3 G3 A8 J1 E6 B12 #30 MATCH; B3 #25 #32 #38 #39 stay PARTIAL.
+    Round 2 lane `systems` builds on swarm/integration at commit before the i18n merge; merge it after.
+  - Recount on the merged code (muse lane): reports/fidelity/recount-2026-11-07.md, 93.1% overall (rules 97.0,
+    player 88.2, console 87.2, numbers 100); systems rows excluded; every spot-checked lane claim held.
+- [x] Round 3 lane `player` (muse): player #34 + admin #3, #15, #16, #17, #18, #29
+- [x] Round 3 lane `admin` (muse): E15 + admin #8, #17, #19, #20, #28, #32
+- [x] Round 3 lane `manage` (deepseek): I6, admin #38, #39 tail, #25 database download
+- [x] Round 4 lane `bots` (deepseek, started 2026-11-07 from 974f4e6) after systems merges (golden-moving, bots): L6 + L8, then E10 forward-lot demand; keep only if envelopes hold
+  - admin merged (no conflicts). Finding: five of its six rows (E15/#8, #19, #20, #28, #32) were already built
+    before the recount; the recount carried old audit verdicts for them, so 93.1% is a lower bound. The lane
+    added cover tests and the P&L CSV. manage paused on 429s and low memory; resume after systems.
+  - manage merged (no conflicts): I6 per-unit allotments and transfers (compliance stays company level), #38
+    currency list, #39 add language + glossary upload/download, #25 admin-only SQLite download (VACUUM INTO;
+    player 403, anonymous refused; restart/reset left out, so #25 scored PARTIAL despite the lane's MATCH).
+  - player stopped by the coordinator after its code was committed (its gate runs kept coming back empty under
+    memory pressure); gate run on integration instead. systems merged last (974f4e6) with real conflicts:
+    unit allotments moved into each TradingSystemScope, halt notices made exercise-wide, saved-run currency
+    read from the first system. Gate on 974f4e6: build 0 warnings, format clean, no pending EF changes;
+    Engine 530, Data 33, Web 492 + 1 skipped; PlaywrightFeedbackTests.Each_console_action_reaches_the_players_screen
+    failed once in the full run and passed alone (timing under load).
+
+### Review - swarm toward 100% (2026-11-07)
+
+Branch `swarm/integration` (worktree `C:\Users\tukum\Downloads\csim-swarm\integration`), 48 commits ahead of main,
+not merged to main. Holds Batch D plus lanes numbers, console, rules, i18n, recount, admin, manage, player, systems, bots.
+Gate on the final tree (identical to the gated bots tree): build 0 warnings, format clean, no pending EF model changes;
+Engine 532, Data 33, Web 493 + 1 skipped (one Playwright test is timing-sensitive under memory pressure).
+
+Re-score (recount method, MATCH 1 / PARTIAL 0.5), from recount-2026-11-07.md plus the later lanes' rows:
+| Area | Recount (lower bound) | Now | Left |
+|---|---|---|---|
+| Rules (101 rows) | 96.0/99 = 97.0% (K8, C6 excluded) | 100/101 = 99.0% | B3 kept by measurement; E10 bot demand measured twice, breaks the year-1 price envelope (146.74 vs 100-130), reverted |
+| Player screens (35) | 30.0/34 = 88.2% (#33 excluded) | 35/35 = 100% | - |
+| Console (41) | 34.0/39 = 87.2% (#21, #31 excluded) | 40.5/41 = 98.8% | #25 restart/reset left out on purpose (process control, data loss) |
+| Numbers | 100% (E6 passes) | 100% | - |
+| Overall, four areas equal | 93.1% | about 99.4% | |
+The "Now" column rests on lane reports and their tests; the recount spot-checked two claims per round-1 lane (all held),
+and the admin lane showed the recount understated (five rows already built). Not yet re-counted by an independent pass,
+not checked live in a browser beyond the Playwright suite.
+Model notes: deepseek-v4.1-flash returned 429s whenever two deepseek lanes ran together and once for 40 minutes alone;
+the bots lane moved to muse-spark-1.3 on the user's choice. Memory (about 0.8 GB free) forced one build lock for all lanes.
+  - Round 5 (2026-11-07): lane `e10` (deepseek) closed E10 by a calibration sweep: bots buy forward lots in the
+    year's last auction for 0.30 of next year's expected shortfall at a 10% discount; every envelope holds across
+    0.20-0.50 share and 0-15% discount; golden re-baselined. Merged; Engine 535 on integration (re-run by the
+    coordinator). Rules now 100.5/101. Lane `recount2` (muse) is re-scoring every row independently. Still open,
+    owner decisions not yet taken: B3 (allocation factor), #25 restart/reset, merge to main.
+  - Independent recount (lane recount2, muse): reports/fidelity/recount-2026-11-07-final.md on swarm/integration.
+    Every row re-checked from code, all 25 lane claims HOLD. With the e10 addendum: rules 100.5/101 = 99.5%,
+    player 35/35, console 41/41 (40.5/41 if #25 restart/reset counts against), numbers 100; overall 99.9% (99.6%
+    on the stricter #25 reading). Only B3 open in the rules. Awaiting the user on B3, #25 and the merge to main.
+  - Final gate on swarm/integration 33e4d0c (coordinator, after the e10 merge): build 0 warnings 0 errors;
+    Engine 535, Data 33, Web 493 + 1 skipped (LoadFullTests, by design), 0 failed.
+  - Round 6, lane `finish` (muse): B3 pinned as scenario data (no screen can change the allocation method; assumption
+    stated and revertible), admin #25 guarded restart and reset (typed word, admin policy, refused while live, backup
+    first). Coordinator reviewed the guards and re-ran the gate on the merged tree: build 0 warnings, format clean,
+    Engine 535, Data 33, Web 514 + 1 skipped; PlaywrightFeedbackTests.Each_console_action_reaches_the_players_screen
+    is flaky in full runs (2 of 4) and passes alone. Score by the recount method: 100% (rules 101/101, player 35/35,
+    console 41/41, numbers 100). Not merged to main: awaiting the user.
+  - Lane `verify` (muse) independently confirmed E10 MATCH, B3 MATCH (under the scenario-data assumption), #25 HAVE
+    (every bypass attempt fails closed): 100% by the recount method. Merged.
+  - Flaky Playwright walks: fixed the language-switch race (top bar vs plain-layout switch) and guarded the money/offsets
+    helpers. PlaywrightFeedbackTests.Each_console_action_reaches_the_players_screen still fails in some full Web runs
+    (passes alone); stopped after two fix attempts (collection isolation: no effect, reverted; read guards: no effect
+    on it). Next step needs its failing line from a full run with a trx logger.
+  - Final gate at swarm/integration 607333d (rebuilt at the committed revision): build 0 warnings; Web 514 passed +
+    1 skipped, 0 failed; Engine 535 and Data 33 unchanged (test-only commit). The console-action walk passed in the
+    last two full runs after the read guards (it failed once just after them, so it may still flake rarely). The
+    PublishedDemoTests failures seen earlier were a stale build stamp (built before committing), not a defect.
+  - Stability: two more full Web runs at 607333d, both 514 passed + 1 skipped, 0 failed (four green full runs in a
+    row since the read guards' last failure... three consecutive greens after it). Open only for the user: B3/#25
+    readings and the merge to main.
+  - 2026-11-08: user accepted both readings (B3 allocation factor as scenario data; #25 guarded restart and reset)
+    and asked for swarm/integration to be merged to main and pushed.
