@@ -231,6 +231,23 @@ public sealed class AdminActionsTests : AdminScreenTestContext
     }
 
     [Fact]
+    public void The_setup_screen_sets_pause_after_auction_with_its_auto_resume_delay()
+    {
+        Session.Draft = ScenarioDraft.Parse(File.ReadAllText(Path.Combine("scenarios", "vietnam-2024.json")));
+
+        IRenderedComponent<AdminSetup> page = RenderComponent<AdminSetup>();
+        page.Find("#setup-pause-after-auction").HasAttribute("checked").Should().BeFalse("pauses after an auction are off unless the trainer asks for them");
+        page.Find("#setup-pause-after-auction").Change(true);
+        page.Find("#setup-auto-resume").Change("45");
+
+        Session.Draft.Parameters.PauseAfterAuction.Should().BeTrue();
+        Simulation simulation = ScenarioLoader.LoadJson(Session.Draft.ToJson(), "setup-pause-after-auction");
+
+        simulation.Rules.PauseAfterAuction.Should().BeTrue();
+        simulation.Rules.AutoResumeAfterAuction.Should().Be(TimeSpan.FromSeconds(45));
+    }
+
+    [Fact]
     public void The_setup_screen_edits_each_companys_name_capital_and_credit_limit()
     {
         Session.Draft = new ScenarioDraft

@@ -346,8 +346,9 @@ public static class AdminReport
     public const string Units = "units";
     public const string Prices = "prices";
     public const string Leaderboard = "leaderboard";
+    public const string CompanyReports = "company-reports";
 
-    public static readonly IReadOnlyList<string> All = [System, Companies, Units, Prices, Leaderboard];
+    public static readonly IReadOnlyList<string> All = [System, Companies, Units, Prices, Leaderboard, CompanyReports];
 
     public static bool IsKnown(string report) => All.Contains(report, StringComparer.OrdinalIgnoreCase);
 }
