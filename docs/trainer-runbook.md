@@ -414,21 +414,23 @@ unit, so a spreadsheet reads them as numbers. The surrender status page
 The clone is behaviourally faithful within envelopes taken from what the original was observed doing
 (set 2026-10-23), not numerically identical to it; reports/2026-10-21-fidelity-match.md checks every
 rule and screen against the sources. On the seeded three-year run of the shipped scenario the auction
-averages 126.63, 194.86 and 219.69 (the original's own demo year 1 averaged 123.55), every
+averages 126.08, 193.41 and 199.71 (the original's own demo year 1 averaged 123.55), every
 company-year complies with no penalties, later vintages price above earlier ones, abatement takes
-0.71% of the cap off year one, offsets surrendered are 2.99% of the cap, offsets trade at a 7.2%
+0.71% of the cap off year one, offsets surrendered are 2.99% of the cap, offsets trade at an 8.3%
 discount to same-year allowances on the exchange, and a mid-run collar shock moves the market inside
 one virtual month. Every envelope now holds, including the leaders' spread: it runs from -0.03 to
-36.88 per tonne against the lecture's +/-40. The cost is the glossary's gross expenditure on
+35.73 per tonne against the lecture's +/-40. The cost is the glossary's gross expenditure on
 abatements and compliance instruments over the obligation (2026-11-07), so the bottom is the bot
 whose only project is the profitable efficiency rung, and the top is the most exposed unit, after the
 dearest menu rung was priced at 200 and the growth band narrowed to 2-4% (the sweep is in
-swarm-numbers.md). Treat the price path and the leaderboard as directionally right, and do not
-present a specific number as the original's.
+swarm-numbers.md). Since 2026-11-07 the bots also take part of a later vintage's expected shortfall
+in the year's last auction, at a discount to the current vintage (swarm-e10.md), so year 3 clears
+nearer year 2 than it used to. Treat the price path and the leaderboard as directionally right, and
+do not present a specific number as the original's.
 
-These figures are the ones in tests/CarbonSim.Engine.Tests/Golden/fidelity-golden.md, which the suite asserts on every run: if a change moves the seeded run, that file changes and the build says
-suite asserts on every run: if a change moves the seeded run, that file changes and the build says
-so. Read the numbers there rather than trusting this paragraph.
+These figures are the ones in tests/CarbonSim.Engine.Tests/Golden/fidelity-golden.md, which the suite
+asserts on every run: if a change moves the seeded run, that file changes and the build says so. Read
+the numbers there rather than trusting this paragraph.
 
 ## Multiple trading systems
 

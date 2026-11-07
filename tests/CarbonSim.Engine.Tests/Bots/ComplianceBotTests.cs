@@ -27,9 +27,13 @@ public sealed class ComplianceBotTests
         public SimulationBots Bots => Module.Bots ?? throw new InvalidOperationException("This run always has bots.");
     }
 
-    private static Run Build(BotDifficulty difficulty = BotDifficulty.Normal, ulong seed = 1, bool automateHumans = false)
+    private static Run Build(
+        BotDifficulty difficulty = BotDifficulty.Normal,
+        ulong seed = 1,
+        bool automateHumans = false,
+        decimal forwardVintageShare = 0m)
     {
-        Simulation simulation = TestSimulation.Build(seed: seed);
+        Simulation simulation = TestSimulation.Build(seed: seed, forwardVintageShare: forwardVintageShare);
         SimulationBots bots = SimulationBots.Create(simulation, BotSettings.For(difficulty));
 
         if (automateHumans)
@@ -308,6 +312,74 @@ public sealed class ComplianceBotTests
         // so the first of the four auctions takes a quarter of nine tenths of it.
         auction.Bids[0].Volume.Should().BeApproximately(shortfall * 0.9m / 4m, 1m);
         auction.Bids[0].Price.Should().BeInRange(100m, 300m);
+    }
+
+    /// <summary>
+    /// E10 demand: the original's auctions sell current and future vintages and its bots buy both.
+    /// The year's last auction is the last sure chance to cover this year, so a bot that still has
+    /// money behind that bid also takes part of next year's expected shortfall forward (the E10
+    /// sweep in swarm-e10.md).
+    /// </summary>
+    [Fact]
+    public void A_bot_buys_part_of_next_year_s_shortfall_in_the_year_s_last_forward_lot()
+    {
+        Run run = Build(forwardVintageShare: 0.20m);
+        Simulation simulation = run.Simulation;
+        Unit unit = simulation.FindUnit(3);
+
+        // The year runs twenty minutes in four sections: the last auction opens at fifteen.
+        Advance(run, TimeSpan.FromSeconds(899));
+        decimal expected = new Standing(simulation).Shortfall(simulation.FindCompany(3), 2);
+        Advance(run, TimeSpan.FromMinutes(1));
+
+        Auction last = run.Markets.Schedule.ForSection(1, 4);
+        last.Lots.Should().Contain(lot => lot.Vintage == 2 && lot.IsForward);
+        AuctionBid forward = last.Bids.Single(bid => bid.Vintage == 2);
+        forward.Unit.Should().BeSameAs(unit);
+        forward.Volume.Should().BeApproximately(expected * 0.30m, 1m);
+        forward.Volume.Should().Be(decimal.Truncate(forward.Volume), "every bid is for whole tonnes");
+
+        // A tonne a vintage ahead is worth less than one this year: ten per cent under the price
+        // the bot bids for the current vintage in the same auction.
+        AuctionBid current = last.Bids.Single(bid => bid.Vintage == 1 && ReferenceEquals(bid.Unit, unit));
+        forward.Price.Should().BeApproximately(current.Price * 0.90m, 0.01m);
+    }
+
+    /// <summary>
+    /// Cash spent on forward cover early in the year is cash the bot cannot bid with for the year
+    /// it is actually short in, so forward buying waits for the last auction.
+    /// </summary>
+    [Fact]
+    public void A_bot_does_not_buy_forward_before_the_year_s_last_auction()
+    {
+        Run run = Build(forwardVintageShare: 0.20m);
+
+        Advance(run, TimeSpan.FromMinutes(2));
+
+        run.Markets.Schedule.ForSection(1, 1).Bids.Should().NotContain(bid => bid.Vintage > 1);
+    }
+
+    /// <summary>
+    /// The share is a schedule, so an auction can offer more than the next vintage. The bot buys
+    /// every forward vintage on offer, at the same discount, rather than only the next one.
+    /// </summary>
+    [Fact]
+    public void A_bot_takes_forward_cover_in_every_forward_vintage_on_offer()
+    {
+        Simulation simulation = TestSimulation.Build(
+            forwardVintageShare: 0.20m,
+            rules: parameters => parameters with { ForwardVintageShares = [0.20m, 0.10m] });
+        TestTimeProvider time = new();
+        SimulationRun module = SimulationRun.Create(simulation, time, SimulationBots.Create(simulation));
+        BotMarkets markets = new(module.Exchange, module.Otc, module.Auctions);
+        module.Clock.Start();
+
+        time.Advance(TimeSpan.FromMinutes(15) + TimeSpan.FromSeconds(1));
+        module.Advance();
+
+        Auction last = markets.Schedule.ForSection(1, 4);
+        last.Lots.Select(lot => lot.Vintage).Should().BeEquivalentTo([1, 2, 3]);
+        last.Bids.Where(bid => bid.Vintage > 1).Select(bid => bid.Vintage).Should().BeEquivalentTo([2, 3]);
     }
 
     [Fact]
