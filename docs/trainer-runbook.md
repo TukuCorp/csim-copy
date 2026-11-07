@@ -158,6 +158,18 @@ Also open the player screens once in each language (the Tiếng Việt / English
 Vietnamese is complete; the figures are grouped and the decimal separator is a comma, and the bid
 and order boxes accept numbers written the Vietnamese way.
 
+### 2.4 The trainer's own languages and glossary
+
+**Translations** (/admin/translations) edits one language at a time: pick it above the table, type
+the wording you want and save. **Add language** takes a two- or three-letter code (for example `fr`)
+and fills every key from the English wording, so the screens read something in it at once and the
+switch in the top bar offers it from then on. A language is added, not removed: a code nothing uses
+is harmless, and clearing a wrong wording puts the shipped one back.
+
+The same page carries the **glossary file**. Download it, edit the terms and their definitions under
+each language, and upload it back: the player glossary (/glossary) shows the uploaded terms in the
+reader's language. A bad file is refused with every problem listed, and the previous glossary stays.
+
 ## 3. The two-day agenda
 
 The shape below follows the deck: an hour of training, then a short practice run on day one, and a
@@ -388,8 +400,14 @@ unit, so a spreadsheet reads them as numbers. The surrender status page
 - **A run that will not start a year.** A year can only start from waiting-to-start or year-ended;
   pause, halt or close the year first. Creating a second exercise on a seed already under way is
   refused, so change the seed.
-- **Wrong currency on screen.** The display currency is host configuration; restart the host with
-  DisplayCurrency set as intended. The engine's numbers never changed.
+- **Wrong currency on screen.** The exercise's money is chosen on **New exercise** from
+  **Currencies** (/admin/currencies), where each currency carries its code, sign and decimals. A
+  currency a saved or live run plays in cannot be removed there; the display currency in host
+  configuration still decides what a run-less page (the console itself) shows.
+- **A copy of the database.** The server page (/admin/server) has **Download the database**: one
+  consistent SQLite file, taken while the host is still writing, that opens on any machine with
+  SQLite. Restarting the host and resetting the database are deliberately not on that page: one is
+  process control, the other destroys the exercise.
 
 ## 8. Fidelity: what this clone promises, and what it does not
 
