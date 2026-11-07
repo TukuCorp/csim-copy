@@ -983,6 +983,9 @@ namespace CarbonSim.Data.Migrations
                     b.Property<int>("BuyerUnitId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<long>("GroupId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<decimal>("Price")
                         .HasColumnType("TEXT");
 

@@ -11,4 +11,7 @@ public enum OtcOfferState
 
     /// <summary>Withdrawn by the seller before the buyer answered.</summary>
     Cancelled,
+
+    /// <summary>Another partner took the offer first, so this copy can no longer be answered.</summary>
+    Missed,
 }

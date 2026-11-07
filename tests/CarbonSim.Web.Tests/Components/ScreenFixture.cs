@@ -106,6 +106,12 @@ public sealed class StubPlayerSession : IPlayerSession
         return Task.CompletedTask;
     }
 
+    public Task SendOtcOfferAsync(Guid simulationId, int sellerUnitId, IReadOnlyList<int> buyerUnitIds, string product, decimal price, decimal volume, CancellationToken cancellationToken = default)
+    {
+        Actions.Add(FormattableString.Invariant($"otc-offer:{sellerUnitId}:{string.Join(",", buyerUnitIds)}:{product}:{price}:{volume}"));
+        return Task.CompletedTask;
+    }
+
     public Task CancelOtcOfferAsync(Guid simulationId, long offerId, CancellationToken cancellationToken = default)
     {
         Actions.Add(FormattableString.Invariant($"otc-cancel:{offerId}"));

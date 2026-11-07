@@ -81,6 +81,9 @@ public sealed record PlayerView(
     /// <summary>The company's trade history, one row per order, newest first.</summary>
     public IReadOnlyList<OrderHistoryView> MyOrders { get; init; } = [];
 
+    /// <summary>Offers this company was named in that another partner accepted first.</summary>
+    public IReadOnlyList<OtcOfferView> MissedOffers { get; init; } = [];
+
     /// <summary>The company's end-of-year report for each year that has started.</summary>
     public IReadOnlyList<CarbonSim.Engine.Finance.CompanyYearReport> CompanyReports { get; init; } = [];
 

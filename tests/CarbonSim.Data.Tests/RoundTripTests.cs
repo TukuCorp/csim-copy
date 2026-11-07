@@ -2,6 +2,7 @@ using CarbonSim.Data.Persistence;
 using CarbonSim.Engine.Bots;
 using CarbonSim.Engine.Domain;
 using CarbonSim.Engine.Market;
+using CarbonSim.Engine.Market.Otc;
 using CarbonSim.Engine.Reporting;
 using CarbonSim.Engine.Snapshot;
 using FluentAssertions;
@@ -330,6 +331,37 @@ public sealed class RoundTripTests
         SimulationSnapshot loaded = await SaveAndLoad(database, saved);
 
         loaded.TradingSystem.Parameters.GovernmentReservePercent.Should().Be(0.15m);
+    }
+
+    [Fact]
+    public async Task An_otc_offer_group_and_the_missed_state_survive_the_trip()
+    {
+        using SqliteTestDatabase database = new();
+        TrainingRun run = TrainingRun.Start(Scenario);
+        SimulationSnapshot captured = SimulationSnapshots.Capture(
+            run.Simulation, run.Clock, run.Exchange, run.Otc, run.Auctions, run.Bots);
+        SimulationSnapshot saved = captured with
+        {
+            Otc = new OtcMarketSnapshot(
+            [
+                new OtcOfferSnapshot(
+                    1,
+                    captured.Units[0].Id,
+                    captured.Units[1].Id,
+                    new ProductSnapshot(ProductKind.Allowance, 1),
+                    100m,
+                    500m,
+                    OtcOfferState.Missed,
+                    1,
+                    GroupId: 42L),
+            ]),
+        };
+
+        SimulationSnapshot loaded = await SaveAndLoad(database, saved);
+
+        OtcOfferSnapshot offer = loaded.Otc.Offers.Should().ContainSingle().Subject;
+        offer.GroupId.Should().Be(42L);
+        offer.State.Should().Be(OtcOfferState.Missed);
     }
 
     [Fact]

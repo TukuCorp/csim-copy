@@ -204,6 +204,9 @@ public sealed class PlayerSession : IPlayerSession
     public Task SendOtcOfferAsync(Guid simulationId, int sellerUnitId, int buyerUnitId, string product, decimal price, decimal volume, CancellationToken cancellationToken = default) =>
         ActAsync(actor => _runs.SendOtcOfferAsync(simulationId, actor, sellerUnitId, buyerUnitId, product, price, volume));
 
+    public Task SendOtcOfferAsync(Guid simulationId, int sellerUnitId, IReadOnlyList<int> buyerUnitIds, string product, decimal price, decimal volume, CancellationToken cancellationToken = default) =>
+        ActAsync(actor => _runs.SendOtcOfferAsync(simulationId, actor, sellerUnitId, buyerUnitIds, product, price, volume));
+
     public Task CancelOtcOfferAsync(Guid simulationId, long offerId, CancellationToken cancellationToken = default) =>
         ActAsync(actor => _runs.CancelOtcOfferAsync(simulationId, actor, offerId));
 
@@ -342,6 +345,7 @@ public sealed class PlayerSession : IPlayerSession
         {
             TimeToHalt = run.Clock.TimeToHalt,
             MyOrders = BuildMyOrders(run, company),
+            MissedOffers = BuildMissedOffers(run, company),
             CompanyReports = started ? [.. Enumerable.Range(1, year).Select(each => simulation.Finance.YearReport(company, each))] : [],
             LeaderboardYears = parameters.LeaderboardVisible && started
                 ? [.. Enumerable.Range(1, year).Select(each => new LeaderboardYearView(each, BuildLeaderboardYear(run, company, each)))]
@@ -793,6 +797,15 @@ public sealed class PlayerSession : IPlayerSession
     [
         .. run.Otc.Offers
             .Where(offer => ReferenceEquals(offer.Seller.Company, company))
+            .TakeLast(HistoryCount)
+            .Reverse()
+            .Select(offer => ToView(offer, company)),
+    ];
+
+    private static List<OtcOfferView> BuildMissedOffers(HostedRun run, Company company) =>
+    [
+        .. run.Otc.Offers
+            .Where(offer => ReferenceEquals(offer.Buyer.Company, company) && offer.State == OtcOfferState.Missed)
             .TakeLast(HistoryCount)
             .Reverse()
             .Select(offer => ToView(offer, company)),

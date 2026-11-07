@@ -23,6 +23,13 @@ public sealed class OtcOffer
 
     public long Id { get; }
 
+    /// <summary>
+    /// The offers made in one send share this number: the seller offered the same instruments to
+    /// several partners, and the first to accept takes it while the rest are missed. A single-buyer
+    /// offer's group is its own id.
+    /// </summary>
+    public long GroupId { get; init; }
+
     /// <summary>The virtual year the offer was made in, stamped the way a trade's year is.</summary>
     public int Year { get; }
 

@@ -524,6 +524,9 @@
   <data name="OfferState_Accepted" xml:space="preserve"><value>Đã chấp nhận</value></data>
   <data name="OfferState_Rejected" xml:space="preserve"><value>Đã từ chối</value></data>
   <data name="OfferState_Cancelled" xml:space="preserve"><value>Đã rút</value></data>
+  <data name="OfferState_Missed" xml:space="preserve"><value>Đã lỡ: đối tác khác đã nhận</value></data>
+  <data name="UnitsToTradeWith" xml:space="preserve"><value>Đơn vị giao dịch (chọn một hoặc nhiều)</value></data>
+  <data name="OffersIMissed" xml:space="preserve"><value>Chào hàng tôi đã lỡ</value></data>
   <data name="AiMark" xml:space="preserve"><value>(bot AI)</value></data>
   <data name="Tonnes" xml:space="preserve"><value>tấn</value></data>
   <data name="PerTonne" xml:space="preserve"><value>mỗi tấn</value></data>

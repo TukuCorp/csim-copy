@@ -28,15 +28,15 @@ else
                 </select>
             </label>
             <label>
-                @Strings["UnitToTradeWith"]
+                @Strings["UnitsToTradeWith"]
                 <input id="counterparty-filter" type="text" placeholder="@Strings["FilterUnits"]" @bind="_counterpartyFilter" @bind:event="oninput" />
-                <select id="counterparty-unit" @bind="_buyerUnitId">
+                <select id="counterparty-unit" multiple size="8" @onchange="OnBuyersChanged">
                     @foreach ((string Group, IReadOnlyList<CounterpartyView> Units) group in CounterpartyGroups)
                     {
                         <optgroup label="@group.Group">
                             @foreach (CounterpartyView counterparty in group.Units)
                             {
-                                <option value="@counterparty.UnitId">@counterparty.Label</option>
+                                <option value="@counterparty.UnitId" selected="@_buyerUnitIds.Contains(counterparty.UnitId)">@counterparty.Label</option>
                             }
                         </optgroup>
                     }
@@ -60,7 +60,27 @@ else
                 <input id="offer-price" type="text" inputmode="decimal" @bind="_price" @bind:culture="CultureInfo.CurrentCulture" />
             </label>
             <p id="offer-capital-cost" class="small muted">@Strings["CapitalCost"]: @Display.Money(Display.PriceFromInput(_price ?? 0m) * _volume)</p>
-            <button id="send-offer" class="button" disabled="@(view.Counterparties.Count == 0)" @onclick="SendAsync">@Strings["SendOffer"]</button>
+            <button id="send-offer" class="button" disabled="@(_buyerUnitIds.Count == 0)" @onclick="SendAsync">@Strings["SendOffer"]</button>
+        </section>
+
+        <section class="card wide" tabindex="0">
+            <h2>@Strings["OffersIMissed"]</h2>
+            @if (view.MissedOffers.Count == 0)
+            {
+                <p class="muted">@Strings["NoRows"]</p>
+            }
+            else
+            {
+                <div id="missed-offers">
+                    <QuickGrid Items="@view.MissedOffers.AsQueryable()" Class="grid">
+                        <TemplateColumn Title="@Strings["Seller"]" Context="row">@row.SellerCompany - @row.SellerUnit</TemplateColumn>
+                        <TemplateColumn Title="@Strings["Product"]" Context="row">@Display.Product(row.Product, Strings)</TemplateColumn>
+                        <TemplateColumn Title="@Strings["Volume"]" Context="row">@Display.Tonnes(row.Volume)</TemplateColumn>
+                        <TemplateColumn Title="@Strings["Price"]" Context="row">@Display.Price(row.Price)</TemplateColumn>
+                        <TemplateColumn Title="@Strings["State"]" Context="row">@Display.OfferState(row.State, Strings)</TemplateColumn>
+                    </QuickGrid>
+                </div>
+            }
         </section>
 
         <section class="card wide" tabindex="0">
@@ -123,7 +143,7 @@ else
         view.Holdings.FirstOrDefault(holding => holding.Product.Key == product.Key)?.Available ?? 0m;
 
     private int _sellerUnitId;
-    private int _buyerUnitId;
+    private IReadOnlyList<int> _buyerUnitIds = [];
     private string? _productKey;
     private decimal _volume = 1_000m;
     private decimal? _price;
@@ -157,9 +177,9 @@ else
             _sellerUnitId = view.Units[0].Id;
         }
 
-        if (_buyerUnitId == 0 && view.Counterparties.Count > 0)
+        if (_buyerUnitIds.Count == 0 && view.Counterparties.Count > 0)
         {
-            _buyerUnitId = view.Counterparties[0].UnitId;
+            _buyerUnitIds = [view.Counterparties[0].UnitId];
         }
 
         _productKey ??= view.TradableProducts.FirstOrDefault()?.Key;
@@ -167,11 +187,35 @@ else
         _price ??= Display.PriceInput(100m);
     }
 
+    /// <summary>
+    /// The picker allows several partners at once: the first to accept takes the offer and the rest
+    /// see it as missed. A single answer (which is what a test or a keyboard sends) is read as one.
+    /// </summary>
+    private void OnBuyersChanged(ChangeEventArgs args)
+    {
+        _buyerUnitIds = [.. Ids(args.Value)];
+    }
+
+    /// <summary>The partner ids in whatever shape the change event carries them (a list, one value, or JSON).</summary>
+    private static IEnumerable<int> Ids(object? value) => value switch
+    {
+        null => [],
+        string text => [.. text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(TryId).OfType<int>()],
+        System.Text.Json.JsonElement { ValueKind: System.Text.Json.JsonValueKind.Array } array =>
+            [.. array.EnumerateArray().Select(item => TryId(item.ToString())).OfType<int>()],
+        System.Text.Json.JsonElement element => Ids(element.ToString()),
+        IEnumerable<string> values => [.. values.Select(TryId).OfType<int>()],
+        IEnumerable<int> numbers => numbers,
+        _ => [],
+    };
+
+    private static int? TryId(string? value) => int.TryParse(value, out int id) && id > 0 ? id : null;
+
     private Task SendAsync()
     {
         string product = _productKey ?? "Vintage 1";
         return Context.ActAsync(
-            session => session.SendOtcOfferAsync(SimulationId, _sellerUnitId, _buyerUnitId, product, Display.PriceFromInput(_price ?? 0m), _volume),
+            session => session.SendOtcOfferAsync(SimulationId, _sellerUnitId, _buyerUnitIds, product, Display.PriceFromInput(_price ?? 0m), _volume),
             Strings["SendOffer"]);
     }
 

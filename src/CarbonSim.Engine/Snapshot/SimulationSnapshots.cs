@@ -493,7 +493,8 @@ public static class SimulationSnapshots
                 offer.Price,
                 offer.Volume,
                 offer.State,
-                offer.Year))]);
+                offer.Year,
+                offer.GroupId))]);
     }
 
     private static AuctionSnapshot CaptureAuction(Auction auction)

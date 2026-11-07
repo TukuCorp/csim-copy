@@ -583,9 +583,15 @@ public sealed class SimulationRun
     /// <summary>Sends an OTC offer to a named unit; refused outside a running year.</summary>
     public RunResult SendOffer(Unit seller, Unit buyer, Product product, decimal price, decimal volume)
     {
-        OtcOffer offer = Otc.Send(seller, buyer, product, price, volume);
+        return SendOffer(seller, [buyer], product, price, volume);
+    }
 
-        return Collect() with { Offer = offer };
+    /// <summary>Sends one offer to several partners; the first to accept takes it and the rest are missed.</summary>
+    public RunResult SendOffer(Unit seller, IReadOnlyList<Unit> buyers, Product product, decimal price, decimal volume)
+    {
+        IReadOnlyList<OtcOffer> offers = Otc.Send(seller, buyers, product, price, volume);
+
+        return Collect() with { Offer = offers[0] };
     }
 
     /// <summary>Answers an OTC offer: accepting needs a running year, turning it down does not.</summary>

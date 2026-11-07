@@ -524,6 +524,9 @@
   <data name="OfferState_Accepted" xml:space="preserve"><value>Accepted</value></data>
   <data name="OfferState_Rejected" xml:space="preserve"><value>Declined</value></data>
   <data name="OfferState_Cancelled" xml:space="preserve"><value>Withdrawn</value></data>
+  <data name="OfferState_Missed" xml:space="preserve"><value>Missed: another partner accepted</value></data>
+  <data name="UnitsToTradeWith" xml:space="preserve"><value>Units to trade with (choose one or more)</value></data>
+  <data name="OffersIMissed" xml:space="preserve"><value>Offers I missed</value></data>
   <data name="AiMark" xml:space="preserve"><value>(AI)</value></data>
   <data name="Tonnes" xml:space="preserve"><value>tonnes</value></data>
   <data name="PerTonne" xml:space="preserve"><value>per tonne</value></data>
