@@ -17,6 +17,15 @@ public sealed class SectorRecord
 
     /// <summary>The sector's own emission variation range, or null for the system's.</summary>
     public decimal? EmissionVariationRange { get; set; }
+
+    /// <summary>An optional intensity target in tCO2e per unit of output; null allocates by emission share.</summary>
+    public decimal? IntensityBenchmark { get; set; }
+
+    /// <summary>The share of the sector's companies run by bots, or null where the draft was arranged by hand.</summary>
+    public decimal? AiShare { get; set; }
+
+    /// <summary>How sharp the sector's bots are, or null for the exercise-wide difficulty.</summary>
+    public CarbonSim.Engine.Bots.BotDifficulty? AiDifficulty { get; set; }
 }
 
 /// <summary>One abatement project on a sector's menu, with its cost and effect per tonne.</summary>

@@ -1050,6 +1050,14 @@ namespace CarbonSim.Data.Migrations
                     b.Property<decimal>("CarbonPenaltyMultiplier")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CurrencySymbol")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<decimal>("EmissionVariationRange")
                         .HasColumnType("TEXT");
 
@@ -1161,6 +1169,12 @@ namespace CarbonSim.Data.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("AiDifficulty")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal?>("AiShare")
+                        .HasColumnType("TEXT");
+
                     b.Property<decimal>("EmissionShare")
                         .HasColumnType("TEXT");
 
@@ -1168,6 +1182,9 @@ namespace CarbonSim.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<decimal?>("FreeAllocationShare")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("IntensityBenchmark")
                         .HasColumnType("TEXT");
 
                     b.HasKey("SimulationId", "Name");
@@ -1316,6 +1333,9 @@ namespace CarbonSim.Data.Migrations
 
                     b.Property<bool>("AllowReimplement")
                         .HasColumnType("INTEGER");
+
+                    b.Property<decimal?>("AnnualOutput")
+                        .HasColumnType("TEXT");
 
                     b.Property<bool>("AutoTrade")
                         .HasColumnType("INTEGER");
