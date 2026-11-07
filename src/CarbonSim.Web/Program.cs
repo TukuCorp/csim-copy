@@ -9,15 +9,19 @@ using CarbonSim.Web.Accounts;
 using CarbonSim.Web.Admin;
 using CarbonSim.Web.Components;
 using CarbonSim.Web.Components.Shared;
+using CarbonSim.Web.Currency;
 using CarbonSim.Web.Endpoints;
 using CarbonSim.Web.Infrastructure;
+using CarbonSim.Web.Localization;
 using CarbonSim.Web.Player;
+using CarbonSim.Web.Resources;
 using CarbonSim.Web.Simulations;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
+using Microsoft.Extensions.Localization;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
@@ -108,6 +112,12 @@ if (hostOptions.StartDemoSimulation)
 
 builder.Services.AddSignalR();
 
+// The recent log lines the server page shows: one bounded ring shared by the logging
+// pipeline and the console session.
+ServerLogStore serverLogs = new();
+builder.Services.AddSingleton(serverLogs);
+builder.Logging.AddProvider(serverLogs);
+
 // The player screens. They read the run on the server through PlayerSession and refresh from the
 // registry, rather than opening a browser SignalR connection of their own.
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
@@ -134,12 +144,23 @@ builder.Services.AddSingleton(new AdminContextOptions { RefreshInterval = TimeSp
 builder.Services.AddHostedService<AdminAccountSeeder>();
 
 builder.Services.AddLocalization();
+// The trainer's translation overrides lay over the shipped resources, so a saved value is what
+// every screen reads from the next render, with no restart.
+builder.Services.AddSingleton<TranslationOverrideService>();
+builder.Services.AddSingleton<ExerciseLanguages>();
+builder.Services.AddSingleton<ExerciseCurrencyCatalog>();
+builder.Services.AddSingleton<GlossaryService>();
+builder.Services.AddSingleton<IStringLocalizer<SharedStrings>>(provider => new OverrideStringLocalizer(
+    new StringLocalizer<SharedStrings>(provider.GetRequiredService<IStringLocalizerFactory>()),
+    provider.GetRequiredService<TranslationOverrideService>()));
 builder.Services.AddAntiforgery();
-builder.Services.Configure<RequestLocalizationOptions>(options =>
+builder.Services.AddOptions<RequestLocalizationOptions>().Configure<ExerciseLanguages>((options, languages) =>
 {
     options.DefaultRequestCulture = new RequestCulture(new CultureInfo(CarbonSimCultures.Default));
-    options.SupportedCultures = [.. CarbonSimCultures.Supported.Select(name => new CultureInfo(name))];
-    options.SupportedUICultures = [.. CarbonSimCultures.Supported.Select(name => new CultureInfo(name))];
+    // The same list object the trainer's language page adds to, so a language added there is
+    // accepted by the cookie on the next request rather than after a restart.
+    options.SupportedCultures = languages.Cultures;
+    options.SupportedUICultures = languages.Cultures;
     options.RequestCultureProviders =
     [
         new CookieRequestCultureProvider { CookieName = CarbonSimCultures.CookieName },

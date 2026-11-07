@@ -189,6 +189,11 @@
   <data name="AllowancesSurrenderedToGovernment" xml:space="preserve"><value>Hạn ngạch đã giao nộp</value></data>
   <data name="OffsetsSurrenderedToGovernment" xml:space="preserve"><value>Tín chỉ bù trừ đã giao nộp</value></data>
   <data name="BankingLimit" xml:space="preserve"><value>Giới hạn lưu giữ</value></data>
+  <data name="OffsetCarryOverLimit" xml:space="preserve"><value>Tín chỉ bù trừ được chuyển sang năm sau</value></data>
+  <data name="GovernmentReservePercent" xml:space="preserve"><value>Tỷ lệ hạn ngạch mỗi năm giữ lại khỏi đấu giá</value></data>
+  <data name="GovernmentReserveWithheld" xml:space="preserve"><value>Hạn ngạch giữ lại cho quỹ dự trữ</value></data>
+  <data name="SetupOffsetCarryOverHint" xml:space="preserve"><value>Tính bằng tấn. Để trống nếu không giới hạn.</value></data>
+  <data name="OffsetCarryOverCancelledLine" xml:space="preserve"><value>Cuối năm đã huỷ {0} tín chỉ bù trừ của {1}: chỉ được chuyển sang năm sau tối đa {2}.</value></data>
   <data name="AllowancesBankedForTheNextYear" xml:space="preserve"><value>Lưu giữ cho năm sau</value></data>
   <data name="Forfeited" xml:space="preserve"><value>Bị thu hồi</value></data>
   <data name="Shortfall" xml:space="preserve"><value>Thiếu hụt</value></data>
@@ -214,7 +219,7 @@
   <data name="Buying" xml:space="preserve"><value>Mua</value></data>
   <data name="Selling" xml:space="preserve"><value>Bán</value></data>
   <data name="OtcBestPrice" xml:space="preserve"><value>Giá OTC tốt nhất</value></data>
-  <data name="FillOrKillHint" xml:space="preserve"><value>Bỏ chọn khớp một phần để lệnh được khớp toàn bộ ngay hoặc không khớp. Khớp ngay hoặc hủy sẽ khớp phần có thể khớp ngay và hủy phần còn lại thay vì để lại trên sổ lệnh.</value></data>
+  <data name="FillOrKillHint" xml:space="preserve"><value>Bỏ chọn khớp một phần để lệnh phải được một đối tác khớp toàn bộ hoặc không khớp; lệnh sẽ chờ trên sổ cho đến khi có đối tác nhận trọn. Thêm khớp ngay hoặc hủy để hủy lệnh nếu không thể khớp ngay.</value></data>
   <data name="Dismiss" xml:space="preserve"><value>Đóng</value></data>
   <data name="Compliant" xml:space="preserve"><value>Đã tuân thủ</value></data>
   <data name="AdminSwitchOff" xml:space="preserve"><value>Tắt nhắn tin</value></data>
@@ -519,6 +524,9 @@
   <data name="OfferState_Accepted" xml:space="preserve"><value>Đã chấp nhận</value></data>
   <data name="OfferState_Rejected" xml:space="preserve"><value>Đã từ chối</value></data>
   <data name="OfferState_Cancelled" xml:space="preserve"><value>Đã rút</value></data>
+  <data name="OfferState_Missed" xml:space="preserve"><value>Đã lỡ: đối tác khác đã nhận</value></data>
+  <data name="UnitsToTradeWith" xml:space="preserve"><value>Đơn vị giao dịch (chọn một hoặc nhiều)</value></data>
+  <data name="OffersIMissed" xml:space="preserve"><value>Chào hàng tôi đã lỡ</value></data>
   <data name="AiMark" xml:space="preserve"><value>(bot AI)</value></data>
   <data name="Tonnes" xml:space="preserve"><value>tấn</value></data>
   <data name="PerTonne" xml:space="preserve"><value>mỗi tấn</value></data>
@@ -584,4 +592,153 @@
   <data name="UnitAbatementConfiguration" xml:space="preserve"><value>Dự án riêng</value></data>
   <data name="UnitAbatementConfigurationFor_X" xml:space="preserve"><value>Dự án giảm phát thải riêng của {0}</value></data>
   <data name="UnitAbatementHint" xml:space="preserve"><value>Được chào cho cơ sở này bên cạnh danh mục của ngành. Mức giảm là tỷ lệ của phát thải cơ sở, viết dưới dạng phân số (0,1 là 10%).</value></data>
+  <data name="Comparison" xml:space="preserve"><value>Bạn so với các doanh nghiệp khác</value></data>
+  <data name="ComparisonYourCost" xml:space="preserve"><value>Chi phí mỗi tấn của bạn đến nay</value></data>
+  <data name="ComparisonBoardAverage" xml:space="preserve"><value>Bình quân của mọi doanh nghiệp</value></data>
+  <data name="LimitPrice" xml:space="preserve"><value>Giá giới hạn hoặc giá dừng</value></data>
+  <data name="OrderState_Open" xml:space="preserve"><value>Đang chờ khớp</value></data>
+  <data name="OrderState_PartiallyFilled" xml:space="preserve"><value>Đã khớp một phần, vẫn đang chờ</value></data>
+  <data name="OrderState_Filled" xml:space="preserve"><value>Đã khớp hết</value></data>
+  <data name="OrderState_Cancelled" xml:space="preserve"><value>Đã hủy</value></data>
+  <data name="OtcHighestOpenOffer" xml:space="preserve"><value>Chào giá cao nhất đang mở</value></data>
+  <data name="AuctionLowest" xml:space="preserve"><value>Giá thấp nhất</value></data>
+  <data name="AuctionLastCleared" xml:space="preserve"><value>Giá gần nhất</value></data>
+  <data name="AuctionHighest" xml:space="preserve"><value>Giá cao nhất</value></data>
+  <data name="AdminServer" xml:space="preserve"><value>Máy chủ</value></data>
+  <data name="ServerHealth" xml:space="preserve"><value>Tình trạng máy chủ</value></data>
+  <data name="ServerStatus" xml:space="preserve"><value>Trạng thái</value></data>
+  <data name="ServerHealthy" xml:space="preserve"><value>Bình thường</value></data>
+  <data name="ServerUnhealthy" xml:space="preserve"><value>Không liên lạc được</value></data>
+  <data name="ServerVersion" xml:space="preserve"><value>Bản dựng</value></data>
+  <data name="DatabaseProvider" xml:space="preserve"><value>Cơ sở dữ liệu</value></data>
+  <data name="DatabaseSize" xml:space="preserve"><value>Dung lượng cơ sở dữ liệu</value></data>
+  <data name="RecentLogs" xml:space="preserve"><value>Nhật ký gần đây</value></data>
+  <data name="ServerCheckedAt" xml:space="preserve"><value>Kiểm tra lúc</value></data>
+  <data name="CurrencyCode" xml:space="preserve"><value>Mã tiền tệ</value></data>
+  <data name="CurrencySymbol" xml:space="preserve"><value>Ký hiệu tiền tệ</value></data>
+  <data name="IntensityBenchmark" xml:space="preserve"><value>Mục tiêu cường độ</value></data>
+  <data name="AnnualOutput" xml:space="preserve"><value>Sản lượng năm</value></data>
+  <data name="AiShare" xml:space="preserve"><value>Tỷ lệ bot</value></data>
+  <data name="ApplyAiDistribution" xml:space="preserve"><value>Áp dụng</value></data>
+  <data name="ExerciseDefault" xml:space="preserve"><value>Mặc định</value></data>
+  <data name="CarbonIntensity" xml:space="preserve"><value>Cường độ carbon</value></data>
+  <data name="CarbonIntensityTarget" xml:space="preserve"><value>Mục tiêu cường độ</value></data>
+  <!-- i18n: bypass sweep (item 1). One block so the lanes merge cleanly. -->
+  <data name="AbatementOptionLabel" xml:space="preserve"><value>{0} {1} (chi phí {2}, -{3} tấn/năm)</value></data>
+  <data name="TonnesShort" xml:space="preserve"><value>t</value></data>
+  <data name="DurationHours" xml:space="preserve"><value>{0} giờ {1} phút {2} giây</value></data>
+  <data name="DurationMinutes" xml:space="preserve"><value>{0} phút {1:D2} giây</value></data>
+  <data name="NotFound" xml:space="preserve"><value>Không có gì ở đây.</value></data>
+  <!-- i18n: translations console page (item 3a, admin #39). One block so the lanes merge cleanly. -->
+  <data name="AdminTranslations" xml:space="preserve"><value>Bản dịch</value></data>
+  <data name="TranslationsHint" xml:space="preserve"><value>Ghi đè có hiệu lực ngay trên máy chủ này, không cần khởi động lại.</value></data>
+  <data name="TranslationsSearch" xml:space="preserve"><value>Tìm kiếm</value></data>
+  <data name="TranslationsKey" xml:space="preserve"><value>Khóa</value></data>
+  <data name="TranslationsOverride" xml:space="preserve"><value>Ghi đè trên máy này (Anh / Việt)</value></data>
+  <data name="TranslationsSave" xml:space="preserve"><value>Lưu</value></data>
+  <data name="TranslationsClear" xml:space="preserve"><value>Xóa</value></data>
+  <data name="TranslationsSaved" xml:space="preserve"><value>Đã lưu.</value></data>
+  <!-- i18n: player glossary (item 3b, admin #39). Our own definitions of the domain vocabulary. -->
+  <data name="Glossary" xml:space="preserve"><value>Thuật ngữ</value></data>
+  <data name="GlossaryTerm_Allowance" xml:space="preserve"><value>Hạn ngạch</value></data>
+  <data name="Glossary_Allowance" xml:space="preserve"><value>Giấy phép phát thải một tấn CO2 trong một năm xác định (niên hạn). Doanh nghiệp nộp một hạn ngạch, hoặc một tín chỉ bù trừ trong giới hạn, cho mỗi tấn đã phát thải.</value></data>
+  <data name="GlossaryTerm_Offset" xml:space="preserve"><value>Tín chỉ bù trừ</value></data>
+  <data name="Glossary_Offset" xml:space="preserve"><value>Tín chỉ từ dự án giảm phát thải ngoài các ngành bị giới hạn. Được nộp như hạn ngạch nhưng không vượt quá giới hạn bù trừ của kịch bản và không có niên hạn.</value></data>
+  <data name="GlossaryTerm_Cap" xml:space="preserve"><value>Hạn mức</value></data>
+  <data name="Glossary_Cap" xml:space="preserve"><value>Tổng lượng phát thải toàn chương trình được phép trong một năm. Hạn mức giảm dần mỗi năm nên dư địa thị trường chia nhau ngày càng hẹp.</value></data>
+  <data name="GlossaryTerm_FreeAllocation" xml:space="preserve"><value>Phân bổ miễn phí</value></data>
+  <data name="Glossary_FreeAllocation" xml:space="preserve"><value>Hạn ngạch phát không cho doanh nghiệp đầu năm theo tỷ lệ phát thải gần đây. Phần còn lại phải mua hoặc cắt giảm.</value></data>
+  <data name="GlossaryTerm_BauGrowth" xml:space="preserve"><value>Tăng trưởng BAU</value></data>
+  <data name="Glossary_BauGrowth" xml:space="preserve"><value>Mức tăng phát thải nếu không làm gì. Kịch bản đặt theo khoảng cho từng ngành.</value></data>
+  <data name="GlossaryTerm_ComplianceObligation" xml:space="preserve"><value>Nghĩa vụ tuân thủ</value></data>
+  <data name="Glossary_ComplianceObligation" xml:space="preserve"><value>Lượng phải nộp cuối năm: phát thải thực tế trừ hạn ngạch và tín chỉ đã nộp. Phần thiếu chịu phạt.</value></data>
+  <data name="GlossaryTerm_LongPosition" xml:space="preserve"><value>Vị thế dư</value></data>
+  <data name="Glossary_LongPosition" xml:space="preserve"><value>Nắm giữ nhiều công cụ hơn nghĩa vụ cần. Doanh nghiệp dư có thể bán phần thừa hoặc lưu giữ sang năm sau.</value></data>
+  <data name="GlossaryTerm_ShortPosition" xml:space="preserve"><value>Vị thế thiếu</value></data>
+  <data name="Glossary_ShortPosition" xml:space="preserve"><value>Nợ nhiều tấn hơn số đang giữ. Doanh nghiệp thiếu phải mua, cắt giảm hoặc chịu phạt.</value></data>
+  <data name="GlossaryTerm_Abatement" xml:space="preserve"><value>Giảm phát thải</value></data>
+  <data name="Glossary_Abatement" xml:space="preserve"><value>Dự án cắt phát thải của một đơn vị theo lượng cố định mỗi năm sau khi xây xong: chi phí đầu tư, lượng giảm mỗi năm, thời gian xây dựng và tuổi thọ.</value></data>
+  <data name="GlossaryTerm_Macc" xml:space="preserve"><value>Chi phí giảm phát thải biên (MACC)</value></data>
+  <data name="Glossary_Macc" xml:space="preserve"><value>Mọi dự án còn mở vẽ thành cột, rẻ nhất trước. Cho thấy một tấn giảm thêm tốn bao nhiêu.</value></data>
+  <data name="GlossaryTerm_Auction" xml:space="preserve"><value>Đấu giá</value></data>
+  <data name="Glossary_Auction" xml:space="preserve"><value>Phiên bán kín hạn ngạch của nhà nước, mỗi năm vài lần theo giá thanh toán thống nhất, có giá sàn và giá trần.</value></data>
+  <data name="GlossaryTerm_Exchange" xml:space="preserve"><value>Sàn giao dịch</value></data>
+  <data name="Glossary_Exchange" xml:space="preserve"><value>Thị trường thứ cấp nơi doanh nghiệp mua bán hạn ngạch và tín chỉ bằng lệnh giới hạn, lệnh thị trường và lệnh dừng suốt năm.</value></data>
+  <data name="GlossaryTerm_Otc" xml:space="preserve"><value>OTC</value></data>
+  <data name="Glossary_Otc" xml:space="preserve"><value>Thỏa thuận song phương: người bán chào trực tiếp một đơn vị mua về sản phẩm, giá và khối lượng. Bot không bao giờ xuất hiện bên mua.</value></data>
+  <data name="GlossaryTerm_Surrender" xml:space="preserve"><value>Giao nộp</value></data>
+  <data name="Glossary_Surrender" xml:space="preserve"><value>Nộp hạn ngạch và tín chỉ cho nhà nước cuối năm để bù đắp phát thải của năm.</value></data>
+  <data name="GlossaryTerm_Banking" xml:space="preserve"><value>Lưu giữ</value></data>
+  <data name="Glossary_Banking" xml:space="preserve"><value>Chuyển hạn ngạch chưa dùng sang năm sau trong giới hạn lưu giữ.</value></data>
+  <data name="GlossaryTerm_Penalty" xml:space="preserve"><value>Chế tài</value></data>
+  <data name="Glossary_Penalty" xml:space="preserve"><value>Giá của phần thiếu: phạt tiền cho mỗi tấn không bù đắp cộng phần hạn ngạch còn nợ, do giảng viên đặt.</value></data>
+  <data name="GlossaryTerm_MarginalCost" xml:space="preserve"><value>Chi phí tuân thủ biên</value></data>
+  <data name="Glossary_MarginalCost" xml:space="preserve"><value>Chi phí để bù thêm một tấn theo cách đắt nhất; con số xếp hạng trên bảng xếp hạng.</value></data>
+  <data name="GlossaryTerm_TradingSystem" xml:space="preserve"><value>Hệ thống giao dịch</value></data>
+  <data name="Glossary_TradingSystem" xml:space="preserve"><value>Một chương trình giao dịch phát thải trong kịch bản: lộ trình hạn mức, các ngành, doanh nghiệp và luật thị trường.</value></data>
+  <data name="GlossaryTerm_Unit" xml:space="preserve"><value>Đơn vị</value></data>
+  <data name="Glossary_Unit" xml:space="preserve"><value>Một cơ sở phát thải, nhà máy điện, nhà máy hay tòa nhà: nơi thực hiện giảm phát thải, giao dịch và giao nộp.</value></data>
+  <data name="GlossaryTerm_Company" xml:space="preserve"><value>Doanh nghiệp</value></data>
+  <data name="Glossary_Company" xml:space="preserve"><value>Người chơi: một hay nhiều đơn vị quản lý chung một tài khoản, một số dư tiền và một vị thế tuân thủ.</value></data>
+  <data name="GlossaryTerm_AiUnit" xml:space="preserve"><value>Đơn vị bot</value></data>
+  <data name="Glossary_AiUnit" xml:space="preserve"><value>Đơn vị do bot vận hành thay vì con người, được đánh dấu trên màn hình để người chơi biết nó giao dịch theo luật.</value></data>
+  <data name="GlossaryTerm_Administrator" xml:space="preserve"><value>Quản trị viên</value></data>
+  <data name="Glossary_Administrator" xml:space="preserve"><value>Bàn điều khiển của giảng viên: dựng kịch bản, điều khiển đồng hồ và theo dõi mọi thị trường.</value></data>
+  <data name="UnitHoldings" xml:space="preserve"><value>Phần nắm giữ của đơn vị</value></data>
+  <data name="UnitHoldingsHint" xml:space="preserve"><value>Phần của từng đơn vị trong số công ty đang có hôm nay. Cuối năm, việc giao nộp lấy từ các phần này, nên chuyển tấn giữa các đơn vị chỉ đổi phần mỗi đơn vị đang giữ, không đổi nghĩa vụ của công ty.</value></data>
+  <data name="AllowancesAllotted" xml:space="preserve"><value>Hạn ngạch đã phân cho đơn vị</value></data>
+  <data name="OffsetsAllotted" xml:space="preserve"><value>Tín chỉ đã phân cho đơn vị</value></data>
+  <data name="TransferBetweenUnits" xml:space="preserve"><value>Chuyển giữa các đơn vị</value></data>
+  <data name="ResourceToTransfer" xml:space="preserve"><value>Loại cần chuyển</value></data>
+  <data name="TransferFrom" xml:space="preserve"><value>Từ đơn vị</value></data>
+  <data name="TransferTo" xml:space="preserve"><value>Đến đơn vị</value></data>
+  <data name="TransferHoldingsAction" xml:space="preserve"><value>Chuyển</value></data>
+  <data name="CompanyTransferAllowancesSuccessful" xml:space="preserve"><value>Đã lưu chuyển: phần của các đơn vị đã thay đổi.</value></data>
+  <data name="AdminCurrencies" xml:space="preserve"><value>Tiền tệ</value></data>
+  <data name="CurrenciesHint" xml:space="preserve"><value>Các loại tiền một bài tập có thể dùng. Không thể xoá loại tiền mà một lượt chơi đã lưu hoặc đang chạy đang dùng.</value></data>
+  <data name="CurrencyDecimals" xml:space="preserve"><value>Số chữ số thập phân</value></data>
+  <data name="AddCurrency" xml:space="preserve"><value>Thêm loại tiền</value></data>
+  <data name="CurrencySave" xml:space="preserve"><value>Lưu</value></data>
+  <data name="CurrencyRemove" xml:space="preserve"><value>Xoá</value></data>
+  <data name="CurrencyInUse" xml:space="preserve"><value>Đang dùng</value></data>
+  <data name="CurrencySaved" xml:space="preserve"><value>Đã lưu loại tiền.</value></data>
+  <data name="CurrencyRemoved" xml:space="preserve"><value>Đã xoá loại tiền.</value></data>
+  <data name="CurrencyNotRemovable" xml:space="preserve"><value>Không thể xoá loại tiền mà một lượt chơi đang dùng, và không thể xoá loại tiền cuối cùng.</value></data>
+  <data name="TranslationsLanguage" xml:space="preserve"><value>Ngôn ngữ cần sửa</value></data>
+  <data name="AddLanguage" xml:space="preserve"><value>Thêm ngôn ngữ</value></data>
+  <data name="LanguageCode" xml:space="preserve"><value>Mã ngôn ngữ</value></data>
+  <data name="AddLanguageHint" xml:space="preserve"><value>Hai hoặc ba chữ cái, ví dụ fr. Ngôn ngữ mới bắt đầu bằng bản tiếng Anh và được sửa ngay tại đây.</value></data>
+  <data name="LanguageAdded" xml:space="preserve"><value>Đã thêm ngôn ngữ.</value></data>
+  <data name="GlossaryFile" xml:space="preserve"><value>Tệp thuật ngữ</value></data>
+  <data name="GlossaryFileHint" xml:space="preserve"><value>Tải tệp thuật ngữ về để sửa rồi tải lên lại. Mỗi ngôn ngữ liệt kê thuật ngữ và nghĩa của nó.</value></data>
+  <data name="GlossaryUploaded" xml:space="preserve"><value>Đã tải tệp thuật ngữ lên; trang thuật ngữ của người chơi sẽ hiển thị nội dung này.</value></data>
+  <data name="DownloadDatabase" xml:space="preserve"><value>Tải cơ sở dữ liệu</value></data>
+  <data name="DownloadDatabaseHint" xml:space="preserve"><value>Bản sao nhất quán, lấy trong lúc máy chủ vẫn đang ghi. Khởi động lại máy chủ và đặt lại cơ sở dữ liệu được giữ ở bên dưới: mỗi việc đều hỏi từ xác nhận trước.</value></data>
+  <data name="AllocationMethod" xml:space="preserve"><value>Phương thức phân bổ</value></data>
+  <data name="AllocationMethodFixed" xml:space="preserve"><value>Phân bổ miễn phí theo phát thải lịch sử; do kịch bản quy định</value></data>
+  <data name="ResetDatabase" xml:space="preserve"><value>Đặt lại cơ sở dữ liệu</value></data>
+  <data name="ResetDatabaseHint" xml:space="preserve"><value>Xóa mọi bài tập đã lưu khỏi cơ sở dữ liệu. Trước tiên máy chủ lưu một bản dự phòng và hiển thị tên tệp. Không thể đặt lại khi đang có bài tập mở trên máy chủ.</value></data>
+  <data name="ResetConfirmWord" xml:space="preserve"><value>Nhập RESET để xác nhận</value></data>
+  <data name="ResetDatabaseButton" xml:space="preserve"><value>Đặt lại cơ sở dữ liệu</value></data>
+  <data name="ResetDatabaseDone" xml:space="preserve"><value>Đã đặt lại cơ sở dữ liệu. Bản dự phòng: {0}.</value></data>
+  <data name="ResetRefusedRunning" xml:space="preserve"><value>Không thể đặt lại khi còn {0} bài tập đang mở trên máy chủ.</value></data>
+  <data name="RestartServer" xml:space="preserve"><value>Khởi động lại máy chủ</value></data>
+  <data name="RestartServerHint" xml:space="preserve"><value>Dừng máy chủ sau khi gửi trả lời. Hãy khởi động lại bằng scripts/run-demo.ps1 hoặc trình quản lý dịch vụ.</value></data>
+  <data name="RestartConfirmWord" xml:space="preserve"><value>Nhập RESTART để xác nhận</value></data>
+  <data name="RestartServerButton" xml:space="preserve"><value>Khởi động lại máy chủ</value></data>
+  <data name="RestartServerAccepted" xml:space="preserve"><value>Máy chủ đang dừng. Hãy khởi động lại bằng scripts/run-demo.ps1 hoặc trình quản lý dịch vụ.</value></data>
+  <data name="ConfirmWordMismatch" xml:space="preserve"><value>Từ vừa nhập chưa đúng. Hãy nhập đúng từ xác nhận.</value></data>
+  <data name="ChooseSystem" xml:space="preserve"><value>Chọn hệ thống</value></data>
+  <data name="TradingSystems" xml:space="preserve"><value>Các hệ thống giao dịch</value></data>
+  <data name="TradingSystemsHint" xml:space="preserve"><value>Mỗi hệ thống có quy tắc, ngành và công ty riêng. Bài tập một hệ thống dùng các mục ở trên; thêm hệ thống thứ hai để chuyển thành bài tập nhiều hệ thống.</value></data>
+  <data name="SystemName" xml:space="preserve"><value>Tên hệ thống</value></data>
+  <data name="AddSystem" xml:space="preserve"><value>Thêm hệ thống</value></data>
+  <data name="DuplicateSystem" xml:space="preserve"><value>Nhân bản</value></data>
+  <data name="DeleteSystem" xml:space="preserve"><value>Xoá</value></data>
+  <data name="RenameSystem" xml:space="preserve"><value>Đổi tên</value></data>
+  <data name="AssignCompanyToSystem" xml:space="preserve"><value>Hệ thống của công ty</value></data>
+  <data name="OffsetsFromThisSystem" xml:space="preserve"><value>Tín chỉ bù trừ từ hệ thống này</value></data>
+  <data name="OffsetsFromOtherSystems" xml:space="preserve"><value>Tín chỉ bù trừ từ hệ thống khác</value></data>
+  <data name="AverageOffsetPriceThisSystem" xml:space="preserve"><value>Giá bán tín chỉ bù trừ trung bình (hệ thống này)</value></data>
+  <data name="AverageOffsetPriceOtherSystems" xml:space="preserve"><value>Giá bán tín chỉ bù trừ trung bình (hệ thống khác)</value></data>
 </root>

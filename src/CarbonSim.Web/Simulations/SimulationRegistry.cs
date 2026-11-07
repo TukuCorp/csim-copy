@@ -70,6 +70,18 @@ public sealed class HostedRun
 
     public AuctionSchedule Auctions => Module.Auctions;
 
+    /// <summary>Every system's markets, which is what a save carries.</summary>
+    public IReadOnlyList<SystemMarkets> Markets => Module.Markets;
+
+    /// <summary>One system's books and markets, which is what a console screen scoped to it reads.</summary>
+    public TradingSystemScope ScopeFor(TradingSystem system) => Simulation.ScopeFor(system);
+
+    /// <summary>One system's markets.</summary>
+    public SystemMarkets MarketsFor(TradingSystem system) => Module.MarketsFor(system);
+
+    /// <summary>The markets a company can reach: its own system's, and only those.</summary>
+    public SystemMarkets MarketsOf(Company company) => Module.MarketsFor(company.System);
+
     public SimulationBots? Bots
     {
         get => Module.Bots;
@@ -269,9 +281,7 @@ public sealed class SimulationRegistry
             SimulationRun.Restore(
                 restored.Simulation,
                 restored.Clock,
-                restored.Exchange,
-                restored.Otc,
-                restored.Auctions,
+                restored.Markets,
                 restored.Bots),
             restored.Simulation.Name);
 
@@ -325,7 +335,7 @@ public sealed class SimulationRegistry
             Unit unit = run.Simulation.FindUnit(unitId);
             RequireOwner(company, unit);
 
-            if (!run.Simulation.Rules.AiTradeAssistance)
+            if (!run.Simulation.ScopeOf(unit.Company).Rules.AiTradeAssistance)
             {
                 throw new InvalidOperationException("The trainer has not let players put their units on AutoTrade in this exercise.");
             }
@@ -349,7 +359,7 @@ public sealed class SimulationRegistry
         await ApplyAsync(simulationId, run =>
         {
             Company own = run.Simulation.Companies.Single(candidate => candidate.Name == company);
-            run.Simulation.Compliance.SetSurrender(own, run.Simulation.CurrentYear, allowances, offsets, bank);
+            run.Simulation.ScopeOf(own).Compliance.SetSurrender(own, run.Simulation.CurrentYear, allowances, offsets, bank);
 
             return run.Module.Inspect();
         }).ConfigureAwait(false);
@@ -367,7 +377,7 @@ public sealed class SimulationRegistry
         {
             Unit unit = run.Simulation.Units.SingleOrDefault(candidate => candidate.Id == unitId && candidate.Company.Name == company)
                 ?? throw new InvalidOperationException($"Unit {unitId} does not belong to '{company}'.");
-            run.Simulation.Abatements.ShutdownForYear(unit, run.Simulation.CurrentYear);
+            run.Simulation.ScopeOf(unit.Company).Abatements.ShutdownForYear(unit, run.Simulation.CurrentYear);
 
             return run.Module.Inspect();
         }).ConfigureAwait(false);
@@ -380,6 +390,31 @@ public sealed class SimulationRegistry
 
         await ApplyAsync(simulationId, run =>
             run.Module.CancelBid(run.Simulation.Companies.Single(candidate => candidate.Name == company), bidId)).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Moves instruments between two units of the caller's own company. A unit of another company is
+    /// refused here; the engine refuses more than the unit holds and a year that is already settled.
+    /// </summary>
+    public async Task TransferHoldingsAsync(
+        Guid simulationId,
+        string actor,
+        int fromUnitId,
+        int toUnitId,
+        string product,
+        decimal volume)
+    {
+        string company = await ResolveCompanyAsync(actor).ConfigureAwait(false);
+
+        await ApplyAsync(simulationId, run =>
+        {
+            Unit from = run.Simulation.FindUnit(fromUnitId);
+            Unit to = run.Simulation.FindUnit(toUnitId);
+            RequireOwner(company, from);
+            RequireOwner(company, to);
+
+            return run.Module.TransferBetweenUnits(from, to, ParseProduct(product), volume);
+        }).ConfigureAwait(false);
     }
 
     /// <summary>Places an exchange order and reports what became of it.</summary>
@@ -431,31 +466,53 @@ public sealed class SimulationRegistry
     }
 
     /// <summary>Sends an offer to a named unit and tells its watchers.</summary>
-    public async Task<long> SendOtcOfferAsync(
+    public Task<long> SendOtcOfferAsync(
         Guid simulationId,
         string actor,
         int sellerUnitId,
         int buyerUnitId,
         string product,
         decimal price,
+        decimal volume) =>
+        SendOtcOfferAsync(simulationId, actor, sellerUnitId, [buyerUnitId], product, price, volume);
+
+    /// <summary>
+    /// Sends one offer to several partners and tells each of them; the first to accept takes it and
+    /// the rest are marked missed.
+    /// </summary>
+    public async Task<long> SendOtcOfferAsync(
+        Guid simulationId,
+        string actor,
+        int sellerUnitId,
+        IReadOnlyList<int> buyerUnitIds,
+        string product,
+        decimal price,
         decimal volume)
     {
         string company = await ResolveCompanyAsync(actor).ConfigureAwait(false);
+        List<OtcOffer> sent = [];
 
         RunResult facts = await ApplyAsync(simulationId, run =>
         {
             Unit seller = run.Simulation.FindUnit(sellerUnitId);
-            Unit buyer = run.Simulation.FindUnit(buyerUnitId);
+            IReadOnlyList<Unit> buyers = [.. buyerUnitIds.Select(run.Simulation.FindUnit)];
             RequireOwner(company, seller);
 
-            return run.Module.SendOffer(seller, buyer, ParseProduct(product), price, volume);
+            RunResult result = run.Module.SendOffer(seller, buyers, ParseProduct(product), price, volume);
+            long group = result.Offer?.GroupId ?? 0L;
+            sent = [.. run.Otc.Offers.Where(offer => offer.GroupId == group)];
+
+            return result;
         }).ConfigureAwait(false);
 
         OtcOffer offer = facts.Offer
             ?? throw new InvalidOperationException("The OTC market did not report the offer it took.");
 
-        await _hub.Clients.Group(Group(simulationId)).OtcOfferReceived(
-            offer.Id, offer.Seller.Name, offer.Buyer.Name, Describe(offer.Product), offer.Price, offer.Volume).ConfigureAwait(false);
+        foreach (OtcOffer partner in sent)
+        {
+            await _hub.Clients.Group(Group(simulationId)).OtcOfferReceived(
+                partner.Id, partner.Seller.Name, partner.Buyer.Name, Describe(partner.Product), partner.Price, partner.Volume).ConfigureAwait(false);
+        }
 
         return offer.Id;
     }
@@ -555,6 +612,19 @@ public sealed class SimulationRegistry
 
                 case ClockEventKind.AuctionClosed when notice.Cleared is { } auction:
                     await AnnounceClearedAsync(group, auction).ConfigureAwait(false);
+                    break;
+
+                // The halt warning rides the same push as the auction notices: the player screens
+                // re-read the run on their refresh and the Blazor circuit carries the redraw, so the
+                // header-strip countdown and any SignalR consumer hear the warning together.
+                // Assumption: nothing in the browser holds a hub connection of its own today; the
+                // push is the broadcast, and the screens read it on their next refresh.
+                case ClockEventKind.TradingHaltWarned:
+                    await _hub.Clients.Group(group).TradingHaltWarned(notice.Year, notice.TimeLeft).ConfigureAwait(false);
+                    break;
+
+                case ClockEventKind.TradingHalted:
+                    await _hub.Clients.Group(group).TradingHalted(notice.Year, notice.Sequence).ConfigureAwait(false);
                     break;
             }
         }
@@ -723,7 +793,7 @@ public sealed class SimulationRegistry
                     $"That abatement project is not on the menu of '{unit.Name}'.");
             }
 
-            run.Simulation.Abatements.Implement(unit, unit.AbatementOptions[optionIndex], run.Simulation.CurrentYear);
+            run.Simulation.ScopeOf(unit.Company).Abatements.Implement(unit, unit.AbatementOptions[optionIndex], run.Simulation.CurrentYear);
 
             return run.Module.Inspect();
         }).ConfigureAwait(false);
@@ -804,6 +874,7 @@ public sealed class SimulationRegistry
             "allowpartial" or "partial" => FillPolicy.AllowPartial,
             "fillorkill" or "fok" => FillPolicy.FillOrKill,
             "immediateorcancel" or "ioc" => FillPolicy.ImmediateOrCancel,
+            "allornone" or "aon" => FillPolicy.AllOrNone,
             _ => throw new ArgumentException($"Unknown fill policy '{fill}'.", nameof(fill)),
         };
 }

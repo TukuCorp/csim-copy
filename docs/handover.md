@@ -62,9 +62,9 @@ which in production is a hosted service ticking once a second.
 | Abatement lifecycle (build, operate, expire, shutdown) | src/CarbonSim.Engine/Abatement/ |
 | Sealed-bid uniform-price auction, collar, forward vintages | src/CarbonSim.Engine/Market/Auction.cs, AuctionSchedule.cs |
 | Government reserve and auction revenue | src/CarbonSim.Engine/Market/GovernmentAccount.cs |
-| Exchange order book (market, limit, stop, partial fill, band, FitToBand) | src/CarbonSim.Engine/Market/Exchange/ |
+| Exchange order book (market, limit, stop, partial fill, all-or-none, band, FitToBand) | src/CarbonSim.Engine/Market/Exchange/ |
 | The outcome of an exchange order (fills, resting, refusal) | src/CarbonSim.Engine/Run/OrderOutcome.cs |
-| OTC offers | src/CarbonSim.Engine/Market/Otc/ |
+| OTC offers (one partner or several; missed) | src/CarbonSim.Engine/Market/Otc/ |
 | Instrument balances and escrow | src/CarbonSim.Engine/Market/AllowanceLedger.cs |
 | Year-end surrender, banking, penalties, fines | src/CarbonSim.Engine/Compliance/ComplianceRegister.cs |
 | Capital, overdraft and interest, operating profit | src/CarbonSim.Engine/Finance/ |
@@ -105,23 +105,38 @@ detail (configuration, tunnels, TLS, PostgreSQL, backup and restore, password re
 
 ## 5. Known gaps
 
-**One fidelity envelope stays open.** Since 2026-10-23 the envelopes hold the clone to what the
+**The fidelity envelopes all hold.** Since 2026-10-23 the envelopes hold the clone to what the
 original was observed doing (the owner's decision; sources in reports/fidelity/audit-c-numbers.md,
-section 3). The seeded three-year run of scenarios/vietnam-2024.json holds all of them but the
-leaderboard spread: every company-year complies (726 of 726, no penalties), year 1 clears at 126.63
-(the original's demo 123.55) and prices rise to 250.38 by year 3. The spread runs from -109.81 to
-44.29 per tonne against the lecture's +/-40. Since 2026-10-24 abatement capital is scored over the
-project's life, as the original's demo shows, which brought the top down from 108.80; the bottom is
-the 24 generously allocated companies selling their surplus, and narrowing that allocation costs
-compliance (a sweep of the split is in activeContext.md, 2026-10-24), so it is a skipped measurement
-until the scenario is re-authored. Nothing is hand-tuned to pass. The numbers live in
-tests/CarbonSim.Engine.Tests/Golden/fidelity-golden.md, which the suite asserts on every run.
+section 3). The seeded three-year run of scenarios/vietnam-2024.json holds all of them: every
+company-year complies (726 of 726, no penalties), year 1 clears at 126.08 (the original's demo
+123.55) and prices rise to 199.71 by year 3. The leaderboard spread runs from -0.03 to 35.73 per
+tonne against the lecture's +/-40. Since 2026-11-07 the cost is the glossary's basis (money spent on
+abatements and compliance instruments over the obligation), which removed the sale and penalty
+figures that had pushed the bottom to -109.81, and a bot now builds a costly project only when it
+owes tonnes the project can replace. The top came down when the dearest menu rung was priced at 200
+and the growth band narrowed to 2-4%; both are scenario authoring, and the sweep table is in
+swarm-numbers.md. Bots also bid on the auction's forward lots now, taking part of a later vintage's
+expected shortfall in the year's last auction at a discount to the current vintage, which is why the
+price path rises less steeply (swarm-e10.md). The golden is re-baselined deliberately and the suite
+asserts it. The numbers live in tests/CarbonSim.Engine.Tests/Golden/fidelity-golden.md, which the
+suite asserts on every run.
+
+**The per-unit allocation factor stays.** The original's allocation method is fixed (Glossary,
+Allocation), and the clone's allocation-based weighting is not in it. Removing it was measured
+(swarm-numbers.md): the fleet is short by the free-allocation gap in every year, so no company has
+allowances to sell until abatement outgrows its shortfall; the no-factor runs lose the exchange's ask
+side in year 1 and fall to 464-491 of 726 compliant company-years, and the one menu deep enough to
+restore compliance pins the auction to the 100 floor for all three years. The weighting keeps the
+market two-sided and is documented as scenario fiction in the scenario's notes.
 
 **A crash loses the year in progress.** Runs are saved when created and at each year end. A reload
 replays that year; the pending notice queues are not saved, so one auction notice may repeat.
 
-**Single display currency per deployment.** Display.Currency is ambient host state; two languages
-wanting different currencies on one box is not supported (one currency, two languages is).
+**One currency per exercise, not per deployment.** Each run carries its own code and sign
+(`Parameters.CurrencyCode/Symbol`, chosen on setup, defaulting to the host display currency),
+and the run pages render in it (`Components/Shared/RunCurrency.razor`, which scopes
+`Display.Currency` anew on every render). The host setting stays the default for new drafts
+and for pages without a run.
 
 **PostgreSQL is switchable but unexercised.** The provider is chosen in configuration and the model
 scripts as PostgreSQL SQL, but the schema has not been applied to a live server. The shipped
@@ -132,6 +147,10 @@ migration set is SQLite-only; PostgreSQL builds from the model.
 **Admin setup covers the exercise and the roster.** The setup screen edits the rules (including
 the cap reduction as an end-of-simulation target, the linear cap path, the schedule of sales by
 vintage, automatic banking, the unlimited budget, a credit-limit factor and the four optional rules),
+the offset carry-over limit (blank for none; anything over it is cancelled at the year end and
+announced in Messages) and the share of each year's volume withheld from the auction schedule
+(reported as "allowances withheld for the reserve"; `GovernmentReserveToAuctionPercent` still
+decides whether any of the reserve is offered again),
 the AI difficulty, the companies (add, delete, rename, move to another sector, player or AI owner,
 capital and credit limit), the units (add, delete, name, baseline, operating profit, a maximum
 abatement share, allow re-implement, and projects of their own beside the sector menu), the sectors
@@ -144,6 +163,20 @@ catalog `MaximumQuantityOfAbatement`, "(%)"), an assumption; a project that woul
 is still sold. Bots never re-implement, whatever the switch. Renaming a sector does not rename its
 growth row or its companies' sector. Forward lots further out than next year get no AI demand (bots
 bid only on the current vintage).
+Setup also covers an intensity target per sector (benchmark tonnes per unit of output times each
+unit's yearly output, replacing the sector cake share), an AI share per sector applied to the draft
+deterministically (first companies in draft order go to the bots) with a per-sector difficulty,
+and the exercise currency. The **Server** page (/admin/server) shows health, build,
+database size, recent log lines and run counts, with the database download and the guarded
+database reset (word RESET, backup first, refused while a live exercise is on the shelf) and
+server restart (word RESTART, the host stops and is started again from outside); a player is
+turned away.
+
+**The allocation method is fixed.** Each unit carries an allocation factor as scenario fiction,
+like its baseline emissions: the factor weights the unit's share of its sector's free allocation
+(mean-preserving within the sector) and the console offers no control that edits it, so the method
+of allocation cannot be adjusted mid-exercise. System info states this as fixed text, and the
+scenario file's notes say the same.
 
 **Manual surrender covers the surrender and the bank.** In a manual exercise a human company sets
 how many allowances and offsets it surrenders and, optionally, the most it banks of what is left
@@ -152,9 +185,10 @@ preview); blank banks automatically up to the limit, or nothing when the exercis
 banking off (`Parameters.AutomaticBanking`), and the rest is forfeited. The bank amount is saved
 (migration `BankAmountAndOptionalRules`).
 
-**The trade history is per trade, not per order.** The dashboard lists the company's own trades with
-side and cost; the original's order-centric history (order type, partial fill, price limit, target
-volume) needs the exchange to keep closed orders, which it does not.
+**The trade history is per order.** The exchange keeps every order it accepted (`OrderBook.Orders`,
+saved in the Orders table by status), and the dashboard lists a company's orders with what each
+traded for (`Exchange.HistoryOf`); an OTC offer is a row of its own. The two markets number orders
+apart and neither stamps a time, so inside a year the exchange's orders list before the OTC ones.
 
 **A mid-run change cannot touch a year already granted or the roster.** The trainer can add a
 project to a sector's menu or change one (`SimulationRun.SetAbatementOption`: units that have not
@@ -168,6 +202,38 @@ sector's growth band and the offset supply of the years not yet granted
 into the first such auction goes back to the reserve when that year is laid out again.
 
 ## 6. Prioritised next steps
+
+## Several trading systems in one exercise (2026-11-07)
+
+A simulation can now carry more than one trading system, each with its own parameters, cap path,
+sectors, companies, government reserve, auctions, exchange books and OTC desk. The clock is the
+exercise's: every system must share the same years, auctions per year, year length and auction
+window, or the run is refused when it is built (Simulation.RequireOneClockShape). A company belongs
+to exactly one system (Company.System), and every per-system object is read through that system's
+scope (Simulation.ScopeOf, Simulation.ScopeFor).
+
+Designing them: the setup screen has a *Trading systems* card that adds, duplicates, renames and
+removes a system, and a table that moves a company from one system into another. The scenario file
+carries a "systems" array; a file without one is still today's single-system scenario and loads
+exactly as before.
+
+On the console, a run with more than one system shows a *Choose system* picker in the header, and
+every report page, the live markets and the CSV scope to the chosen system. A player sees only their
+own company's system.
+
+Offsets may come from another system: the trainer's Disburse offsets form can name the issuing
+system, and a system counts such offsets only up to its offsetsFromOtherSystemsLimit share of the
+obligation (default 0, so today's runs are unchanged). The system report shows offsets from this
+system and from other systems apart, with the two average sale prices.
+
+Known limits. The trainer's mid-run controls that take a system-level rule (collar, compliance
+limits, the years not yet granted, market access) apply to every system at once from the console,
+although the engine also offers per-system overloads. A company cannot hold allowances that belong to
+another system; offsets travel with their origin through trades. Deleting the first system is
+refused, as is deleting one that still has companies. The SQLite migration rebuilds several run
+tables for their new keys and, to do so cleanly, drops some of the child-to-parent foreign keys
+(the rows still cascade from the run); nothing in a saved run is lost.
+
 
 1. Run the human dry run in docs/tester-guide.md section 9 on the demo box, then the internal
    session; file findings with the Demo feedback issue template.

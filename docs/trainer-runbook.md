@@ -1,4 +1,4 @@
-# Trainer runbook — the two-day CarbonSim exercise
+﻿# Trainer runbook — the two-day CarbonSim exercise
 
 This runbook is for the person driving the exercise from the trainer console. It covers the setup
 that has to happen before the room arrives, the session-by-session flow of the two days and which
@@ -37,6 +37,7 @@ a launch profile). The keys a trainer cares about:
 | EmailSender | Log writes reset codes to the log; InMemory keeps them in the process. |
 | DisplayCurrency | USD (the engine's own unit, what the deck quotes) or VND. |
 | VndPerUsd | How many dong one internal unit is worth when DisplayCurrency is VND. |
+| TranslationOverridesFile | The JSON file of host translation overrides. Empty keeps the default, App_Data/translation-overrides.json under the content root. |
 | StartDemoSimulation | Development only: starts the configured scenario at boot so the host has a live run to look at. Leave it off in the room. |
 
 A training deployment that shows money in dong sets, for example:
@@ -121,8 +122,17 @@ not have to guess. When you explain the collar from the deck, give it in the cur
      may remove in a year (empty is 100%, the old rule); a project bought past the cap still costs its
      capital but removes no more. **May buy an expired project again** lets a unit buy a project
      again once the earlier one has run its life; off, a project is bought once. **Own projects**
-     opens the unit's own abatement menu, offered beside its sector's (reduction as a fraction of the
-     unit's baseline; a code may not repeat one of the sector's). The AI never buys a project twice.
+    opens the unit's own abatement menu, offered beside its sector's (reduction as a fraction of the
+    unit's baseline; a code may not repeat one of the sector's). The AI never buys a project twice.
+   - **Currency code** and **Currency sign** name the money the exercise is played in; empty
+     boxes keep the host display currency. Every money figure on the player and console screens
+     reads in it.
+   - **Intensity target** on a sector replaces its cake share: tonnes of CO2e per unit of output
+     times each unit's **Yearly output**. Leave both empty for the usual share-based allocation.
+     The loader refuses a target that would leave no allowances to auction in any year.
+   - **Share run by bots** with **Apply to draft** hands the first companies in draft order to
+     the bots; **AI difficulty** on a sector plays its bots sharper or softer than the exercise
+     default. Creating the exercise applies every share that was set but never applied.
 3. Set the seed. The same seed reproduces the same AI behaviour, so pick a fresh one per room and
    write it down.
 4. Check **Let players claim a company** and set the **Access PIN** for the room. Save the
@@ -131,9 +141,9 @@ not have to guess. When you explain the collar from the deck, give it in the cur
    once; fix them and press again. The exercise is created in the waiting-to-start state.
 6. Open it from the exercise list. The console shows the clock, the controls, and the parameters
    read-only. The roster is fixed when the exercise is built, and the sectors' abatement menus can be
-   added to or changed from the Controls page (section 4); the cap,
+   added to or changed from the abatement page (section 4); the cap,
    its reduction, the free share, the growth bands and the offset supply of the years not yet
-   granted can be changed from the Controls page (section 4).
+   granted can be changed from the modifications page (section 4).
 
 The console's run header also shows the virtual date in the year (a quarter per auction section),
 the same date the players read on their top bar.
@@ -147,6 +157,18 @@ end the exercise or delete it and build the real one from the same seed.
 Also open the player screens once in each language (the Tiếng Việt / English switch in the top bar).
 Vietnamese is complete; the figures are grouped and the decimal separator is a comma, and the bid
 and order boxes accept numbers written the Vietnamese way.
+
+### 2.4 The trainer's own languages and glossary
+
+**Translations** (/admin/translations) edits one language at a time: pick it above the table, type
+the wording you want and save. **Add language** takes a two- or three-letter code (for example `fr`)
+and fills every key from the English wording, so the screens read something in it at once and the
+switch in the top bar offers it from then on. A language is added, not removed: a code nothing uses
+is harmless, and clearing a wrong wording puts the shipped one back.
+
+The same page carries the **glossary file**. Download it, edit the terms and their definitions under
+each language, and upload it back: the player glossary (/glossary) shows the uploaded terms in the
+reader's language. A bad file is refused with every problem listed, and the previous glossary stays.
 
 ## 3. The two-day agenda
 
@@ -196,7 +218,7 @@ abatement, four auctions, exchange trading, OTC, and a short debrief.
 
 ## 4. Driving the clock and the market
 
-Everything is on the exercise page (/admin/run/{id}).
+The clock, the halt and the market switches are on the Controls page (/admin/run/{id}). The console's menu has a page for each other function: **Message to players** (with the messaging switch), **Fine a unit**, **Hand out offsets**, **Add abatement for a unit** (with the sector project form), **End-of-year modification**, **End-of-year system modifications** (with the changes to the years still to come and the collar) and **Automatic trading**.
 
 - **Start the year** / **Open the next year** — begins the year and grants its free allocation.
 - **Pause the clock** / **Let the clock run** — freezes and resumes the year; nothing is lost.
@@ -262,13 +284,18 @@ Everything is on the exercise page (/admin/run/{id}).
   for an agenda that brings the markets in one at a time. Closing a market cancels every order or
   offer resting in it and hands back what it had set aside; the players' menu drops the entry at
   once. The bots stop trading there too.
+- **Translations** — lists every screen string in English and Vietnamese. Type a replacement for
+  this host and it shows on every screen at once, with no restart; clearing it brings the shipped
+  wording back. The players' **Glossary** (also in their menu) defines the exercise's terms —
+  allowance, offset, cap, auction, surrender and the rest — in both languages.
 
 ## 5. What to point out on the player screens
 
 - **Dashboard** — finance, compliance, the long/short bar, abatement status, a row for each of the
   team's own auction bids (what it bid, what the lot cleared at, what it won and paid) and its own
   trades with the side it was on and what they cost. This is the screen to put on the projector at a
-  debrief.
+  debrief. Where the team's sector has an intensity target, the dashboard also shows the team's
+  carbon intensity (forecast emissions per unit of output) against it.
 - **Abatement** — the MACC shows cost per tonne from left (cheap) to right (dear); the status box
   shows what is building, operating, in profit and complete. The opportunities table reads **over
   the simulation** by default: only the years a project can operate before the last year closes
@@ -283,12 +310,16 @@ Everything is on the exercise page (/admin/run/{id}).
   dashed line; the summary has a row per product, offsets included, with the exchange's bid, last and
   offer and the product's last OTC deal, so the offset discount reads straight off it. The top of the
   book, the last ten trades, and the order form sit beside it. The order form has the original's two
-  flags: **Partial fills accepted** (on by default; off means fill the whole order at once or not at
-  all) and **Immediate or cancel** (take what crosses now and drop the rest instead of resting it). The top bar's last trade is the
+  flags: **Partial fills accepted** (on by default; off means one counterparty must take the whole
+  order, and the order waits on the book until one can) and **Immediate or cancel** (take what crosses
+  now and drop the rest instead of resting it; with partial fills off it kills an order that cannot be
+  filled whole at once). The top bar's last trade is the
   latest deal in either market, so an OTC deal shows there too.
-- **OTC market** — offers waiting for an answer and the team's own offers; the product list says how
-  much of each product the team has free to offer. Offers go to other people only: AI units are not
-  in the counterparty list, and an offer addressed to one is refused.
+- **OTC market** — offers waiting for an answer, the team's own offers and the offers it missed. The
+  partner picker takes one or several units: the first to accept takes the whole offer, and the other
+  partners see it marked as missed. The product list says how much of each product the team has free
+  to offer. Offers go to other people only: AI units are not in the counterparty list, and an offer
+  addressed to one is refused.
 - **Allowance auction history** — once an auction has cleared, how much of it was filled and how
   many bids it drew (kept back while the auction is open, because the bids are sealed).
 - **Company management** — the end-of-year company report: the capital each year opened with, its
@@ -316,6 +347,13 @@ Everything is on the exercise page (/admin/run/{id}).
   (`emissionVariationRange`). A free-allocation schedule (`freeAllocationShareByYear`, one share per
   year) shows this year's share. These four are scenario-file settings; the setup screen does not
   edit them yet.
+  The money reads in the exercise's own currency, and a sector with an intensity target shows it
+  in the sector table.
+  Three more settings appear only when they are used: the offsets a company may carry out of a year
+  (`offsetCarryOverLimit`; any excess is cancelled at the year end and announced in Messages), the
+  share of each year's volume withheld from the auction schedule (`governmentReservePercent`, also a
+  row in the system report as "allowances withheld for the reserve"), and the share of the reserve
+  offered again at the next auction (`governmentReserveToAuctionPercent`).
 
 ## 6. Reports and CSV
 
@@ -323,6 +361,8 @@ The **Live markets** page (/admin/run/{id}/markets) is the trainer's view of the
 trade: the auction of the current quarter, lot by lot, with how many bids it has drawn, from how many
 companies, for how many tonnes and at what best price, then its clearing price; and every exchange
 book with its best bid and offer, last trade, resting orders and this year's trades.
+The **Server** page (/admin/server) is read-only: the host's health, build, database file size,
+recent log lines, and how many exercises are live and saved. It carries no controls.
 
 The **Reports** page (/admin/run/{id}/reports) renders five reports, each with an **Export as CSV**
 link, plus a chart of the yearly average price in each channel, the end-of-year report of any company
@@ -360,25 +400,51 @@ unit, so a spreadsheet reads them as numbers. The surrender status page
 - **A run that will not start a year.** A year can only start from waiting-to-start or year-ended;
   pause, halt or close the year first. Creating a second exercise on a seed already under way is
   refused, so change the seed.
-- **Wrong currency on screen.** The display currency is host configuration; restart the host with
-  DisplayCurrency set as intended. The engine's numbers never changed.
+- **Wrong currency on screen.** The exercise's money is chosen on **New exercise** from
+  **Currencies** (/admin/currencies), where each currency carries its code, sign and decimals. A
+  currency a saved or live run plays in cannot be removed there; the display currency in host
+  configuration still decides what a run-less page (the console itself) shows.
+- **A copy of the database.** The server page (/admin/server) has **Download the database**: one
+  consistent SQLite file, taken while the host is still writing, that opens on any machine with
+  SQLite. Restarting the host and resetting the database are deliberately not on that page: one is
+  process control, the other destroys the exercise.
 
 ## 8. Fidelity: what this clone promises, and what it does not
 
 The clone is behaviourally faithful within envelopes taken from what the original was observed doing
 (set 2026-10-23), not numerically identical to it; reports/2026-10-21-fidelity-match.md checks every
 rule and screen against the sources. On the seeded three-year run of the shipped scenario the auction
-averages 126.63, 235.68 and 250.38 (the original's own demo year 1 averaged 123.55), every
+averages 126.08, 193.41 and 199.71 (the original's own demo year 1 averaged 123.55), every
 company-year complies with no penalties, later vintages price above earlier ones, abatement takes
-0.71% of the cap off year one, offsets surrendered are 2.99% of the cap, offsets trade at a 9.6%
+0.71% of the cap off year one, offsets surrendered are 2.99% of the cap, offsets trade at an 8.3%
 discount to same-year allowances on the exchange, and a mid-run collar shock moves the market inside
-one virtual month. One envelope is open and recorded as a skipped measurement rather than tuned away:
-the **leaderboard spread** runs from -109.81 to 44.29 per tonne against the lecture's +/-40, which is
-the scenario's allocation spread rather than the bots: the most negative figures are the few
-companies allocated well above their need, selling the surplus. Treat the price path and the
-leaderboard as directionally right, and do not present a specific number as the original's.
+one virtual month. Every envelope now holds, including the leaders' spread: it runs from -0.03 to
+35.73 per tonne against the lecture's +/-40. The cost is the glossary's gross expenditure on
+abatements and compliance instruments over the obligation (2026-11-07), so the bottom is the bot
+whose only project is the profitable efficiency rung, and the top is the most exposed unit, after the
+dearest menu rung was priced at 200 and the growth band narrowed to 2-4% (the sweep is in
+swarm-numbers.md). Since 2026-11-07 the bots also take part of a later vintage's expected shortfall
+in the year's last auction, at a discount to the current vintage (swarm-e10.md), so year 3 clears
+nearer year 2 than it used to. Treat the price path and the leaderboard as directionally right, and
+do not present a specific number as the original's.
 
-These figures are the ones in tests/CarbonSim.Engine.Tests/Golden/fidelity-golden.md, which the
-suite asserts on every run: if a change moves the seeded run, that file changes and the build says
-so. Read the numbers there rather than trusting this paragraph.
+These figures are the ones in tests/CarbonSim.Engine.Tests/Golden/fidelity-golden.md, which the suite
+asserts on every run: if a change moves the seeded run, that file changes and the build says so. Read
+the numbers there rather than trusting this paragraph.
 
+## Multiple trading systems
+
+A scenario may carry several trading systems (a "systems" array), each with its own rules, sectors
+and companies. Add, copy, rename or remove one on the setup screen's *Trading systems* card, and move
+a company into a system with the table under it; a system that still has companies, and the first
+system, cannot be removed. Every system runs the same years and auctions, so the clock drives them
+together.
+
+On a run with more than one system, pick one in the console header's *Choose system*. Every report,
+the live markets and the CSV then show that system only, exactly as the original's Choose System
+scopes its reports. Players see their own company's system and nothing else.
+
+Offsets can be surrendered in a system they were not issued in, but only up to that system's
+offsetsFromOtherSystemsLimit (a share of the year's obligation, default 0). The Disburse offsets form
+names the issuing system; the report shows "Offsets from this system" and "Offsets from other
+systems" apart, each with its average sale price.

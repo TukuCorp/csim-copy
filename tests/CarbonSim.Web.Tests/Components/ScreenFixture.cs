@@ -88,6 +88,12 @@ public sealed class StubPlayerSession : IPlayerSession
         return Task.CompletedTask;
     }
 
+    public Task TransferHoldingsAsync(Guid simulationId, int fromUnitId, int toUnitId, string product, decimal volume, CancellationToken cancellationToken = default)
+    {
+        Actions.Add(FormattableString.Invariant($"transfer:{fromUnitId}:{toUnitId}:{product}:{volume}"));
+        return Task.CompletedTask;
+    }
+
     public Task CancelOrderAsync(Guid simulationId, int unitId, long orderId, CancellationToken cancellationToken = default)
     {
         Actions.Add(FormattableString.Invariant($"cancel:{unitId}:{orderId}"));
@@ -103,6 +109,12 @@ public sealed class StubPlayerSession : IPlayerSession
     public Task SendOtcOfferAsync(Guid simulationId, int sellerUnitId, int buyerUnitId, string product, decimal price, decimal volume, CancellationToken cancellationToken = default)
     {
         Actions.Add(FormattableString.Invariant($"otc-offer:{sellerUnitId}:{buyerUnitId}:{product}:{price}:{volume}"));
+        return Task.CompletedTask;
+    }
+
+    public Task SendOtcOfferAsync(Guid simulationId, int sellerUnitId, IReadOnlyList<int> buyerUnitIds, string product, decimal price, decimal volume, CancellationToken cancellationToken = default)
+    {
+        Actions.Add(FormattableString.Invariant($"otc-offer:{sellerUnitId}:{string.Join(",", buyerUnitIds)}:{product}:{price}:{volume}"));
         return Task.CompletedTask;
     }
 

@@ -13,10 +13,10 @@ namespace CarbonSim.Engine.Market.Otc;
 /// </summary>
 public sealed class OtcMarket
 {
-    private readonly Simulation _simulation;
+    private readonly ISystemScope _simulation;
     private readonly List<OtcOffer> _offers = [];
 
-    public OtcMarket(Simulation simulation)
+    public OtcMarket(ISystemScope simulation)
     {
         ArgumentNullException.ThrowIfNull(simulation);
 
@@ -46,6 +46,7 @@ public sealed class OtcMarket
                 offer.Year)
             {
                 State = offer.State,
+                GroupId = offer.GroupId,
             });
         }
     }
@@ -55,6 +56,14 @@ public sealed class OtcMarket
 
     /// <summary>Offers still waiting for an answer.</summary>
     public IReadOnlyList<OtcOffer> Pending => [.. _offers.Where(offer => offer.State == OtcOfferState.Pending)];
+
+    /// <summary>
+    /// The highest price among the offers still open for a product, or null when none is. Assumption:
+    /// the OTC market here is offers made by sellers, with no bids of its own, so the strip's best bid
+    /// reads the highest price any seller is still asking across the whole run.
+    /// </summary>
+    public decimal? BestBidFor(Product product) =>
+        _offers.Where(offer => offer.State == OtcOfferState.Pending && offer.Product == product).Max(offer => (decimal?)offer.Price);
 
     /// <summary>The pending offers a company is a party to, either as seller or as buyer.</summary>
     public IReadOnlyList<OtcOffer> PendingFor(Company company)
@@ -68,24 +77,57 @@ public sealed class OtcMarket
         ];
     }
 
-    /// <summary>Sends an offer to a named unit, setting the offered instruments aside.</summary>
-    public OtcOffer Send(Unit seller, Unit buyer, Product product, decimal price, decimal volume)
+    /// <summary>Sends an offer to one named unit, setting the offered instruments aside.</summary>
+    public OtcOffer Send(Unit seller, Unit buyer, Product product, decimal price, decimal volume) =>
+        Send(seller, [buyer], product, price, volume)[0];
+
+    /// <summary>
+    /// Sends one offer to several named units at once. Each partner gets a pending offer of its own, all
+    /// in one group, and the instruments are set aside once: the first to accept takes the lot and the
+    /// rest are missed (catalog `OTCState_Missed`).
+    /// </summary>
+    public IReadOnlyList<OtcOffer> Send(Unit seller, IReadOnlyList<Unit> buyers, Product product, decimal price, decimal volume)
     {
         TradingWindow.RequireTrading(_simulation);
         RequireOtcAccess();
         RequireUnit(seller, nameof(seller), out Company sellerCompany);
-        RequireUnit(buyer, nameof(buyer), out _);
 
-        if (ReferenceEquals(seller, buyer))
+        ArgumentNullException.ThrowIfNull(buyers, nameof(buyers));
+
+        if (buyers.Count == 0)
         {
-            throw new ArgumentException($"Unit '{seller.Name}' cannot make an offer to itself.", nameof(buyer));
+            throw new ArgumentException("An offer needs at least one partner.", nameof(buyers));
         }
 
-        // OTC is between people (overview video; glossary, OTC): a bot never answers an offer, so one
-        // addressed to it would only hold the seller's instruments until the halt cancelled it.
-        if (buyer.Company.Owner.Kind == PlayerKind.Ai)
+        if (buyers.Distinct().Count() != buyers.Count)
         {
-            throw new InvalidOperationException($"Unit '{buyer.Name}' is an AI unit, and OTC offers go to other players only.");
+            throw new ArgumentException("An offer names each partner once.", nameof(buyers));
+        }
+
+        foreach (Unit buyer in buyers)
+        {
+            RequireUnit(buyer, nameof(buyers), out _);
+
+            if (ReferenceEquals(seller, buyer))
+            {
+                throw new ArgumentException($"Unit '{seller.Name}' cannot make an offer to itself.", nameof(buyers));
+            }
+
+            // Each system has its own OTC desk and its own instruments, so an offer to a company in
+            // another system would promise a tonne that side cannot hold.
+            if (!ReferenceEquals(buyer.Company.System, seller.Company.System))
+            {
+                throw new ArgumentException(
+                    $"Unit '{buyer.Name}' complies in trading system '{buyer.Company.System.Name}', so it cannot take an offer from '{seller.Name}' in '{seller.Company.System.Name}'.",
+                    nameof(buyers));
+            }
+
+            // OTC is between people (overview video; glossary, OTC): a bot never answers an offer, so one
+            // addressed to it would only hold the seller's instruments until the halt cancelled it.
+            if (buyer.Company.Owner.Kind == PlayerKind.Ai)
+            {
+                throw new InvalidOperationException($"Unit '{buyer.Name}' is an AI unit, and OTC offers go to other players only.");
+            }
         }
 
         if (price <= 0m)
@@ -98,12 +140,24 @@ public sealed class OtcMarket
             throw new ArgumentOutOfRangeException(nameof(volume), volume, "An offer volume must be greater than zero.");
         }
 
+        Lots.RequireWholeTonnes(volume, nameof(volume));
+
         _simulation.Ledger.Escrow(sellerCompany, product, volume);
 
-        OtcOffer offer = new(_offers.Count + 1, seller, buyer, product, price, volume, _simulation.CurrentYear);
-        _offers.Add(offer);
+        long group = _offers.Count + 1L;
+        List<OtcOffer> offers = [];
 
-        return offer;
+        foreach (Unit buyer in buyers)
+        {
+            OtcOffer offer = new(_offers.Count + 1, seller, buyer, product, price, volume, _simulation.CurrentYear)
+            {
+                GroupId = group,
+            };
+            _offers.Add(offer);
+            offers.Add(offer);
+        }
+
+        return offers;
     }
 
     /// <summary>The named buyer takes the offer: instruments and money change hands.</summary>
@@ -134,6 +188,11 @@ public sealed class OtcMarket
             offer.Seller.Company);
         offer.State = OtcOfferState.Accepted;
 
+        foreach (OtcOffer sibling in PendingInGroup(offer))
+        {
+            sibling.State = OtcOfferState.Missed;
+        }
+
         return offer;
     }
 
@@ -142,8 +201,13 @@ public sealed class OtcMarket
     {
         OtcOffer offer = Answer(buyer, offerId);
 
-        _simulation.Ledger.ReleaseEscrow(offer.Seller.Company, offer.Product, offer.Volume);
         offer.State = OtcOfferState.Rejected;
+
+        // The other partners may still take it, so the instruments stay set aside until none can.
+        if (!PendingInGroup(offer).Any())
+        {
+            _simulation.Ledger.ReleaseEscrow(offer.Seller.Company, offer.Product, offer.Volume);
+        }
 
         return offer;
     }
@@ -161,8 +225,14 @@ public sealed class OtcMarket
 
         RequirePending(offer);
 
+        List<OtcOffer> pending = [.. PendingInGroup(offer)];
+
+        foreach (OtcOffer sibling in pending)
+        {
+            sibling.State = OtcOfferState.Cancelled;
+        }
+
         _simulation.Ledger.ReleaseEscrow(offer.Seller.Company, offer.Product, offer.Volume);
-        offer.State = OtcOfferState.Cancelled;
 
         return offer;
     }
@@ -172,14 +242,26 @@ public sealed class OtcMarket
     {
         List<OtcOffer> cancelled = Pending.ToList();
 
-        foreach (OtcOffer offer in cancelled)
+        foreach (IGrouping<long, OtcOffer> group in cancelled.GroupBy(GroupIdOf))
         {
-            _simulation.Ledger.ReleaseEscrow(offer.Seller.Company, offer.Product, offer.Volume);
-            offer.State = OtcOfferState.Cancelled;
+            foreach (OtcOffer offer in group)
+            {
+                offer.State = OtcOfferState.Cancelled;
+            }
+
+            OtcOffer first = group.First();
+            _simulation.Ledger.ReleaseEscrow(first.Seller.Company, first.Product, first.Volume);
         }
 
         return cancelled;
     }
+
+    /// <summary>The pending partners of the same offer: one send's copies, whichever of them answered first.</summary>
+    private IEnumerable<OtcOffer> PendingInGroup(OtcOffer offer) =>
+        _offers.Where(candidate => candidate.State == OtcOfferState.Pending && GroupIdOf(candidate) == GroupIdOf(offer));
+
+    /// <summary>One send's number; a saved offer from before groups existed is a group of its own.</summary>
+    private static long GroupIdOf(OtcOffer offer) => offer.GroupId > 0L ? offer.GroupId : offer.Id;
 
     private void RequireOtcAccess()
     {

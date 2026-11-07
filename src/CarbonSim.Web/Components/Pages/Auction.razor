@@ -69,7 +69,7 @@ else
                 <ul class="settings">
                     @foreach (AuctionLotView lot in current.Lots)
                     {
-                        <li>@Strings["Vintage"] @lot.Vintage &middot; @Display.Tonnes(lot.Volume) t @(lot.IsForward ? "(" + Strings["Vintage_ForwardSale"] + ")" : null)</li>
+                        <li>@Strings["Vintage"] @lot.Vintage &middot; @Display.Tonnes(lot.Volume) @Strings["TonnesShort"] @(lot.IsForward ? "(" + Strings["Vintage_ForwardSale"] + ")" : null)</li>
                     }
                 </ul>
             }

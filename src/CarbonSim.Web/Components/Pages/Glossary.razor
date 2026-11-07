@@ -1,0 +1,50 @@
+@page "/glossary"
+@using CarbonSim.Web.Localization
+@inject IStringLocalizer<SharedStrings> Strings
+
+<PageTitle>@Strings["Glossary"]</PageTitle>
+<h1>@Strings["Glossary"]</h1>
+
+<div class="cards">
+    <section class="card wide" tabindex="0">
+        <dl class="metrics" id="glossary-terms">
+            @foreach (GlossaryEntry entry in Terms)
+            {
+                <div>
+                    <dt>@entry.Term</dt>
+                    <dd>@entry.Definition</dd>
+                </div>
+            }
+        </dl>
+    </section>
+</div>
+
+@code {
+    [Inject] private IServiceProvider Services { get; set; } = default!;
+
+    /// <summary>
+    /// The glossary in the reader's language: the file the trainer uploaded where it carries that
+    /// language, and otherwise the shipped vocabulary of the domain (CLAUDE.md's own words), which is
+    /// what every host showed before the upload existed.
+    /// </summary>
+    private IReadOnlyList<GlossaryEntry> Terms
+    {
+        get
+        {
+            string culture = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+
+            if (Services.GetService(typeof(GlossaryService)) is GlossaryService glossary
+                && glossary.Entries(culture) is { } uploaded)
+            {
+                return uploaded;
+            }
+
+            return
+            [
+                .. GlossaryService.ShippedTerms.Select(term => new GlossaryEntry(
+                    Strings[$"GlossaryTerm_{term}"],
+                    Strings[$"Glossary_{term}"])),
+            ];
+        }
+    }
+}

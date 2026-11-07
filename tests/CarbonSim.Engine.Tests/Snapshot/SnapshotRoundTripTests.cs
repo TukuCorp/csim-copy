@@ -117,6 +117,7 @@ public sealed class SnapshotRoundTripTests
     {
         run.Simulation.Units.Should().NotBeEmpty();
         run.Simulation.Journal.Trades.Should().NotBeEmpty("the fleet traded");
+        OrderHistoryOf(run).Should().Contain(order => order.Status == nameof(OrderStatus.Filled) || order.Status == nameof(OrderStatus.Cancelled), "orders have closed");
         run.Simulation.Abatements.All.Should().NotBeEmpty("the bots implemented abatement");
         run.Simulation.Compliance.Fines.Should().ContainSingle("the administrator imposed a fine");
         ShutdownsOf(run).Should().ContainSingle("the administrator shut a unit down for a year");
@@ -151,6 +152,7 @@ public sealed class SnapshotRoundTripTests
         RejectedOf(actual).Should().Equal(RejectedOf(expected));
         BooksOf(actual).Should().Equal(BooksOf(expected));
         RestingOrdersOf(actual).Should().Equal(RestingOrdersOf(expected));
+        OrderHistoryOf(actual).Should().Equal(OrderHistoryOf(expected));
         BookTradesOf(actual).Should().Equal(BookTradesOf(expected));
         OffersOf(actual).Should().Equal(OffersOf(expected));
         BotsOf(actual).Should().Equal(BotsOf(expected));
@@ -469,6 +471,24 @@ public sealed class SnapshotRoundTripTests
                 order.FilledVolume,
                 order.Status.ToString(),
                 order.EscrowedCash))),
+        ];
+    }
+
+    private static List<(long Id, int Year, int Unit, OrderSide Side, OrderKind Kind, FillPolicy Fill, decimal Volume, decimal? Price, decimal Filled, string Status)> OrderHistoryOf(Run run)
+    {
+        return
+        [
+            .. OrderedProducts(run.Exchange).SelectMany(product => run.Exchange.Book(product).Orders.Select(order => (
+                order.Id,
+                order.Year,
+                order.Unit.Id,
+                order.Side,
+                order.Kind,
+                order.FillPolicy,
+                order.Volume,
+                order.Price,
+                order.FilledVolume,
+                order.Status.ToString()))),
         ];
     }
 

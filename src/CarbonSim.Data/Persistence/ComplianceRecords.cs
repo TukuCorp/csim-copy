@@ -31,12 +31,21 @@ public sealed class CompanyComplianceRecord
     public decimal PenaltyCash { get; set; }
 
     public decimal PenaltyAllowanceDebit { get; set; }
+
+    /// <summary>Offsets cancelled at the year end because they were above the carry-over limit.</summary>
+    public decimal OffsetsForfeited { get; set; }
+
+    /// <summary>How much of the surrendered offsets came from another trading system (C6).</summary>
+    public decimal OffsetsFromOtherSystems { get; set; }
 }
 
 /// <summary>A fine the administrator imposed on a unit.</summary>
 public sealed class FineRecord
 {
     public Guid SimulationId { get; set; }
+
+    /// <summary>The system whose compliance register numbered the fine; fine ids restart per system.</summary>
+    public int TradingSystemId { get; set; }
 
     public int FineId { get; set; }
 
@@ -89,6 +98,9 @@ public sealed class JournalTradeRecord
 {
     public Guid SimulationId { get; set; }
 
+    /// <summary>The system whose market journal numbered the trade.</summary>
+    public int TradingSystemId { get; set; }
+
     public long Sequence { get; set; }
 
     public int Year { get; set; }
@@ -135,7 +147,7 @@ internal sealed class FineRecordConfiguration : IEntityTypeConfiguration<FineRec
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.ToTable("Fines");
-        builder.HasKey(fine => new { fine.SimulationId, fine.FineId });
+        builder.HasKey(fine => new { fine.SimulationId, fine.TradingSystemId, fine.FineId });
         builder.Property(fine => fine.Description).IsRequired().HasMaxLength(400);
 
         builder
@@ -187,7 +199,7 @@ internal sealed class JournalTradeRecordConfiguration : IEntityTypeConfiguration
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.ToTable("JournalTrades");
-        builder.HasKey(trade => new { trade.SimulationId, trade.Sequence });
+        builder.HasKey(trade => new { trade.SimulationId, trade.TradingSystemId, trade.Sequence });
         builder.Property(trade => trade.Channel).HasConversion<int>();
 
         builder

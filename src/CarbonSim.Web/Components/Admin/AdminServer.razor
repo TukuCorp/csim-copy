@@ -1,0 +1,145 @@
+@page "/admin/server"
+@layout AdminLayout
+@using Microsoft.Extensions.Hosting
+@inject IStringLocalizer<SharedStrings> Strings
+@inject IAdminSession Session
+@inject IHostApplicationLifetime Lifetime
+
+<PageTitle>@Strings["AdminServer"]</PageTitle>
+<h1>@Strings["AdminServer"]</h1>
+
+@if (Snapshot is not { IsAdministrator: true } || Status is null)
+{
+    <p class="muted">@Strings["AdminAccessDenied"]</p>
+    <p><a class="button" href="/sign-in">@Strings["SignIn"]</a></p>
+}
+else
+{
+    <div class="cards">
+        <section class="card" tabindex="0">
+            <h2>@Strings["ServerHealth"]</h2>
+            <dl class="metrics">
+                <div><dt>@Strings["ServerStatus"]</dt><dd id="server-health">@Strings[Status.Healthy ? "ServerHealthy" : "ServerUnhealthy"]</dd></div>
+                <div><dt>@Strings["ServerVersion"]</dt><dd id="server-version">@Status.Version</dd></div>
+                <div><dt>@Strings["DatabaseProvider"]</dt><dd>@Status.DatabaseProvider</dd></div>
+                <div><dt>@Strings["DatabaseSize"]</dt><dd id="server-database-size">@FormatSize(Status.DatabaseSizeBytes)</dd></div>
+                <div><dt>@Strings["AdminRuns"]</dt><dd id="server-live-runs">@Status.LiveRuns</dd></div>
+                <div><dt>@Strings["AdminSavedRuns"]</dt><dd id="server-saved-runs">@Status.SavedRuns</dd></div>
+                <div><dt>@Strings["ServerCheckedAt"]</dt><dd>@Status.CheckedAt.ToString("yyyy-MM-dd HH:mm")</dd></div>
+            </dl>
+        </section>
+
+        <section class="card wide" tabindex="0">
+            <h2>@Strings["RecentLogs"]</h2>
+            @if (Status.RecentLogs.Count == 0)
+            {
+                <p class="muted">@Strings["NoRows"]</p>
+            }
+            else
+            {
+                <ul>
+                    @foreach (string line in Status.RecentLogs)
+                    {
+                        <li>@line</li>
+                    }
+                </ul>
+            }
+        </section>
+
+        <section class="card" tabindex="0">
+            <h2>@Strings["DownloadDatabase"]</h2>
+            <p class="muted small">@Strings["DownloadDatabaseHint"]</p>
+            <p><a class="button" id="server-download-database" href="/api/admin/database">@Strings["DownloadDatabase"]</a></p>
+        </section>
+        <section class="card" tabindex="0">
+            <h2>@Strings["ResetDatabase"]</h2>
+            <p class="muted small">@Strings["ResetDatabaseHint"]</p>
+            <p>
+                <label class="sr-only" for="server-reset-word">@Strings["ResetConfirmWord"]</label>
+                <input id="server-reset-word" type="text" autocomplete="off" placeholder="@Strings["ResetConfirmWord"]" @bind="_resetWord" />
+            </p>
+            <p><button class="button" id="server-reset-button" @onclick="ResetAsync">@Strings["ResetDatabaseButton"]</button></p>
+            @if (_resetMessage is not null)
+            {
+                <p class="muted small" id="server-reset-message">@_resetMessage</p>
+            }
+        </section>
+        <section class="card" tabindex="0">
+            <h2>@Strings["RestartServer"]</h2>
+            <p class="muted small">@Strings["RestartServerHint"]</p>
+            <p>
+                <label class="sr-only" for="server-restart-word">@Strings["RestartConfirmWord"]</label>
+                <input id="server-restart-word" type="text" autocomplete="off" placeholder="@Strings["RestartConfirmWord"]" @bind="_restartWord" />
+            </p>
+            <p><button class="button" id="server-restart-button" @onclick="RestartAsync">@Strings["RestartServerButton"]</button></p>
+            @if (_restartMessage is not null)
+            {
+                <p class="muted small" id="server-restart-message">@_restartMessage</p>
+            }
+        </section>
+    </div>
+}
+
+@code {
+    [CascadingParameter] private AdminSnapshot? Snapshot { get; set; }
+
+    private ServerStatusView? Status;
+
+    private string _resetWord = string.Empty;
+
+    private string? _resetMessage;
+
+    private string _restartWord = string.Empty;
+
+    private string? _restartMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Status = await Session.ServerStatusAsync();
+    }
+
+    /// <summary>Deletes every saved exercise after keeping a backup; the message names the backup or why not.</summary>
+    private async Task ResetAsync()
+    {
+        try
+        {
+            ResetDatabaseResult result = await Session.ResetDatabaseAsync(_resetWord);
+            _resetMessage = Strings["ResetDatabaseDone", result.BackupFileName];
+        }
+        catch (AdminBusyException busy)
+        {
+            _resetMessage = Strings["ResetRefusedRunning", busy.LiveRuns];
+        }
+        catch (InvalidOperationException)
+        {
+            _resetMessage = Strings["ConfirmWordMismatch"];
+        }
+    }
+
+    /// <summary>Stops the host; the message says how to start it again.</summary>
+    private async Task RestartAsync()
+    {
+        try
+        {
+            await Session.RequestRestartAsync(_restartWord, Lifetime);
+            _restartMessage = Strings["RestartServerAccepted"];
+        }
+        catch (InvalidOperationException)
+        {
+            _restartMessage = Strings["ConfirmWordMismatch"];
+        }
+    }
+
+    /// <summary>How big the database file is, in the units a trainer reads; a dash where there is no file to weigh.</summary>
+    private static string FormatSize(long? bytes)
+    {
+        if (bytes is not { } size)
+        {
+            return "-";
+        }
+
+        return size >= 1_048_576
+            ? (size / 1_048_576.0).ToString("F1") + " MB"
+            : (size / 1024.0).ToString("F1") + " KB";
+    }
+}

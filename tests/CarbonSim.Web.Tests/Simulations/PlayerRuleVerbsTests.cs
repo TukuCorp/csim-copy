@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json.Nodes;
 using CarbonSim.Engine.Domain;
+using CarbonSim.Engine.Market;
 using CarbonSim.Engine.Scenarios;
 using CarbonSim.Web.Player;
 using CarbonSim.Web.Simulations;
@@ -61,6 +62,30 @@ public sealed class PlayerRuleVerbsTests : IClassFixture<SimulationTestHost>
     }
 
     [Fact]
+    public async Task A_player_cancels_their_own_pending_bid_while_its_auction_is_open()
+    {
+        // The auction page lists one row per pending bid with a cancel control; this is the path
+        // behind it, through the same owner check as every other player action.
+        Guid id = Registry().Start(Build(automaticSurrender: true, redRiverIsAi: false));
+        SimulationClockService driver = _host.CreateDriver();
+        SignedIn delta = await _host.SignInAsync(TestRunFactory.DeltaCompany);
+        await driver.StartAsync(id);
+
+        Simulation simulation = Registry().Run(id).Simulation;
+        Unit own = simulation.Units.Single(unit => unit.Company.Name == TestRunFactory.DeltaCompany);
+        decimal floor = simulation.Rules.AuctionFloorPrice;
+
+        await Registry().BidAtAuctionAsync(id, delta.Actor, own.Id, 1, floor + 5m, 20_000m);
+        int bidId = Registry().Run(id).Auctions.ForSection(1, 1).Bids.Should().ContainSingle().Subject.Id;
+
+        await Registry().CancelBidAsync(id, delta.Actor, bidId);
+
+        Registry().Run(id).Auctions.ForSection(1, 1).Bids.Should().BeEmpty();
+        PlayerView view = (await Session(delta.AccountId).ForPlayerAsync(id))!;
+        view.CurrentAuction!.MyBids.Should().BeEmpty("the screen lists the bids still resting, and none are");
+    }
+
+    [Fact]
     public async Task The_otc_picker_leaves_ai_units_out()
     {
         Guid id = Registry().Start(Build(automaticSurrender: true, redRiverIsAi: true));
@@ -95,6 +120,38 @@ public sealed class PlayerRuleVerbsTests : IClassFixture<SimulationTestHost>
     }
 
     private SimulationRegistry Registry() => _host.Server.Services.GetRequiredService<SimulationRegistry>();
+
+    [Fact]
+    public async Task A_player_moves_holdings_between_their_own_units_and_not_to_another_companys()
+    {
+        JsonNode scenario = JsonNode.Parse(TestRunFactory.ScenarioJson)!;
+        scenario["companies"]!.AsArray()
+            .Single(company => (string?)company!["name"] == TestRunFactory.DeltaCompany)!["units"]!.AsArray()
+            .Add(JsonNode.Parse("""
+                { "name": "Delta Unit 2", "baselineEmissions": 100000, "normalOperatingProfit": 4000000, "offsetSupplyShare": 0.05 }
+                """));
+        Guid id = Registry().Start(ScenarioLoader.LoadJson(scenario.ToJsonString(), "player-transfer"));
+        SimulationClockService driver = _host.CreateDriver();
+        SignedIn delta = await _host.SignInAsync(TestRunFactory.DeltaCompany);
+        await driver.StartAsync(id);
+
+        Simulation simulation = Registry().Run(id).Simulation;
+        Unit first = simulation.Units.Single(unit => unit.Name == "Delta Unit 1");
+        Unit second = simulation.Units.Single(unit => unit.Name == "Delta Unit 2");
+        Unit other = simulation.Units.Single(unit => unit.Company.Name == TestRunFactory.RedRiverCompany);
+        decimal before = simulation.Allotments.Allotted(first, Product.Allowance(1));
+
+        await Registry().TransferHoldingsAsync(id, delta.Actor, first.Id, second.Id, "Vintage 1", 1_000m);
+        Func<Task> foreign = () => Registry().TransferHoldingsAsync(id, delta.Actor, first.Id, other.Id, "Vintage 1", 1_000m);
+
+        await foreign.Should().ThrowAsync<UnauthorizedAccessException>();
+        simulation.Allotments.Allotted(first, Product.Allowance(1)).Should().Be(before - 1_000m);
+
+        PlayerView view = (await Session(delta.AccountId).ForPlayerAsync(id))!;
+
+        view.UnitHoldings.Should().HaveCount(2, "the Company Management card lists each unit's own share");
+        view.UnitHoldings.Single(unit => unit.UnitId == second.Id).Allowances.Should().BeGreaterThan(0m);
+    }
 
     private PlayerSession Session(int accountId) => new(
         Registry(),

@@ -1,0 +1,95 @@
+@page "/admin/run/{SimulationId:guid}/offsets"
+@layout AdminLayout
+@inherits AdminFunctionPage
+
+@if (Run is not { } run)
+{
+    <p class="muted">@Strings["AdminSelectRunHint"]</p>
+}
+else
+{
+    <PageTitle>@Strings["AdminDisburseOffsets"]</PageTitle>
+    <h1>@Strings["AdminDisburseOffsets"]</h1>
+
+    <div class="cards">
+        <section class="card">
+            <h2>@Strings["AdminDisburseOffsets"]</h2>
+            @* A unit, like the other three forms: offsets are handed to the company that owns it. *@
+            <label for="offset-unit">
+                @Strings["UnitName"]
+                <select id="offset-unit" @bind="_offsetUnitId">
+                    @foreach (AdminUnitView unit in run.Units)
+                    {
+                        <option value="@unit.Id">@unit.Label</option>
+                    }
+                </select>
+            </label>
+            <label for="offset-volume">@Strings["AdminOffsetVolume"]<input id="offset-volume" type="text" inputmode="decimal" @bind="_offsetVolume" @bind:culture="CultureInfo.CurrentCulture" /></label>
+            @* A run with several systems can hand over offsets issued elsewhere, which its companies
+               may count only up to that system's cross-system share. *@
+            @if (run.Systems.Count > 1)
+            {
+                <label for="offset-origin">
+                    @Strings["OffsetsFromOtherSystems"]
+                    <select id="offset-origin" @bind="_offsetOriginId">
+                        <option value="">@Strings["ExerciseDefault"]</option>
+                        @foreach (AdminSystemView system in run.Systems)
+                        {
+                            <option value="@system.Id">@system.Name</option>
+                        }
+                    </select>
+                </label>
+            }
+            <button class="button" @onclick="DisburseAsync">@Strings["AdminDisburseOffsets"]</button>
+            @if (_offsetNotice is { } offsets)
+            {
+                <p class="notice @(offsets.IsError ? "notice-error" : "notice-status")" role="status">@offsets.Text</p>
+            }
+        </section>
+    </div>
+}
+
+@code {
+    private ConsoleNotice? _offsetNotice;
+    private int _offsetUnitId;
+    private decimal _offsetVolume = 1_000m;
+    private string? _offsetOriginId;
+
+    protected override void OnParametersSet()
+    {
+        if (Run is { Units.Count: > 0 } run)
+        {
+            _offsetUnitId = Selected(_offsetUnitId, run.Units.Select(unit => unit.Id));
+        }
+    }
+
+    private static string CompanyName(AdminRunDetail run, int companyId) =>
+        run.Companies.FirstOrDefault(company => company.Id == companyId)?.Name ?? string.Empty;
+
+    private static int CompanyOf(AdminRunDetail run, int unitId) =>
+        run.Units.FirstOrDefault(unit => unit.Id == unitId)?.CompanyId ?? 0;
+
+    private Task DisburseAsync()
+    {
+        if (Run is not { } run || _offsetUnitId <= 0 || CompanyOf(run, _offsetUnitId) <= 0)
+        {
+            _offsetNotice = new ConsoleNotice(Strings["AdminChooseUnit"], IsError: true);
+            return Task.CompletedTask;
+        }
+
+        if (_offsetVolume <= 0m)
+        {
+            _offsetNotice = new ConsoleNotice(Strings["AdminVolumeNeeded"], IsError: true);
+            return Task.CompletedTask;
+        }
+
+        return ActAsync(
+            session => session.DisburseOffsetsAsync(
+                SimulationId,
+                CompanyOf(run, _offsetUnitId),
+                _offsetVolume,
+                int.TryParse(_offsetOriginId, out int origin) ? origin : null),
+            Strings["AdminOffsetsGivenTo", Display.Tonnes(_offsetVolume), CompanyName(run, CompanyOf(run, _offsetUnitId))],
+            notice => _offsetNotice = notice);
+    }
+}

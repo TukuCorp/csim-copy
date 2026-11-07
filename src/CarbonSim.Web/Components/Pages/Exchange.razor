@@ -22,10 +22,8 @@ else
         <EChart Option="@Charts.Prices(view.Books, view.Years, view.System.AuctionFloorPrice, Strings)" Height="260px" Label="@Strings["PriceChart"]" />
         <h3>@Strings["AllowanceAuction"]</h3>
         <dl class="metrics">
-            <div><dt>@Strings["AuctionFloorPrice"]</dt><dd>@Display.Price(view.AuctionPrices.Low ?? view.System.AuctionFloorPrice)</dd></div>
-            <div><dt>@Strings["ClearedAt"]</dt><dd>@Display.Price(view.AuctionPrices.Last)</dd></div>
-            <div><dt>@Strings["AuctionCeilingPrice"]</dt><dd>@Display.Price(view.AuctionPrices.High ?? view.System.AuctionCeilingPrice)</dd></div>
-            <div><dt>@Strings["Average"]</dt><dd>@Display.Price(view.AuctionPrices.Average)</dd></div>
+            <div><dt>@Strings["AuctionFloorPrice"]</dt><dd>@Display.Price(view.System.AuctionFloorPrice)</dd></div>
+            <div><dt>@Strings["AuctionCeilingPrice"]</dt><dd>@Display.Price(view.System.AuctionCeilingPrice)</dd></div>
         </dl>
 
         <h3>@Strings["ExchangeMarket"]</h3>
@@ -33,11 +31,21 @@ else
         <table class="grid" id="market-summary">
             <thead>
                 <tr>
-                    <th>@Strings["Product"]</th>
+                    <th rowspan="2">@Strings["Product"]</th>
+                    <th colspan="3" scope="colgroup">@Strings["ExchangeMarket"]</th>
+                    <th colspan="2" scope="colgroup">@Strings["OtcMarket"]</th>
+                    <th colspan="4" scope="colgroup">@Strings["AllowanceAuction"]</th>
+                </tr>
+                <tr>
                     <th>@Strings["BestBid"]</th>
                     <th>@Strings["LastTrade"]</th>
                     <th>@Strings["BestOffer"]</th>
                     <th>@Strings["OtcLastTrade"]</th>
+                    <th>@Strings["OtcHighestOpenOffer"]</th>
+                    <th>@Strings["AuctionLowest"]</th>
+                    <th>@Strings["AuctionLastCleared"]</th>
+                    <th>@Strings["AuctionHighest"]</th>
+                    <th>@Strings["Average"]</th>
                 </tr>
             </thead>
             <tbody>
@@ -49,6 +57,11 @@ else
                         <td>@Display.Price(book.LastTrade)</td>
                         <td>@Display.Price(book.BestOffer)</td>
                         <td>@Display.Price(book.OtcLastTrade)</td>
+                        <td>@Display.Price(book.OtcBestBid)</td>
+                        <td>@Display.Price(book.AuctionPrices?.Low)</td>
+                        <td>@Display.Price(book.AuctionPrices?.Cleared)</td>
+                        <td>@Display.Price(book.AuctionPrices?.High)</td>
+                        <td>@Display.Price(book.AuctionPrices?.Average)</td>
                     </tr>
                 }
             </tbody>
@@ -120,7 +133,7 @@ else
                     <ul class="settings" id="last-trades">
                         @foreach (TradeRow trade in selected.RecentTrades)
                         {
-                            <li>@Strings["Year_X", trade.Year] &middot; @Display.VirtualDate(trade.AtYearOffset, view.System.YearLength) &middot; @Display.Price(trade.Price) &middot; @Display.Tonnes(trade.Volume) t</li>
+                            <li>@Strings["Year_X", trade.Year] &middot; @Display.VirtualDate(trade.AtYearOffset, view.System.YearLength) &middot; @Display.Price(trade.Price) &middot; @Display.Tonnes(trade.Volume) @Strings["TonnesShort"]</li>
                         }
                     </ul>
                 }
@@ -175,13 +188,13 @@ else
                     <input id="order-stop-price" type="text" inputmode="decimal" @bind="_stopPrice" @bind:culture="CultureInfo.CurrentCulture" />
                 </label>
             }
-            @* The original's two flags: without partial fills an order fills in full or not at all;
-               immediate-or-cancel takes what crosses now and drops the rest instead of resting it. *@
+            @* The original's two flags: without partial fills an order fills in full by one counterparty
+               or not at all; immediate-or-cancel drops what does not cross now instead of resting it. *@
             <label class="check">
                 <input id="order-partial-fill" type="checkbox" @bind="_partialFills" /> @Strings["PartialFillsAccepted"]
             </label>
             <label class="check">
-                <input id="order-ioc" type="checkbox" @bind="_immediateOrCancel" disabled="@(!_partialFills)" /> @Strings["ImmediateOrCancel"]
+                <input id="order-ioc" type="checkbox" @bind="_immediateOrCancel" /> @Strings["ImmediateOrCancel"]
             </label>
             <p class="muted small">@Strings["FillOrKillHint"]</p>
             <p id="order-capital-cost" class="small muted">@Strings["CapitalCost"]: @Display.Money(Display.PriceFromInput(_price ?? 0m) * _volume)</p>
@@ -293,7 +306,9 @@ else
         decimal volume = _volume;
         decimal? price = kind == "Limit" && _price is { } typed ? Display.PriceFromInput(typed) : null;
         decimal? stopPrice = kind == "StopLoss" && _stopPrice is { } stop ? Display.PriceFromInput(stop) : null;
-        string fillPolicy = !_partialFills ? "FillOrKill" : _immediateOrCancel ? "ImmediateOrCancel" : "AllowPartial";
+        string fillPolicy = _partialFills
+            ? (_immediateOrCancel ? "ImmediateOrCancel" : "AllowPartial")
+            : (_immediateOrCancel ? "FillOrKill" : "AllOrNone");
 
         _orderNotice = null;
 

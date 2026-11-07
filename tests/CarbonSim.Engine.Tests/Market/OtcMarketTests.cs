@@ -37,6 +37,18 @@ public sealed class OtcMarketTests
     }
 
     [Fact]
+    public void An_offer_has_to_be_for_whole_tonnes()
+    {
+        (Simulation simulation, OtcMarket otc) = Build();
+
+        Action fractional = () => otc.Send(simulation.FindUnit(1), simulation.FindUnit(4), Vintage1, price: 105m, volume: 200.5m);
+
+        fractional.Should().Throw<ArgumentOutOfRangeException>().WithMessage("*whole*");
+        otc.Pending.Should().BeEmpty();
+        simulation.Ledger.Escrowed(simulation.FindCompany(1), Vintage1).Should().Be(0m);
+    }
+
+    [Fact]
     public void Accepting_moves_the_instruments_and_the_money()
     {
         (Simulation simulation, OtcMarket otc) = Build();

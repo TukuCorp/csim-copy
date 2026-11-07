@@ -2,6 +2,9 @@ using CarbonSim.Engine.Domain;
 
 namespace CarbonSim.Engine.Market;
 
+/// <summary>Where a vintage has cleared: the lowest, the last, the highest and the plain average of its clearings.</summary>
+public sealed record AuctionPriceSummary(decimal Low, decimal Cleared, decimal High, decimal Average);
+
 /// <summary>
 /// The year's auctions, laid out up front from the cap: each year's auctionable volume is
 /// divided into as many lots as there are auctions that year, and the leftover tonnes go to
@@ -11,11 +14,11 @@ namespace CarbonSim.Engine.Market;
 /// </summary>
 public sealed class AuctionSchedule
 {
-    private readonly Simulation _simulation;
+    private readonly ISystemScope _simulation;
     private readonly List<Auction> _order;
     private readonly Dictionary<(int Year, int Sequence), Auction> _bySection;
 
-    private AuctionSchedule(Simulation simulation, List<Auction> auctions)
+    private AuctionSchedule(ISystemScope simulation, List<Auction> auctions)
     {
         _simulation = simulation;
         _order = auctions;
@@ -34,7 +37,7 @@ public sealed class AuctionSchedule
     /// they are rather than rebuilt through <see cref="Build"/>: building offers lots out of the
     /// government's reserve, and a restore puts the reserve back exactly as it was.
     /// </summary>
-    internal static AuctionSchedule Restore(Simulation simulation, IReadOnlyList<Auction> auctions)
+    internal static AuctionSchedule Restore(ISystemScope simulation, IReadOnlyList<Auction> auctions)
     {
         ArgumentNullException.ThrowIfNull(simulation);
         ArgumentNullException.ThrowIfNull(auctions);
@@ -49,7 +52,7 @@ public sealed class AuctionSchedule
     /// (0 = no forward sales). It is read rather than passed in so the host, the bots and every
     /// harness build the same schedule.
     /// </summary>
-    public static AuctionSchedule Build(Simulation simulation)
+    public static AuctionSchedule Build(ISystemScope simulation)
     {
         ArgumentNullException.ThrowIfNull(simulation);
 
@@ -81,7 +84,7 @@ public sealed class AuctionSchedule
     /// schedule of sales. Refused when a year would be left with less than nothing of its own vintage.
     /// </summary>
     private static List<PlannedAuction> LayOut(
-        Simulation simulation,
+        ISystemScope simulation,
         int fromYear,
         Func<int, decimal> auctionable,
         Dictionary<int, decimal> soldForward)
@@ -93,7 +96,7 @@ public sealed class AuctionSchedule
 
         for (int year = fromYear; year <= years; year++)
         {
-            decimal available = auctionable(year) - soldForward.GetValueOrDefault(year);
+            decimal available = ScheduledVolume(parameters, auctionable(year)) - soldForward.GetValueOrDefault(year);
 
             if (available < 0m)
             {
@@ -110,7 +113,7 @@ public sealed class AuctionSchedule
                     continue;
                 }
 
-                decimal forward = Round(schedule[ahead - 1] * auctionable(year + ahead));
+                decimal forward = Round(schedule[ahead - 1] * ScheduledVolume(parameters, auctionable(year + ahead)));
                 soldForward[year + ahead] = soldForward.GetValueOrDefault(year + ahead) + forward;
                 forwards.Add((year + ahead, SplitEvenly(forward, parameters.AuctionsPerYear)));
             }
@@ -223,6 +226,23 @@ public sealed class AuctionSchedule
         }
     }
 
+    /// <summary>
+    /// Where a vintage has cleared across the run, or null before it has sold anything. Each vintage
+    /// clears on its own, and a lot that sold nothing has no price to count.
+    /// </summary>
+    public AuctionPriceSummary? PricesFor(int vintage)
+    {
+        List<decimal> prices =
+        [
+            .. _order
+                .SelectMany(auction => auction.Results)
+                .Where(result => result.Vintage == vintage && result.VolumeSold > 0m && result.ClearingPrice is not null)
+                .Select(result => result.ClearingPrice!.Value),
+        ];
+
+        return prices.Count == 0 ? null : new AuctionPriceSummary(prices.Min(), prices[^1], prices.Max(), prices.Average());
+    }
+
     public Auction ForSection(int year, int sequence)
     {
         return _bySection.TryGetValue((year, sequence), out Auction? auction)
@@ -245,6 +265,14 @@ public sealed class AuctionSchedule
 
         return lots;
     }
+
+    /// <summary>
+    /// What a year's auctions offer between them: its auctionable volume less the share the administrator
+    /// withholds for the government reserve (catalog `GovernmentReservePercent`). The withholding is taken
+    /// in whole tonnes, so the remainder of the rounding stays on offer rather than vanishing.
+    /// </summary>
+    private static decimal ScheduledVolume(Parameters parameters, decimal auctionable) =>
+        Math.Max(0m, auctionable - Round(parameters.GovernmentReservePercent * auctionable));
 
     private static decimal Round(decimal value) => Math.Round(value, 0, MidpointRounding.AwayFromZero);
 

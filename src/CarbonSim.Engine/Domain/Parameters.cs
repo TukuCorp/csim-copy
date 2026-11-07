@@ -88,6 +88,21 @@ public sealed record Parameters
     /// <summary>Share of the obligation a company may carry into the next year (1.0 = all of it).</summary>
     public decimal BankingLimit { get; internal set; }
 
+    /// <summary>
+    /// The most offsets a company may carry out of a year (glossary, "Offsets": they carry over
+    /// "subject to limitations set by the Administrator"). Null, the default, lets every offset
+    /// carry over as it always has. The sources do not say what the limitation is; assumption: a
+    /// volume, and whatever is over it is cancelled at the year end.
+    /// </summary>
+    public decimal? OffsetCarryOverLimit { get; init; }
+
+    /// <summary>
+    /// Share of a year's obligation that may be met with offsets that were issued in another trading
+    /// system (catalog `FromOtherSystems`, a percentage). Zero, the default, keeps every system on its
+    /// own offsets; the offsets still have to fit <see cref="OffsetUsageLimit"/> as well.
+    /// </summary>
+    public decimal OffsetsFromOtherSystemsLimit { get; init; }
+
     /// <summary>Cash penalty per tonne of uncovered obligation, in simulation currency.</summary>
     public decimal PenaltyPerTonne { get; internal set; }
 
@@ -158,6 +173,14 @@ public sealed record Parameters
     /// this setting existed.
     /// </summary>
     public decimal GovernmentReserveToAuctionPercent { get; init; }
+
+    /// <summary>
+    /// Share of each year's auctionable volume the government withholds from the auction schedule
+    /// (catalog `GovernmentReservePercent`, "amount of allowances withheld"). Zero, the default, puts
+    /// every tonne on offer as before. What is withheld stays in the reserve; whether any of it comes
+    /// back is <see cref="GovernmentReserveToAuctionPercent"/>'s business.
+    /// </summary>
+    public decimal GovernmentReservePercent { get; init; }
 
     /// <summary>What <see cref="ForwardVintageShare"/> is when a scenario says nothing about it.</summary>
     public const decimal DefaultForwardVintageShare = 0.20m;
@@ -232,6 +255,17 @@ public sealed record Parameters
     public bool UnlimitedBanking { get; init; }
 
     /// <summary>
+    /// The ISO code of the money this exercise is played in (USD, EUR, VND); it travels
+    /// with the run, so one exercise may play in dollars and the next in dong.
+    /// </summary>
+    public string CurrencyCode { get; init; } = "USD";
+
+    /// <summary>
+    /// The sign the screens put beside the code; empty means the code stands on its own.
+    /// </summary>
+    public string CurrencySymbol { get; init; } = "$";
+
+    /// <summary>
     /// Whether the year end banks what a company has left (catalog `AutomaticAllowanceBanking`). Off, a
     /// company that surrenders by hand banks only the amount it set; AI companies always bank for themselves.
     /// </summary>
@@ -294,10 +328,21 @@ public sealed record Parameters
             errors.Add(Message("offsetUsageLimit", "must be between 0 and 1", OffsetUsageLimit));
         }
 
+        if (OffsetsFromOtherSystemsLimit is < 0m or > 1m)
+        {
+            errors.Add(Message("offsetsFromOtherSystemsLimit", "must be between 0 and 1", OffsetsFromOtherSystemsLimit));
+        }
+
         if (BankingLimit is < 0m or > 1m)
         {
             errors.Add(Message("bankingLimit", "must be between 0 and 1", BankingLimit));
         }
+
+        if (OffsetCarryOverLimit is { } carryOver and < 0m)
+        {
+            errors.Add(Message("offsetCarryOverLimit", "must not be negative", carryOver));
+        }
+
 
         if (PenaltyPerTonne < 0m)
         {
@@ -368,12 +413,27 @@ public sealed record Parameters
             errors.Add(Message("overdraftInterestRate", "must be between 0 and 1", OverdraftInterestRate));
         }
 
+        if (string.IsNullOrWhiteSpace(CurrencyCode) || CurrencyCode.Trim().Length > 8)
+        {
+            errors.Add("currencyCode is required and must be no longer than 8 characters.");
+        }
+
+        if (CurrencySymbol is { Length: > 4 })
+        {
+            errors.Add("currencySymbol must be no longer than 4 characters.");
+        }
+
         if (GovernmentReserveToAuctionPercent is < 0m or > 1m)
         {
             errors.Add(Message(
                 "governmentReserveToAuctionPercent",
                 "must be between 0 and 1",
                 GovernmentReserveToAuctionPercent));
+        }
+
+        if (GovernmentReservePercent is < 0m or > 1m)
+        {
+            errors.Add(Message("governmentReservePercent", "must be between 0 and 1", GovernmentReservePercent));
         }
 
         if (AutoResumeAfterAuction < TimeSpan.Zero)

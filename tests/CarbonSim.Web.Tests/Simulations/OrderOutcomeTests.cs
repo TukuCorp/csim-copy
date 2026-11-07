@@ -42,6 +42,22 @@ public sealed class OrderOutcomeTests : IClassFixture<SimulationTestHost>
     }
 
     [Fact]
+    public async Task An_all_or_none_order_that_cannot_be_filled_whole_rests_rather_than_dying()
+    {
+        (Guid id, SignedIn delta, SignedIn redRiver, Simulation simulation, _) = await StartedAsync();
+
+        simulation.Ledger.Grant(simulation.FindCompany(1), Product.Allowance(1), 400m);
+        await Session(delta.AccountId).PlaceOrderAsync(id, 1, "Vintage 1", "Sell", "Limit", 400m, 110m, null, "AllowPartial");
+
+        OrderOutcome outcome = await Session(redRiver.AccountId)
+            .PlaceOrderAsync(id, 2, "Vintage 1", "Buy", "Limit", 1_000m, 110m, null, "AllOrNone");
+
+        outcome.Refusal.Should().BeNull();
+        outcome.Filled.Should().Be(0m);
+        outcome.Resting.Should().Be(1_000m, "it waits for one counterparty that can take the lot");
+    }
+
+    [Fact]
     public async Task A_limit_order_that_does_not_cross_reports_what_rests()
     {
         (Guid id, SignedIn delta, SignedIn redRiver, Simulation simulation, _) = await StartedAsync();
@@ -128,4 +144,3 @@ public sealed class OrderOutcomeTests : IClassFixture<SimulationTestHost>
             Task.FromResult(new AuthenticationState(_user));
     }
 }
-

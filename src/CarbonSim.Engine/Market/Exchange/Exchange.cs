@@ -12,11 +12,11 @@ namespace CarbonSim.Engine.Market.Exchange;
 /// </summary>
 public sealed class Exchange
 {
-    private readonly Simulation _simulation;
+    private readonly ISystemScope _simulation;
     private readonly Dictionary<Product, OrderBook> _books = [];
     private readonly OrderIds _ids = new();
 
-    public Exchange(Simulation simulation)
+    public Exchange(ISystemScope simulation)
     {
         ArgumentNullException.ThrowIfNull(simulation);
 
@@ -147,6 +147,14 @@ public sealed class Exchange
         }
 
         return cancelled;
+    }
+
+    /// <summary>Every order a company has placed on any book, oldest first, each with what it did.</summary>
+    public IReadOnlyList<OrderHistoryEntry> HistoryOf(Company company)
+    {
+        ArgumentNullException.ThrowIfNull(company);
+
+        return [.. _books.Values.SelectMany(book => book.HistoryOf(company)).OrderBy(entry => entry.Order.Id)];
     }
 
     /// <summary>Money a company could spend, for callers working out what they can afford.</summary>

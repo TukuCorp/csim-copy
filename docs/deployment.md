@@ -43,6 +43,14 @@ tests/CarbonSim.Web.Tests/Components/PublishedDemoTests.cs runs this script end 
 publish, a trainer closing year 1, a player registering with the generated PIN, a killed host, a
 restart with -NoPublish, and the exercise loaded back into year 2.
 
+A restart asked from the console Server page stops the host with a clean exit, and the script
+starts it again on its own, in the same data folder and on the same port. Any other exit -
+Ctrl+C, a crash, or the stop file - ends the script instead: a killed or crashed host is not
+started again, so a failure never spins. To stop the script without Ctrl+C (for example before
+a restart request lands), create the file stop-host in the data folder; the script deletes it
+and stops after the host exits. A restart asked while players are connected drops them and they
+sign back in; plan it between sessions, not during one.
+
 ### Development
 
     dotnet run --project src/CarbonSim.Web

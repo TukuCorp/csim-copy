@@ -1,0 +1,60 @@
+@inject IStringLocalizer<SharedStrings> Strings
+
+@* The dashboard and the Abatement page draw this one timeline: a bar per project across the run's
+   years, in the phases the engine gives it. The positions are percentages of the run, written
+   invariantly: a Vietnamese decimal comma would make the browser throw the style away. *@
+<div class="abatement-timeline">
+    <div class="timeline-axis">
+        @for (int year = 1; year <= Years; year++)
+        {
+            <span class="timeline-year">@Strings["Year_X", year]</span>
+        }
+    </div>
+    <ul class="timeline-rows">
+        @foreach (AbatementView project in Projects)
+        {
+            <li class="timeline-row">
+                <div class="timeline-label">
+                    <span class="pill pill-@project.Status.ToLowerInvariant()">@Strings[project.Status]</span>
+                    @project.Code @project.Name &middot; @project.UnitName
+                    <span class="muted small">@Strings["Year_X", project.ImplementedIn] &middot; @Display.Tonnes(project.AnnualReduction) @Strings["TonnesShort"] &middot; @Display.Money(project.UpfrontCost)</span>
+                </div>
+                <div class="timeline-bar" role="img" aria-label="@Description(project)">
+                    @foreach (AbatementPhaseView phase in project.Phases)
+                    {
+                        <span class="timeline-phase timeline-phase-@phase.Status.ToLowerInvariant()" style="left: @Percent(phase.From - 1m); width: @Percent(phase.To - phase.From)"></span>
+                    }
+                    @if (Now is { } now)
+                    {
+                        <span class="timeline-now" style="left: @Percent(now - 1m)"></span>
+                    }
+                </div>
+            </li>
+        }
+    </ul>
+    <div class="timeline-legend">
+        @foreach (string status in Legend)
+        {
+            <span class="timeline-key"><span class="timeline-swatch timeline-phase-@status.ToLowerInvariant()"></span>@Strings[status]</span>
+        }
+    </div>
+</div>
+
+@code {
+    private static readonly string[] Legend = ["Building", "Operating", "InProfit"];
+
+    [Parameter, EditorRequired] public IReadOnlyList<AbatementView> Projects { get; set; } = [];
+
+    /// <summary>How many years the run has; the bar runs from the start of year 1 to the end of the last.</summary>
+    [Parameter, EditorRequired] public int Years { get; set; }
+
+    /// <summary>Where the run has got to, or null before it starts.</summary>
+    [Parameter] public decimal? Now { get; set; }
+
+    private string Percent(decimal years) =>
+        (years / Math.Max(Years, 1) * 100m).ToString("0.00", CultureInfo.InvariantCulture) + "%";
+
+    /// <summary>The bar in words, for a reader who cannot see its colours.</summary>
+    private string Description(AbatementView project) =>
+        string.Join(", ", project.Phases.Select(phase => $"{Strings[phase.Status]} {phase.From:0.##} - {phase.To:0.##}"));
+}

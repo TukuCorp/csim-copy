@@ -41,11 +41,25 @@ else
                             }
                         </span>
                     </div>
+                    @* A run with several systems scopes its reports to one of them, as the original's
+                       "Choose System" does; one system needs no picker. *@
+                    @if (run.Systems.Count > 1)
+                    {
+                        <label class="muted small" for="console-system">
+                            @Strings["ChooseSystem"]
+                            <select id="console-system" value="@run.SystemId" @onchange="ChooseSystemAsync">
+                                @foreach (AdminSystemView system in run.Systems)
+                                {
+                                    <option value="@system.Id">@system.Name</option>
+                                }
+                            </select>
+                        </label>
+                    }
                 }
                 <div class="topbar-tools">
                     @if (Context.Snapshot.Run is { } messagesRun)
                     {
-                        <a class="tool" id="console-messages" href="@(AdminRoute.Run(messagesRun.Id) + "#admin-announcement")">@Strings["MessageLog"]</a>
+                        <a class="tool" id="console-messages" href="@(AdminRoute.Messages(messagesRun.Id))">@Strings["MessageLog"]</a>
                     }
                     <span class="muted small">@Context.Snapshot.AccountName</span>
                     <LanguageSwitch />
@@ -65,7 +79,17 @@ else
                         <p class="notice notice-status">@status</p>
                     }
 
-                    @Body
+                    @if (Context.Snapshot.Run is { } exercise)
+                    {
+                        @* Money on a run page reads in the exercise own currency, not the host one. *@
+                        <RunCurrency Code="@exercise.Parameters.CurrencyCode" Symbol="@exercise.Parameters.CurrencySymbol">
+                            @Body
+                        </RunCurrency>
+                    }
+                    else
+                    {
+                        @Body
+                    }
                 </main>
             </div>
             <BuildStamp SimulationId="AdminRoute.SimulationId(Navigation.Uri)" />
@@ -140,4 +164,13 @@ else
     }
 
     private void HandleChanged() => _ = InvokeAsync(StateHasChanged);
+
+    /// <summary>Scopes the report pages to the system the trainer picked.</summary>
+    private async Task ChooseSystemAsync(ChangeEventArgs change)
+    {
+        if (int.TryParse(change.Value?.ToString(), out int systemId))
+        {
+            await Context.SelectSystemAsync(systemId);
+        }
+    }
 }

@@ -1,4 +1,5 @@
 using System.Globalization;
+using CarbonSim.Web.Localization;
 using Microsoft.AspNetCore.Localization;
 
 namespace CarbonSim.Web.Endpoints;
@@ -16,11 +17,17 @@ internal static class CultureEndpoints
         endpoints.MapGet("/culture/set", SetAsync).AllowAnonymous();
     }
 
-    private static IResult SetAsync(HttpContext context, string? culture, string? redirect)
+    private static IResult SetAsync(
+        HttpContext context,
+        string? culture,
+        string? redirect,
+        TranslationOverrideService overrides)
     {
         ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(overrides);
 
-        string chosen = culture is not null && CarbonSimCultures.Supported.Contains(culture, StringComparer.OrdinalIgnoreCase)
+        // A language the trainer added on the console is as good as the two the host ships with.
+        string chosen = culture is not null && overrides.Languages().Contains(culture, StringComparer.OrdinalIgnoreCase)
             ? culture.ToLowerInvariant()
             : CarbonSimCultures.Default;
 

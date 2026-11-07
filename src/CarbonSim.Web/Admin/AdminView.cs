@@ -46,7 +46,9 @@ public sealed record AdminParametersView(
     decimal OverdraftInterestRate,
     decimal GovernmentReserveToAuctionPercent,
     decimal ForwardVintageShare,
-    IReadOnlyList<AdminGrowthView> BausGrowth);
+    IReadOnlyList<AdminGrowthView> BausGrowth,
+    string CurrencyCode = "USD",
+    string CurrencySymbol = "$");
 
 /// <summary>A year whose free allocation has not been granted yet, as the plan now stands for it.</summary>
 public sealed record AdminFutureYearView(
@@ -76,6 +78,12 @@ public sealed record AdminSectorView(
 {
     /// <summary>The sector's projects as they stand, which Edit Abatement starts from.</summary>
     public IReadOnlyList<AbatementMenu> AbatementMenu { get; init; } = [];
+    /// <summary>An intensity target in tCO2e per unit of output, or null where the sector allocates by share.</summary>
+    public decimal? IntensityBenchmark { get; init; }
+    /// <summary>The share of the sector companies run by bots, or null where the draft was arranged by hand.</summary>
+    public decimal? AiShare { get; init; }
+    /// <summary>How sharp the sector bots are, or null for the exercise-wide difficulty.</summary>
+    public string? AiDifficulty { get; init; }
 }
 
 public sealed record AdminCompanyView(
@@ -111,6 +119,12 @@ public sealed record AdminUnitView(
     int CompanyId,
     IReadOnlyList<AdminAbatementOptionView> Opportunities)
 {
+    /// <summary>What the unit produces in a year, or null where no benchmark reads it.</summary>
+    public decimal? AnnualOutput { get; init; }
+    /// <summary>Allowances of every vintage this unit's own share of its company's holdings includes.</summary>
+    public decimal AllowanceAllotted { get; init; }
+    /// <summary>Offsets this unit's own share of its company's holdings includes.</summary>
+    public decimal OffsetAllotted { get; init; }
     /// <summary>
     /// How a picker names this unit: the company it belongs to first, and the unit only where its
     /// own name says something the company's does not. A scenario usually names a one-unit company
@@ -204,8 +218,11 @@ public sealed record AdminSurrenderView(
 }
 
 /// <summary>Everything the console shows for one run, gathered while its gate was held.</summary>
+public sealed record AdminSystemView(int Id, string Name, decimal Cap, int Companies, int Units);
+
 public sealed record AdminRunDetail(
     Guid Id,
+    int SystemId,
     string Name,
     string State,
     int Year,
@@ -231,8 +248,20 @@ public sealed record AdminRunDetail(
     IReadOnlyList<HoldingView> GovernmentReserve,
     bool CanEndSimulation)
 {
+    /// <summary>The chosen system's name, which the console's picker shows.</summary>
+    public string SystemName { get; init; } = string.Empty;
+
+    /// <summary>Every trading system of the run, so the console can offer "Choose System".</summary>
+    public IReadOnlyList<AdminSystemView> Systems { get; init; } = [];
+
     /// <summary>The offsets the scenario hands out over the whole run.</summary>
     public decimal TotalOffsetsAvailable { get; init; }
+
+    /// <summary>Allowances withheld from this year's schedule for the government reserve.</summary>
+    public decimal ReserveWithheldThisYear { get; init; }
+
+    /// <summary>Allowances withheld from the schedule for the reserve over the years so far.</summary>
+    public decimal ReserveWithheldToDate { get; init; }
 
     /// <summary>Every change an administrator has made to this run's rules, newest last.</summary>
     public IReadOnlyList<RuleChange> RuleChanges { get; init; } = [];
@@ -264,6 +293,15 @@ public sealed record AdminRunDetail(
     /// <summary>Whether players see the leaderboard right now.</summary>
     public bool LeaderboardVisible { get; init; } = true;
 
+    /// <summary>The offsets surrendered this year that this system issued, and that another system issued.</summary>
+    public decimal OffsetsFromThisSystemThisYear { get; init; }
+
+    public decimal OffsetsFromOtherSystemsThisYear { get; init; }
+
+    public decimal AverageOffsetPriceThisSystem { get; init; }
+
+    public decimal AverageOffsetPriceOtherSystems { get; init; }
+
     /// <summary>
     /// Whether the clock may be let run again: a year paused mid-flight, or a halt the trainer
     /// took while there was still time on the clock.
@@ -286,6 +324,9 @@ public sealed record AdminRunDetail(
 
 /// <summary>What the registration gate currently allows, for the console's setup screen.</summary>
 public sealed record AdminRegistrationView(bool Open, string Pin);
+
+/// <summary>One currency the setup may play an exercise in (catalog <c>AddCurrency</c>).</summary>
+public sealed record AdminCurrencyView(string Code, string Symbol, int Decimals, bool InUse);
 
 /// <summary>The console's whole picture: who is signed in, the runs on offer, one run in detail.</summary>
 public sealed record AdminSnapshot(
@@ -311,6 +352,29 @@ public sealed record AdminSnapshot(
         new AdminRegistrationView(false, string.Empty));
 }
 
+/// <summary>What the server page shows: health, version, database, logs and run counts.</summary>
+public sealed record ServerStatusView(
+    bool Healthy,
+    string Version,
+    string DatabaseProvider,
+    long? DatabaseSizeBytes,
+    int LiveRuns,
+    int SavedRuns,
+    IReadOnlyList<string> RecentLogs,
+    DateTimeOffset CheckedAt);
+
+/// <summary>What a database reset kept: the backup file and how many saved exercises went.</summary>
+public sealed record ResetDatabaseResult(string BackupFileName, string BackupPath, int DeletedRuns);
+
+/// <summary>
+/// A control refused because live exercises are on the shelf. The count is what the page reports
+/// instead of offering the control (lesson 2): the trainer unloads or finishes those runs first.
+/// </summary>
+public sealed class AdminBusyException(int liveRuns, string message) : InvalidOperationException(message)
+{
+    public int LiveRuns { get; } = liveRuns;
+}
+
 /// <summary>One report the console can export as CSV.</summary>
 public static class AdminReport
 {
@@ -319,8 +383,9 @@ public static class AdminReport
     public const string Units = "units";
     public const string Prices = "prices";
     public const string Leaderboard = "leaderboard";
+    public const string CompanyReports = "company-reports";
 
-    public static readonly IReadOnlyList<string> All = [System, Companies, Units, Prices, Leaderboard];
+    public static readonly IReadOnlyList<string> All = [System, Companies, Units, Prices, Leaderboard, CompanyReports];
 
     public static bool IsKnown(string report) => All.Contains(report, StringComparer.OrdinalIgnoreCase);
 }

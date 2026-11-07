@@ -78,6 +78,14 @@ public sealed class SimulationHub(SimulationRegistry runs) : Hub<ISimulationClie
         return Guard(() => _runs.SendOtcOfferAsync(simulationId, actor, sellerUnitId, buyerUnitId, product, price, volume));
     }
 
+    /// <summary>Sends one over-the-counter offer to several partners.</summary>
+    public Task SendOtcOfferToPartners(Guid simulationId, int sellerUnitId, int[] buyerUnitIds, string product, decimal price, decimal volume)
+    {
+        string actor = RequireActor();
+
+        return Guard(() => _runs.SendOtcOfferAsync(simulationId, actor, sellerUnitId, buyerUnitIds, product, price, volume));
+    }
+
     /// <summary>Answers an over-the-counter offer addressed to one of the caller's units.</summary>
     public Task AnswerOtcOffer(Guid simulationId, int buyerUnitId, long offerId, bool accept)
     {

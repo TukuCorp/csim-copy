@@ -35,8 +35,7 @@ public sealed class SimulationBots
     {
         ArgumentNullException.ThrowIfNull(simulation);
 
-        settings ??= BotSettings.For(simulation.Rules.AiDifficulty);
-        decimal referencePrice = simulation.Rules.AuctionFloorPrice;
+        settings ??= BotSettings.For(simulation.ClockRules.AiDifficulty);
         List<ComplianceBot> bots = [];
 
         foreach (Company company in simulation.Companies)
@@ -45,7 +44,14 @@ public sealed class SimulationBots
 
             if (units.Count > 0)
             {
-                bots.Add(new ComplianceBot(company, units, settings, simulation.Random, referencePrice));
+                // A company's bot bids and values allowances in the company's own system: its floor
+                // is that system's floor, and its books are that system's books.
+                bots.Add(new ComplianceBot(
+                    company,
+                    units,
+                    SettingsFor(company, settings),
+                    simulation.Random,
+                    simulation.ScopeOf(company).Rules.AuctionFloorPrice));
             }
         }
 
@@ -63,7 +69,12 @@ public sealed class SimulationBots
         ArgumentNullException.ThrowIfNull(simulation);
 
         IReadOnlyList<ComplianceBot> existing = current?.Bots ?? [];
-        BotSettings settings = existing.Count > 0 ? existing[0].Settings : BotSettings.For(simulation.Rules.AiDifficulty);
+        // The fleet baseline is the first bot that plays at it - one whose sector sets no
+        // difficulty of its own - or the exercise difficulty where every bot is overridden.
+        // A sector with its own difficulty must not retune the sectors that have none, and a
+        // fleet built at an explicit difficulty keeps it for the companies it gains.
+        BotSettings settings = existing.FirstOrDefault(bot => bot.Company.Sector.AiDifficulty is null)?.Settings
+            ?? BotSettings.For(simulation.ClockRules.AiDifficulty);
         List<ComplianceBot> bots = [];
 
         foreach (Company company in simulation.Companies)
@@ -81,9 +92,9 @@ public sealed class SimulationBots
                 : new ComplianceBot(
                     company,
                     units,
-                    kept?.Settings ?? settings,
+                    kept?.Settings ?? SettingsFor(company, settings),
                     simulation.Random,
-                    kept?.ExpectedAllowancePrice ?? simulation.Rules.AuctionFloorPrice));
+                    kept?.ExpectedAllowancePrice ?? simulation.ScopeOf(company).Rules.AuctionFloorPrice));
         }
 
         return new SimulationBots(bots);
@@ -92,8 +103,26 @@ public sealed class SimulationBots
     private static List<Unit> Automated(Company company) =>
         [.. company.Units.Where(unit => company.Owner.Kind == PlayerKind.Ai || unit.AutoTrade)];
 
-    /// <summary>Gives every bot its turn for the time the clock is showing.</summary>
-    public IReadOnlyList<BotAction> Act(Simulation simulation, SimulationClock clock, BotMarkets markets)
+    /// <summary>
+    /// The settings a company's bot plays at: the sector's own difficulty where the exercise
+    /// sets one, otherwise the fleet's. A kept bot is never re-tuned here; this is only for bots
+    /// that are built now.
+    /// </summary>
+    private static BotSettings SettingsFor(Company company, BotSettings fleet)
+    {
+        ArgumentNullException.ThrowIfNull(company);
+        ArgumentNullException.ThrowIfNull(fleet);
+
+        return company.Sector.AiDifficulty is { } difficulty && difficulty != fleet.Difficulty
+            ? BotSettings.For(difficulty)
+            : fleet;
+    }
+
+    /// <summary>
+    /// Gives every bot its turn for the time the clock is showing. Each bot trades out of its own
+    /// company's system, so the markets are looked up per system rather than handed in once.
+    /// </summary>
+    public IReadOnlyList<BotAction> Act(Simulation simulation, SimulationClock clock, Func<TradingSystem, BotMarkets> markets)
     {
         ArgumentNullException.ThrowIfNull(simulation);
         ArgumentNullException.ThrowIfNull(clock);
@@ -103,20 +132,20 @@ public sealed class SimulationBots
 
         foreach (ComplianceBot bot in _bots)
         {
-            actions.AddRange(bot.Act(simulation, clock, markets));
+            actions.AddRange(bot.Act(simulation.ScopeOf(bot.Company), clock, markets(bot.Company.System)));
         }
 
         return actions;
     }
 
-    /// <summary>The markets the bots in this simulation may use.</summary>
-    public static BotMarkets Markets(Simulation simulation, Exchange? exchange = null, OtcMarket? otc = null, AuctionSchedule? schedule = null)
+    /// <summary>The markets a system's bots may use.</summary>
+    public static BotMarkets Markets(ISystemScope scope, Exchange? exchange = null, OtcMarket? otc = null, AuctionSchedule? schedule = null)
     {
-        ArgumentNullException.ThrowIfNull(simulation);
+        ArgumentNullException.ThrowIfNull(scope);
 
         return new BotMarkets(
-            exchange ?? new Exchange(simulation),
-            otc ?? new OtcMarket(simulation),
-            schedule ?? AuctionSchedule.Build(simulation));
+            exchange ?? new Exchange(scope),
+            otc ?? new OtcMarket(scope),
+            schedule ?? AuctionSchedule.Build(scope));
     }
 }

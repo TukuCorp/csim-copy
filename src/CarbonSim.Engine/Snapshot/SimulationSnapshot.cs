@@ -25,9 +25,118 @@ public sealed record SimulationSnapshot(
     ulong RandomState,
     SimulationState State,
     int CurrentYear,
+    IReadOnlyList<PlayerSnapshot> Players,
+    IReadOnlyList<SystemSnapshot> Systems,
+    ClockSnapshot Clock,
+    BotsSnapshot? Bots)
+{
+
+    // ---- the one-system view ---------------------------------------------------------------
+    // Most runs have one trading system, and a caller that saves, edits or reads one reads it
+    // through these shorthands: each is the first system's value, and setting it replaces that
+    // value and leaves any further systems alone.
+
+    public TradingSystemSnapshot TradingSystem
+    {
+        get => Systems[0].TradingSystem;
+        init => Systems = [Systems[0] with { TradingSystem = value }, .. Systems.Skip(1)];
+    }
+
+    public IReadOnlyList<SectorSnapshot> Sectors
+    {
+        get => Systems[0].Sectors;
+        init => Systems = [Systems[0] with { Sectors = value }, .. Systems.Skip(1)];
+    }
+
+    public IReadOnlyList<CompanySnapshot> Companies
+    {
+        get => Systems[0].Companies;
+        init => Systems = [Systems[0] with { Companies = value }, .. Systems.Skip(1)];
+    }
+
+    public IReadOnlyList<UnitSnapshot> Units
+    {
+        get => Systems[0].Units;
+        init => Systems = [Systems[0] with { Units = value }, .. Systems.Skip(1)];
+    }
+
+    public AllocationPlanSnapshot Allocation
+    {
+        get => Systems[0].Allocation;
+        init => Systems = [Systems[0] with { Allocation = value }, .. Systems.Skip(1)];
+    }
+
+    public AbatementPortfolioSnapshot Abatements
+    {
+        get => Systems[0].Abatements;
+        init => Systems = [Systems[0] with { Abatements = value }, .. Systems.Skip(1)];
+    }
+
+    public AllowanceLedgerSnapshot Ledger
+    {
+        get => Systems[0].Ledger;
+        init => Systems = [Systems[0] with { Ledger = value }, .. Systems.Skip(1)];
+    }
+
+    public GovernmentSnapshot Government
+    {
+        get => Systems[0].Government;
+        init => Systems = [Systems[0] with { Government = value }, .. Systems.Skip(1)];
+    }
+
+    public CashLedgerSnapshot Cash
+    {
+        get => Systems[0].Cash;
+        init => Systems = [Systems[0] with { Cash = value }, .. Systems.Skip(1)];
+    }
+
+    public ComplianceRegisterSnapshot Compliance
+    {
+        get => Systems[0].Compliance;
+        init => Systems = [Systems[0] with { Compliance = value }, .. Systems.Skip(1)];
+    }
+
+    public MarketJournalSnapshot Journal
+    {
+        get => Systems[0].Journal;
+        init => Systems = [Systems[0] with { Journal = value }, .. Systems.Skip(1)];
+    }
+
+    public ExchangeSnapshot Exchange
+    {
+        get => Systems[0].Exchange;
+        init => Systems = [Systems[0] with { Exchange = value }, .. Systems.Skip(1)];
+    }
+
+    public OtcMarketSnapshot Otc
+    {
+        get => Systems[0].Otc;
+        init => Systems = [Systems[0] with { Otc = value }, .. Systems.Skip(1)];
+    }
+
+    public AuctionScheduleSnapshot Auctions
+    {
+        get => Systems[0].Auctions;
+        init => Systems = [Systems[0] with { Auctions = value }, .. Systems.Skip(1)];
+    }
+
+    public UnitAllotmentsSnapshot? Allotments
+    {
+        get => Systems[0].Allotments;
+        init => Systems = [Systems[0] with { Allotments = value }, .. Systems.Skip(1)];
+    }
+
+}
+
+/// <summary>
+/// One trading system inside a saved run: its rules, the sectors, companies and units it covers, and
+/// every book and market that belongs to it. A run with one system has one of these; a run with
+/// several has one each, in the order the systems are listed, because that order is what the
+/// allocation draws and the restores follow.
+/// </summary>
+public sealed record SystemSnapshot(
     TradingSystemSnapshot TradingSystem,
     IReadOnlyList<SectorSnapshot> Sectors,
-    IReadOnlyList<PlayerSnapshot> Players,
     IReadOnlyList<CompanySnapshot> Companies,
     IReadOnlyList<UnitSnapshot> Units,
     AllocationPlanSnapshot Allocation,
@@ -39,15 +148,19 @@ public sealed record SimulationSnapshot(
     MarketJournalSnapshot Journal,
     ExchangeSnapshot Exchange,
     OtcMarketSnapshot Otc,
-    AuctionScheduleSnapshot Auctions,
-    ClockSnapshot Clock,
-    BotsSnapshot? Bots);
+    AuctionScheduleSnapshot Auctions)
+{
+    /// <summary>
+    /// How each company's holdings were split between its units, unit by unit. Optional because a
+    /// save made before the split was kept has none: such a run reloads with every unit holding
+    /// nothing of its own, and the company's balances are what they were.
+    /// </summary>
+    public UnitAllotmentsSnapshot? Allotments { get; init; }
+}
 
 /// <summary>
-/// The trading system the run is played under. A simulation runs one system today: the
-/// allocation plan, the clock and the bots all read the run's rules, so the
-/// sectors and companies it covers are simply <see cref="SimulationSnapshot.Sectors"/> and
-/// <see cref="SimulationSnapshot.Companies"/>.
+/// One trading system's identity and rules. The sectors and companies it covers are on the
+/// <see cref="SystemSnapshot"/> that carries it, because they belong to that system and not the run.
 /// </summary>
 public sealed record TradingSystemSnapshot(int Id, string Name, ParametersSnapshot Parameters);
 
@@ -85,7 +198,12 @@ public sealed record ParametersSnapshot(
     bool LinearCapReduction = false,
     IReadOnlyList<decimal>? ForwardVintageShares = null,
     bool AutomaticBanking = true,
-    bool UnlimitedBudget = false);
+    bool UnlimitedBudget = false,
+    string CurrencyCode = "USD",
+    string CurrencySymbol = "$",
+    decimal? OffsetCarryOverLimit = null,
+    decimal GovernmentReservePercent = 0m,
+    decimal OffsetsFromOtherSystemsLimit = 0m);
 
 /// <summary>The growth band a sector's business-as-usual emissions were drawn from.</summary>
 public sealed record SectorBausGrowthSnapshot(string Sector, decimal MinAnnualRate, decimal MaxAnnualRate);
@@ -96,7 +214,10 @@ public sealed record SectorSnapshot(
     decimal EmissionShare,
     IReadOnlyList<AbatementMenuSnapshot> AbatementMenu,
     decimal? FreeAllocationShare = null,
-    decimal? EmissionVariationRange = null);
+    decimal? EmissionVariationRange = null,
+    decimal? IntensityBenchmark = null,
+    decimal? AiShare = null,
+    BotDifficulty? AiDifficulty = null);
 
 /// <summary>An abatement project as the scenario defines it for a sector, before being sized for a unit.</summary>
 public sealed record AbatementMenuSnapshot(
@@ -143,6 +264,9 @@ public sealed record UnitSnapshot(
 
     /// <summary>Whether a project that has run its life may be bought again.</summary>
     public bool AllowReimplement { get; init; }
+
+    /// <summary>What the unit produces in a year; null for a save from before it was kept.</summary>
+    public decimal? AnnualOutput { get; init; }
 }
 
 /// <summary>An abatement project sized for the unit that can buy it.</summary>

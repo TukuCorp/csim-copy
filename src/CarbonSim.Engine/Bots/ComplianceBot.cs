@@ -30,6 +30,20 @@ public sealed class ComplianceBot
     /// </summary>
     private const decimal QuoteSpread = 0.04m;
 
+    /// <summary>
+    /// How much of a later year's expected shortfall a bot covers forward, in the year's last
+    /// auction: enough to take the edge off the next vintage's position without turning the fleet
+    /// into a forward book (the E10 sweep in swarm-e10.md).
+    /// </summary>
+    private const decimal ForwardShare = 0.30m;
+
+    /// <summary>
+    /// What a tonne a vintage ahead is worth against the price a tonne costs today. The original's
+    /// forward lots trade below the current vintage; the discount is also what keeps a bot from
+    /// paying this year's price for cover it does not need yet.
+    /// </summary>
+    private const decimal ForwardPriceDiscount = 0.10m;
+
     private readonly Company _company;
     private readonly List<Unit> _units;
     private readonly BotSettings _settings;
@@ -194,7 +208,7 @@ public sealed class ComplianceBot
     /// once; anything the markets refuse is reported and skipped rather than thrown, so one
     /// bot's failed order cannot stop the run.
     /// </summary>
-    public IReadOnlyList<BotAction> Act(Simulation simulation, SimulationClock clock, BotMarkets markets)
+    public IReadOnlyList<BotAction> Act(ISystemScope simulation, SimulationClock clock, BotMarkets markets)
     {
         ArgumentNullException.ThrowIfNull(simulation);
         ArgumentNullException.ThrowIfNull(clock);
@@ -264,7 +278,7 @@ public sealed class ComplianceBot
     }
 
     /// <summary>Learns from whatever the market has most recently shown.</summary>
-    private void LearnPrices(Simulation simulation, int year)
+    private void LearnPrices(ISystemScope simulation, int year)
     {
         MarketTrade? lastAuction = simulation.Journal
             .Between(1, year, TradeChannel.Auction, ProductKind.Allowance)
@@ -288,17 +302,26 @@ public sealed class ComplianceBot
             _expectedPrice = lastTrade.Price;
         }
 
-        // The collar is the regulator's word on where a tonne may trade, so it bounds the estimate.
+        // The ceiling is the regulator's word on the most a tonne may cost, so it caps the
+        // estimate. The floor does not: the exchange may trade below it (rule L8), and the
+        // estimate follows what the market just paid. The auction itself still refuses bids
+        // outside the collar.
         Parameters parameters = simulation.Rules;
 
-        _expectedPrice = Math.Clamp(_expectedPrice, parameters.AuctionFloorPrice, parameters.AuctionCeilingPrice);
+        _expectedPrice = Math.Min(_expectedPrice, parameters.AuctionCeilingPrice);
     }
 
-    private void Abate(Simulation simulation, int year, List<BotAction> actions)
+    private void Abate(ISystemScope simulation, int year, List<BotAction> actions)
     {
         decimal reservation = _expectedPrice * _settings.AbatementMargin;
         int remainingYears = simulation.Allocation.Years.Count - year + 1;
         decimal shareOfYear = Math.Clamp((decimal)(simulation.YearOffset / simulation.Rules.YearLength), 0m, 1m);
+        // A company that already holds what it owes has no tonne for a costly project to replace;
+        // building one would only leave it with an allowance to sell before the year end. Assumption:
+        // the original's AI abates what it owes (FAQ #8, it acts rationally), and keeps building a
+        // project that pays for itself however long it is. This is what keeps the profitable
+        // outliers the lecture's leaderboard shows from disappearing under the gross-cost basis.
+        bool covered = Shortfall(simulation, year) <= 0m;
 
         foreach (Unit unit in _units)
         {
@@ -316,6 +339,7 @@ public sealed class ComplianceBot
                 // (FAQ #4): the build runs from now, so it has to finish inside the years left.
                 if (simulation.Abatements.HasImplemented(unit, option)
                     || costPerTonne >= reservation
+                    || (covered && costPerTonne >= 0m)
                     || shareOfYear + option.ImplementationYears >= remainingYears)
                 {
                     continue;
@@ -339,7 +363,7 @@ public sealed class ComplianceBot
         }
     }
 
-    private void Bid(Simulation simulation, int year, int section, BotMarkets markets, List<BotAction> actions)
+    private void Bid(ISystemScope simulation, int year, int section, BotMarkets markets, List<BotAction> actions)
     {
         Parameters parameters = simulation.Rules;
         Auction auction = markets.Schedule.ForSection(year, section);
@@ -369,16 +393,70 @@ public sealed class ComplianceBot
         // tonnes twice.
         AuctionLot[] current = [.. auction.Lots.Where(lot => lot.Vintage <= year)];
 
-        foreach (AuctionLot lot in current)
+        // One whole-tonne need is split across the lots, with the leftover tonnes going to the first
+        // lots, so the split never invents or loses a tonne (Lot Size).
+        decimal whole = Math.Ceiling(wanted);
+        decimal each = current.Length == 0 ? 0m : Math.Floor(whole / current.Length);
+        decimal leftover = whole - (each * current.Length);
+
+        for (int index = 0; index < current.Length; index++)
         {
-            PlaceBid(simulation, auction, lot, price, wanted / current.Length, actions, year, "position");
+            PlaceBid(simulation, auction, current[index], price, each + (index < leftover ? 1m : 0m), actions, year, "position");
         }
 
+        // The last auction of the year is the last sure chance to cover this year, so whatever
+        // cash is left behind that bid also takes a position in the forward lots on offer. Earlier
+        // in the year it does not: cash spent on cover the later year may not need is cash the bot
+        // cannot bid with now, and a fleet that buys forward in every section clears the forward
+        // lots hot and collapses the following year's price (E10 sweep, swarm-e10.md).
+        if (sectionsLeft == 1)
+        {
+            BidForward(simulation, year, auction, price, actions);
+        }
+    }
+
+    /// <summary>
+    /// Takes part of a later year's expected shortfall in this auction's forward lots, at a
+    /// discount to what a tonne costs today. What the bot already holds of that vintage, including
+    /// cover bought in an earlier year, is already out of the expected shortfall, so cover is never
+    /// bought twice. The bid is placed after this year's, and the cash ledger trims it to what is
+    /// still affordable.
+    /// </summary>
+    private void BidForward(
+        ISystemScope simulation,
+        int year,
+        Auction auction,
+        decimal price,
+        List<BotAction> actions)
+    {
+        Standing standing = new(simulation);
+        int years = simulation.Allocation.Years.Count;
+        decimal forwardPrice = Clamp(
+            price * (1m - ForwardPriceDiscount),
+            simulation.Rules.AuctionFloorPrice,
+            simulation.Rules.AuctionCeilingPrice);
+
+        foreach (AuctionLot lot in auction.Lots)
+        {
+            if (lot.Vintage <= year || lot.Vintage > years)
+            {
+                continue;
+            }
+
+            decimal wanted = standing.Shortfall(_company, lot.Vintage) * ForwardShare;
+
+            if (wanted <= 0m)
+            {
+                continue;
+            }
+
+            PlaceBid(simulation, auction, lot, forwardPrice, wanted, actions, year, $"forward vintage {lot.Vintage}");
+        }
     }
 
     /// <summary>Places one bid if it is worth placing and the company can afford it.</summary>
     private void PlaceBid(
-        Simulation simulation,
+        ISystemScope simulation,
         Auction auction,
         AuctionLot lot,
         decimal price,
@@ -423,7 +501,7 @@ public sealed class ComplianceBot
     /// it, so the book carries both sides, and it offers any offset it cannot use at what an
     /// offset is worth to it. Nothing here has to trade today: the late pass re-quotes.
     /// </summary>
-    private void Quote(Simulation simulation, int year, BotMarkets markets, List<BotAction> actions)
+    private void Quote(ISystemScope simulation, int year, BotMarkets markets, List<BotAction> actions)
     {
         Parameters parameters = simulation.Rules;
         decimal shortfall = Shortfall(simulation, year);
@@ -469,7 +547,14 @@ public sealed class ComplianceBot
             return;
         }
 
-        decimal offsetsWanted = Math.Min(shortfall, pricingOffsetEstimate - offsetsHeld);
+        // A re-opened quoting pass (a rule shock re-arms it) must not bid for the same
+        // offsets twice: the bot's own earlier bid still resting on the book already covers
+        // part of the need. Assumption: only the bot's own resting buys count, not the
+        // market's, since another company's orders are not cover it can surrender (rule L6).
+        decimal restingOffsetBuys = markets.Exchange.Book(Product.Offset).OpenOrders
+            .Where(order => ReferenceEquals(order.Company, _company) && order.Side == OrderSide.Buy)
+            .Sum(order => order.Remaining);
+        decimal offsetsWanted = Math.Min(shortfall, Math.Max(0m, pricingOffsetEstimate - offsetsHeld - restingOffsetBuys));
 
         if (offsetsWanted > 0m)
         {
@@ -485,7 +570,7 @@ public sealed class ComplianceBot
     /// it, a long one at the best bid it can see. This is what turns a book of two-sided quotes
     /// into trades; without it every buyer waits for every seller and nothing ever changes hands.
     /// </summary>
-    private void Settle(Simulation simulation, int year, BotMarkets markets, List<BotAction> actions, bool lastChance)
+    private void Settle(ISystemScope simulation, int year, BotMarkets markets, List<BotAction> actions, bool lastChance)
     {
         Parameters parameters = simulation.Rules;
         Product allowance = Product.Allowance(year);
@@ -600,7 +685,9 @@ public sealed class ComplianceBot
         OrderBook book = markets.Exchange.Book(product);
         decimal price = book.FitToBand(limitPrice);
         decimal affordable = markets.Exchange.CashOf(_company) / price;
-        decimal wanted = Math.Min(volume, affordable);
+        // The need is rounded up to the next tonne and the cash limit down, so a part-tonne need is
+        // covered without ever asking for more than the money set aside can pay for (Lot Size).
+        decimal wanted = Math.Min(Math.Ceiling(volume), Math.Floor(affordable));
 
         if (wanted <= 0m)
         {
@@ -630,7 +717,9 @@ public sealed class ComplianceBot
     {
         OrderBook book = markets.Exchange.Book(product);
         decimal price = book.FitToBand(limitPrice);
-        decimal wanted = Math.Min(volume, markets.Exchange.HoldingsOf(_company, product));
+        // Offered tonnes are whole and come out of what the company holds; a part-tonne surplus is
+        // left where it is rather than offered (Lot Size).
+        decimal wanted = Math.Min(Math.Floor(volume), Math.Floor(markets.Exchange.HoldingsOf(_company, product)));
 
         if (wanted <= 0m)
         {
@@ -653,7 +742,7 @@ public sealed class ComplianceBot
     }
 
     /// <summary>What the company still has to find this year, after what it already holds.</summary>
-    public decimal Shortfall(Simulation simulation, int year)
+    public decimal Shortfall(ISystemScope simulation, int year)
     {
         return new Standing(simulation).Shortfall(_company, year);
     }
@@ -663,7 +752,7 @@ public sealed class ComplianceBot
     /// worth, the banking it can still use; in the last year a banked tonne is never used (FAQ #14),
     /// so it keeps only what its obligation needs, offsets counted, and offers the rest.
     /// </summary>
-    private decimal Surplus(Simulation simulation, int year)
+    private decimal Surplus(ISystemScope simulation, int year)
     {
         decimal held = HeldAllowances(simulation, year);
 
@@ -680,9 +769,9 @@ public sealed class ComplianceBot
             MidpointRounding.AwayFromZero);
     }
 
-    private static bool LastYear(Simulation simulation, int year) => year >= simulation.Allocation.Years.Count;
+    private static bool LastYear(ISystemScope simulation, int year) => year >= simulation.Allocation.Years.Count;
 
-    private decimal HeldAllowances(Simulation simulation, int year)
+    private decimal HeldAllowances(ISystemScope simulation, int year)
     {
         return new Standing(simulation).HeldAllowances(_company, year);
     }
@@ -695,7 +784,7 @@ public sealed class ComplianceBot
     /// competes up the marginal abatement cost curve as the cap tightens, rather than sitting at
     /// the floor.
     /// </summary>
-    private decimal WillingnessToPay(Simulation simulation, Parameters parameters, decimal shortfall)
+    private decimal WillingnessToPay(ISystemScope simulation, Parameters parameters, decimal shortfall)
     {
         decimal covered = 0m;
 
@@ -713,7 +802,7 @@ public sealed class ComplianceBot
     }
 
     /// <summary>The abatement this bot could still build, cheapest net cost per tonne first.</summary>
-    private IEnumerable<AbatementOption> RemainingAbatement(Simulation simulation)
+    private IEnumerable<AbatementOption> RemainingAbatement(ISystemScope simulation)
     {
         return _units
             .SelectMany(unit => unit.AbatementOptions.Where(option => !simulation.Abatements.HasImplemented(unit, option)))

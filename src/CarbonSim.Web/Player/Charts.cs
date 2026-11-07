@@ -184,6 +184,73 @@ public static class Charts
             Options);
     }
 
+    /// <summary>The company's cost per tonne to date beside the average of the board.</summary>
+    public static string Comparison(decimal mine, decimal average, string mineLabel, string averageLabel)
+    {
+        return JsonSerializer.Serialize(
+            new
+            {
+                grid = new { left = 168, right = 24, top = 16, bottom = 28 },
+                tooltip = new { trigger = "axis", axisPointer = new { type = "shadow" } },
+                xAxis = new { type = "value", axisLabel = new { show = false }, splitLine = new { show = false } },
+                yAxis = new
+                {
+                    type = "category",
+                    data = new[] { averageLabel, mineLabel },
+                    axisLabel = new { fontSize = 10, width = 150, overflow = "break" },
+                },
+                series = new object[]
+                {
+                    new
+                    {
+                        type = "bar",
+                        data = new object[]
+                        {
+                            new { value = average, itemStyle = new { color = Amber } },
+                            new { value = mine, itemStyle = new { color = Blue } },
+                        },
+                        barMaxWidth = 28,
+                    },
+                },
+            },
+            Options);
+    }
+
+    /// <summary>
+    /// The company carbon intensity against its sector benchmark: the needle is what the company
+    /// emits per unit of output, and the marked line is the target it must stay under.
+    /// </summary>
+    public static string IntensityGauge(decimal actual, decimal target, string actualLabel, string targetLabel)
+    {
+        decimal max = Math.Max(Math.Max(actual, target) * 1.2m, 0.000001m);
+
+        return JsonSerializer.Serialize(
+            new
+            {
+                tooltip = new { formatter = "{a}: {c}" },
+                series = new object[]
+                {
+                    new
+                    {
+                        name = actualLabel,
+                        type = "gauge",
+                        min = 0,
+                        max,
+                        detail = new { formatter = "{value}" },
+                        data = new object[] { new { value = actual, name = actualLabel } },
+                        markLine = new
+                        {
+                            symbol = "none",
+                            lineStyle = new { type = "dashed", color = Red },
+                            label = new { formatter = targetLabel, position = "insideEndTop" },
+                            data = new object[] { new { yAxis = target } },
+                        },
+                    },
+                },
+            },
+            Options);
+    }
+
     /// <summary>What the company holds against the year, and the gap it still has to cover.</summary>
     public static string LongShort(PositionView position, string company, string heldLabel, string shortLabel)
     {

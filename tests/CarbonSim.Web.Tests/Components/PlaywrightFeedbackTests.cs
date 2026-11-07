@@ -36,9 +36,11 @@ public sealed class PlaywrightFeedbackTests : IClassFixture<PlaywrightHostFixtur
         await page.GotoAsync($"{_host.BaseUrl}/run/{runId}/exchange");
         await page.WaitUntilInteractiveAsync();
 
-        // Both names are written in their own language, whatever the screen is set to.
-        (await page.TextContentAsync(".lang a[lang='en']")).Should().Contain("English");
-        (await page.TextContentAsync(".lang a[lang='vi']")).Should().Contain("Tiếng Việt");
+        // Both names are written in their own language, whatever the screen is set to. The top
+        // bar's switch is the one under test: the plain layout shows a switch of its own until the
+        // run's view arrives, so waiting on any `.lang` link could pass before the bar exists.
+        (await page.TextContentAsync(".topbar .lang a[lang='en']")).Should().Contain("English");
+        (await page.TextContentAsync(".topbar .lang a[lang='vi']")).Should().Contain("Tiếng Việt");
 
         // And they are readable on the navy bar rather than the link blue falling through from the
         // one global a rule, which is what QA measured at about 3:1 and underlined.
@@ -115,6 +117,14 @@ public sealed class PlaywrightFeedbackTests : IClassFixture<PlaywrightHostFixtur
         (await page.TextContentAsync("body")).Should().Contain("OTC best price");
 
         await context.CloseAsync();
+    }
+
+    /// <summary>Follows the console's menu to one of its functions, as a trainer does.</summary>
+    private static async Task OpenConsolePageAsync(IPage admin, string function, string control)
+    {
+        await admin.ClickAsync($"nav a[href$='/{function}']");
+        await admin.WaitForSelectorAsync(control);
+        await admin.WaitUntilInteractiveAsync();
     }
 
     private static string RunId(IPage page)
@@ -213,6 +223,7 @@ public sealed class PlaywrightFeedbackTests : IClassFixture<PlaywrightHostFixtur
         // 1. A fine takes money out of the player's company.
         decimal before = await MoneyAsync(player, "Capital");
 
+        await OpenConsolePageAsync(admin, "fines", "#fine-unit");
         await SelectByTextAsync(admin, "#fine-unit", company);
         await admin.FillAsync("#fine-amount", "500000");
         await admin.FillAsync("#fine-description", "late monitoring report");
@@ -230,6 +241,7 @@ public sealed class PlaywrightFeedbackTests : IClassFixture<PlaywrightHostFixtur
         await player.WaitUntilInteractiveAsync();
         decimal offsetsBefore = await OffsetsHeldAsync(player);
 
+        await OpenConsolePageAsync(admin, "offsets", "#offset-unit");
         await SelectByTextAsync(admin, "#offset-unit", company);
         await admin.FillAsync("#offset-volume", "100000");
         await ClickAsync(admin, "Hand out offsets");
@@ -242,6 +254,7 @@ public sealed class PlaywrightFeedbackTests : IClassFixture<PlaywrightHostFixtur
             new PageWaitForFunctionOptions { Timeout = 30000 });
 
         // 3. An abatement committed for the player's unit appears on the abatement screen.
+        await OpenConsolePageAsync(admin, "abatement", "#abatement-unit");
         await SelectByTextAsync(admin, "#abatement-unit", company);
         await ClickAsync(admin, "Add abatement for a unit");
 
@@ -262,6 +275,7 @@ public sealed class PlaywrightFeedbackTests : IClassFixture<PlaywrightHostFixtur
 
         decimal forecast = await MoneyAsync(player, "Forecast emissions");
 
+        await OpenConsolePageAsync(admin, "shocks", "#shock-unit");
         await SelectByTextAsync(admin, "#shock-unit", company);
         await admin.FillAsync("#shock-year", "1");
         await admin.FillAsync("#shock-tonnes", "50000");
@@ -275,6 +289,7 @@ public sealed class PlaywrightFeedbackTests : IClassFixture<PlaywrightHostFixtur
             forecast + 50_000m, "the modification raised what the unit is forecast to emit");
 
         // 5. Switching messaging off stops the player sending.
+        await OpenConsolePageAsync(admin, "messages", "#admin-messaging-toggle");
         await admin.ClickAsync("#admin-messaging-toggle");
         await admin.WaitForFunctionAsync(
             "() => document.querySelector('#admin-messaging-state')?.textContent.trim() === 'Off'",
@@ -331,6 +346,13 @@ public sealed class PlaywrightFeedbackTests : IClassFixture<PlaywrightHostFixtur
     /// <summary>The offsets the holdings table shows as held, zero when the company has none.</summary>
     private static async Task<decimal> OffsetsHeldAsync(IPage page)
     {
+        // The year's allocation always grants offsets, so the row exists once the run's view has
+        // arrived; reading before it does would take "no row" for zero and set the wrong baseline.
+        await page.WaitForFunctionAsync(
+            "() => [...document.querySelectorAll('table.grid tr')].some(row => row.innerText.startsWith('Offset'))",
+            null,
+            new PageWaitForFunctionOptions { Timeout = 30000 });
+
         string held = await page.EvaluateAsync<string>(
             "() => { const row = [...document.querySelectorAll('table.grid tr')].find(row => row.innerText.startsWith('Offset'));"
                 + " const cells = row ? [...row.querySelectorAll('td')] : []; return cells.length ? cells[cells.length - 1].textContent.replace(/[^0-9.]/g, '') : '0'; }");
@@ -340,6 +362,9 @@ public sealed class PlaywrightFeedbackTests : IClassFixture<PlaywrightHostFixtur
 
     private static async Task<decimal> MoneyAsync(IPage page, string label)
     {
+        // The figures live in the top bar, which appears only once the run's view has arrived.
+        await page.WaitForSelectorAsync(".topbar dl.metrics dt");
+
         string[] found = await page.EvaluateAsync<string[]>(
             "label => { const wanted = label.toLowerCase();"
                 + " const labels = [...document.querySelectorAll('dt')].map(dt => dt.textContent.trim());"

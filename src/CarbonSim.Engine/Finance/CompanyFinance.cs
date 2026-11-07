@@ -10,9 +10,9 @@ namespace CarbonSim.Engine.Finance;
 /// </summary>
 public sealed class CompanyFinance
 {
-    private readonly Simulation _simulation;
+    private readonly ISystemScope _simulation;
 
-    public CompanyFinance(Simulation simulation)
+    public CompanyFinance(ISystemScope simulation)
     {
         ArgumentNullException.ThrowIfNull(simulation);
 

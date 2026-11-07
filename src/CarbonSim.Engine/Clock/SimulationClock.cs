@@ -46,25 +46,25 @@ public sealed class SimulationClock
         _timeProvider = timeProvider;
         _options = options ?? new SimulationClockOptions
         {
-            PauseAfterAuction = simulation.Rules.PauseAfterAuction,
-            AutoResumeAfterAuction = simulation.Rules.AutoResumeAfterAuction,
+            PauseAfterAuction = simulation.ClockRules.PauseAfterAuction,
+            AutoResumeAfterAuction = simulation.ClockRules.AutoResumeAfterAuction,
         };
 
-        if (_simulation.Rules.AuctionsPerYear < 1)
+        if (_simulation.ClockRules.AuctionsPerYear < 1)
         {
             throw new ArgumentException("The trading system needs at least one auction per year.", nameof(simulation));
         }
 
-        _sectionLength = TimeSpan.FromTicks(_simulation.Rules.YearLength.Ticks / _simulation.Rules.AuctionsPerYear);
+        _sectionLength = TimeSpan.FromTicks(_simulation.ClockRules.YearLength.Ticks / _simulation.ClockRules.AuctionsPerYear);
 
-        if (_simulation.Rules.AuctionDuration > _sectionLength)
+        if (_simulation.ClockRules.AuctionDuration > _sectionLength)
         {
             throw new ArgumentException(
-                $"The auction window ({_simulation.Rules.AuctionDuration}) must fit inside a year section ({_sectionLength}).",
+                $"The auction window ({_simulation.ClockRules.AuctionDuration}) must fit inside a year section ({_sectionLength}).",
                 nameof(simulation));
         }
 
-        _auctionDuration = _simulation.Rules.AuctionDuration;
+        _auctionDuration = _simulation.ClockRules.AuctionDuration;
         _simulation.FollowClock(() => ElapsedInYear);
     }
 
@@ -74,9 +74,9 @@ public sealed class SimulationClock
     public int CurrentYear => _simulation.CurrentYear;
 
     /// <summary>How many auctions the year holds.</summary>
-    public int AuctionsInYear => _simulation.Rules.AuctionsPerYear;
+    public int AuctionsInYear => _simulation.ClockRules.AuctionsPerYear;
 
-    public TimeSpan YearLength => _simulation.Rules.YearLength;
+    public TimeSpan YearLength => _simulation.ClockRules.YearLength;
 
     /// <summary>The section of the year the clock is in, 1-based, clamped to the last section.</summary>
     public int CurrentAuction => SectionOf(ElapsedInYear);
@@ -93,11 +93,11 @@ public sealed class SimulationClock
                 elapsed += _timeProvider.GetUtcNow() - since;
             }
 
-            return elapsed < TimeSpan.Zero ? TimeSpan.Zero : elapsed > _simulation.Rules.YearLength ? _simulation.Rules.YearLength : elapsed;
+            return elapsed < TimeSpan.Zero ? TimeSpan.Zero : elapsed > _simulation.ClockRules.YearLength ? _simulation.ClockRules.YearLength : elapsed;
         }
     }
 
-    public TimeSpan TimeLeftInYear => _simulation.Rules.YearLength - ElapsedInYear;
+    public TimeSpan TimeLeftInYear => _simulation.ClockRules.YearLength - ElapsedInYear;
 
     /// <summary>True only while the clock runs and the current section's auction window is open.</summary>
     public bool IsAuctionOpen
@@ -236,14 +236,14 @@ public sealed class SimulationClock
             throw new InvalidOperationException($"Only a stopped clock can be set (the simulation is {State}); pause it first.");
         }
 
-        if (ElapsedInYear >= _simulation.Rules.YearLength)
+        if (ElapsedInYear >= _simulation.ClockRules.YearLength)
         {
-            throw new InvalidOperationException($"The year is over: year {CurrentYear} has used its whole {_simulation.Rules.YearLength}.");
+            throw new InvalidOperationException($"The year is over: year {CurrentYear} has used its whole {_simulation.ClockRules.YearLength}.");
         }
 
-        if (elapsed < TimeSpan.Zero || elapsed >= _simulation.Rules.YearLength)
+        if (elapsed < TimeSpan.Zero || elapsed >= _simulation.ClockRules.YearLength)
         {
-            throw new ArgumentOutOfRangeException(nameof(elapsed), elapsed, $"The clock can be set anywhere inside the year's {_simulation.Rules.YearLength}.");
+            throw new ArgumentOutOfRangeException(nameof(elapsed), elapsed, $"The clock can be set anywhere inside the year's {_simulation.ClockRules.YearLength}.");
         }
 
         TimeSpan lastClose = _closedThrough > 0 ? SectionStart(_closedThrough) + _auctionDuration : TimeSpan.Zero;
@@ -341,10 +341,10 @@ public sealed class SimulationClock
         // A year that has used all of its time halts itself, and there is nothing to resume into:
         // letting it run again would leave a running clock with no time left that never raises
         // anything again and cannot be closed, because the year end is taken from a halt.
-        if (ElapsedInYear >= _simulation.Rules.YearLength)
+        if (ElapsedInYear >= _simulation.ClockRules.YearLength)
         {
             throw new InvalidOperationException(
-                $"The year is over: year {CurrentYear} has used its whole {_simulation.Rules.YearLength}. End the year "
+                $"The year is over: year {CurrentYear} has used its whole {_simulation.ClockRules.YearLength}. End the year "
                 + "before another one begins.");
         }
 
@@ -393,9 +393,9 @@ public sealed class SimulationClock
     {
         Require(SimulationState.YearEnded, "Unable to start a new year before the previous year has ended.");
 
-        if (CurrentYear >= _simulation.Rules.Years)
+        if (CurrentYear >= _simulation.ClockRules.Years)
         {
-            throw new InvalidOperationException($"Year {CurrentYear} was the last of {_simulation.Rules.Years}; end the simulation instead.");
+            throw new InvalidOperationException($"Year {CurrentYear} was the last of {_simulation.ClockRules.Years}; end the simulation instead.");
         }
 
         _simulation.CurrentYear++;
@@ -411,10 +411,10 @@ public sealed class SimulationClock
     /// <summary>Ends the simulation, once the last year has been closed.</summary>
     public IReadOnlyList<ClockEvent> EndSimulation()
     {
-        if (State != SimulationState.YearEnded || CurrentYear < _simulation.Rules.Years)
+        if (State != SimulationState.YearEnded || CurrentYear < _simulation.ClockRules.Years)
         {
             throw new InvalidOperationException(
-                $"The simulation can only end after year {_simulation.Rules.Years} has ended (now year {CurrentYear}, state {State}).");
+                $"The simulation can only end after year {_simulation.ClockRules.Years} has ended (now year {CurrentYear}, state {State}).");
         }
 
         _simulation.State = SimulationState.GameEnded;
@@ -424,7 +424,7 @@ public sealed class SimulationClock
 
     private void HaltIfYearIsOver(List<ClockEvent> events)
     {
-        if (_haltedForYearEnd || ElapsedInYear < _simulation.Rules.YearLength)
+        if (_haltedForYearEnd || ElapsedInYear < _simulation.ClockRules.YearLength)
         {
             return;
         }
@@ -432,8 +432,8 @@ public sealed class SimulationClock
         _haltedForYearEnd = true;
         Freeze();
         _simulation.State = SimulationState.TradingHalted;
-        events.Add(new ClockEvent(ClockEventKind.YearEnding, CurrentYear, AuctionsInYear, _simulation.Rules.YearLength));
-        events.Add(new ClockEvent(ClockEventKind.TradingHalted, CurrentYear, AuctionsInYear, _simulation.Rules.YearLength));
+        events.Add(new ClockEvent(ClockEventKind.YearEnding, CurrentYear, AuctionsInYear, _simulation.ClockRules.YearLength));
+        events.Add(new ClockEvent(ClockEventKind.TradingHalted, CurrentYear, AuctionsInYear, _simulation.ClockRules.YearLength));
     }
 
     private void RaiseDueEvents(List<ClockEvent> events, TimeSpan elapsed)

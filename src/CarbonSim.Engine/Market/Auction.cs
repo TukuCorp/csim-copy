@@ -15,12 +15,12 @@ namespace CarbonSim.Engine.Market;
 /// </summary>
 public sealed class Auction
 {
-    private readonly Simulation _simulation;
+    private readonly ISystemScope _simulation;
     private readonly List<AuctionBid> _bids = [];
     private readonly List<AuctionResult> _results = [];
     private readonly List<AuctionLot> _lots = [];
 
-    internal Auction(Simulation simulation, int year, int sequence, IReadOnlyList<AuctionLot> lots)
+    internal Auction(ISystemScope simulation, int year, int sequence, IReadOnlyList<AuctionLot> lots)
         : this(simulation, year, sequence, lots, offersLots: true)
     {
     }
@@ -30,7 +30,7 @@ public sealed class Auction
     /// restored: a restored auction must not take its lots out of the government's reserve a
     /// second time, because the reserve is put back as it was.
     /// </summary>
-    private Auction(Simulation simulation, int year, int sequence, IReadOnlyList<AuctionLot> lots, bool offersLots)
+    private Auction(ISystemScope simulation, int year, int sequence, IReadOnlyList<AuctionLot> lots, bool offersLots)
     {
         ArgumentNullException.ThrowIfNull(simulation);
         ArgumentNullException.ThrowIfNull(lots);
@@ -101,6 +101,13 @@ public sealed class Auction
             throw new InvalidOperationException($"Auction {Sequence} of year {Year} is already closed.");
         }
 
+        if (!ReferenceEquals(unit.Company.System, _simulation.TradingSystem))
+        {
+            throw new ArgumentException(
+                $"Unit '{unit.Name}' complies in trading system '{unit.Company.System.Name}', so it cannot bid in this system's auction.",
+                nameof(unit));
+        }
+
         if (!Lots.Any(lot => lot.Vintage == vintage))
         {
             throw new ArgumentException(
@@ -122,6 +129,8 @@ public sealed class Auction
         {
             throw new ArgumentOutOfRangeException(nameof(volume), volume, "A bid volume must be greater than zero.");
         }
+
+        Domain.Lots.RequireWholeTonnes(volume, nameof(volume));
 
         if (unit.Company.Units.All(candidate => !ReferenceEquals(candidate, unit)))
         {
@@ -393,7 +402,7 @@ public sealed class Auction
     /// far clearing got, and what clearing produced. The bids are rebuilt first and the results
     /// are resolved against them, so a restored award still points at the bid that won.
     /// </summary>
-    internal static Auction Restore(Simulation simulation, AuctionSnapshot snapshot)
+    internal static Auction Restore(ISystemScope simulation, AuctionSnapshot snapshot)
     {
         ArgumentNullException.ThrowIfNull(simulation);
         ArgumentNullException.ThrowIfNull(snapshot);

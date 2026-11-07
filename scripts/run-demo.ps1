@@ -15,6 +15,11 @@ Stop the host with Ctrl+C. Start it again with -NoPublish to keep the same build
 the accounts and every saved exercise survive, and the trainer loads the exercise back from the
 console (Saved exercises -> Load).
 
+A restart asked from the console Server page stops the host with a clean exit, and this script
+then starts it again on its own. Any other exit - Ctrl+C, a crash, or the stop file below -
+ends the script. To stop the script without Ctrl+C (so a restart request does not bring the host
+back), create the file stop-host in the data folder before the host exits.
+
 .PARAMETER Port
 The port to listen on. Default 5080.
 
@@ -96,29 +101,39 @@ $env:CarbonSim__AdminPassword = $credentials.adminPassword
 $env:CarbonSim__RegistrationPin = $credentials.registrationPin
 
 Write-Host ''
+# A console restart (the Server page) stops the host with a clean exit, and the script starts it
+# again; anything else - Ctrl+C, a crash, or the stop file - ends the script instead of spinning.
+$stopFile = Join-Path $DataDir 'stop-host'
 Write-Host "CarbonSim demo host"
 Write-Host "  Listening on     $url"
 Write-Host "  Trainer sign-in  $($credentials.adminEmail) / $($credentials.adminPassword)"
 Write-Host "  Player PIN       $($credentials.registrationPin)"
 Write-Host "  Data             $DataDir"
 Write-Host "  Log              $log"
-Write-Host "  Stop with Ctrl+C."
+Write-Host "  Stop file        $stopFile"
+Write-Host "  Stop with Ctrl+C, or create the stop file so a console restart does not bring the host back."
 Write-Host ''
 
-# Native stderr arrives as error records under 2>&1; the host's own failures must reach the log,
-# not stop this script, so errors are not terminating while it runs.
-$ErrorActionPreference = 'Continue'
-$writer = New-Object System.IO.StreamWriter($log, $true, (New-Object System.Text.UTF8Encoding($false)))
-$writer.AutoFlush = $true
-Push-Location $PublishDir
-try {
-    & dotnet .\CarbonSim.Web.dll 2>&1 | ForEach-Object {
-        $line = "$_"
-        Write-Host $line
-        $writer.WriteLine($line)
+do {
+    # Native stderr arrives as error records under 2>&1; the host's own failures must reach the log,
+    # not stop this script, so errors are not terminating while it runs.
+    $ErrorActionPreference = 'Continue'
+    $writer = New-Object System.IO.StreamWriter($log, $true, (New-Object System.Text.UTF8Encoding($false)))
+    $writer.AutoFlush = $true
+    Push-Location $PublishDir
+    try {
+        & dotnet .\CarbonSim.Web.dll 2>&1 | ForEach-Object {
+            $line = "$_"
+            Write-Host $line
+            $writer.WriteLine($line)
+        }
     }
-}
-finally {
-    Pop-Location
-    $writer.Dispose()
-}
+    finally {
+        Pop-Location
+        $writer.Dispose()
+    }
+    if (Test-Path $stopFile) {
+        Remove-Item $stopFile -Force
+        break
+    }
+} while ($LASTEXITCODE -eq 0)

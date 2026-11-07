@@ -189,6 +189,11 @@
   <data name="AllowancesSurrenderedToGovernment" xml:space="preserve"><value>Allowances surrendered</value></data>
   <data name="OffsetsSurrenderedToGovernment" xml:space="preserve"><value>Offsets surrendered</value></data>
   <data name="BankingLimit" xml:space="preserve"><value>Banking limit</value></data>
+  <data name="OffsetCarryOverLimit" xml:space="preserve"><value>Offsets a company may carry over</value></data>
+  <data name="GovernmentReservePercent" xml:space="preserve"><value>Share of each year's volume withheld from auction</value></data>
+  <data name="GovernmentReserveWithheld" xml:space="preserve"><value>Allowances withheld for the reserve</value></data>
+  <data name="SetupOffsetCarryOverHint" xml:space="preserve"><value>In tonnes. Leave the box blank for no limit.</value></data>
+  <data name="OffsetCarryOverCancelledLine" xml:space="preserve"><value>The year end cancelled {0} offsets from {1}: no more than {2} may be carried into the next year.</value></data>
   <data name="AllowancesBankedForTheNextYear" xml:space="preserve"><value>Banked for next year</value></data>
   <data name="Forfeited" xml:space="preserve"><value>Forfeited</value></data>
   <data name="Shortfall" xml:space="preserve"><value>Shortfall</value></data>
@@ -215,7 +220,7 @@
   <data name="Buying" xml:space="preserve"><value>Buying</value></data>
   <data name="Selling" xml:space="preserve"><value>Selling</value></data>
   <data name="OtcBestPrice" xml:space="preserve"><value>OTC best price</value></data>
-  <data name="FillOrKillHint" xml:space="preserve"><value>Untick partial fills to fill the whole order at once or not at all. Immediate or cancel takes what can be filled now and cancels the rest instead of leaving it on the book.</value></data>
+  <data name="FillOrKillHint" xml:space="preserve"><value>Untick partial fills to fill the whole order by one counterparty or not at all; it waits on the book until one can take the lot. Add immediate or cancel to kill it instead when it cannot be filled at once.</value></data>
   <data name="Dismiss" xml:space="preserve"><value>Dismiss</value></data>
   <data name="Compliant" xml:space="preserve"><value>Compliant</value></data>
   <data name="AdminSwitchOff" xml:space="preserve"><value>Switch messaging off</value></data>
@@ -519,6 +524,9 @@
   <data name="OfferState_Accepted" xml:space="preserve"><value>Accepted</value></data>
   <data name="OfferState_Rejected" xml:space="preserve"><value>Declined</value></data>
   <data name="OfferState_Cancelled" xml:space="preserve"><value>Withdrawn</value></data>
+  <data name="OfferState_Missed" xml:space="preserve"><value>Missed: another partner accepted</value></data>
+  <data name="UnitsToTradeWith" xml:space="preserve"><value>Units to trade with (choose one or more)</value></data>
+  <data name="OffersIMissed" xml:space="preserve"><value>Offers I missed</value></data>
   <data name="AiMark" xml:space="preserve"><value>(AI)</value></data>
   <data name="Tonnes" xml:space="preserve"><value>tonnes</value></data>
   <data name="PerTonne" xml:space="preserve"><value>per tonne</value></data>
@@ -584,4 +592,153 @@
   <data name="UnitAbatementConfiguration" xml:space="preserve"><value>Own projects</value></data>
   <data name="UnitAbatementConfigurationFor_X" xml:space="preserve"><value>Abatement projects of {0} alone</value></data>
   <data name="UnitAbatementHint" xml:space="preserve"><value>Offered to this unit beside its sector's menu. The reduction is a share of the unit's baseline, written as a fraction (0.1 is 10%).</value></data>
+  <data name="Comparison" xml:space="preserve"><value>How you compare</value></data>
+  <data name="ComparisonYourCost" xml:space="preserve"><value>Your cost per tonne to date</value></data>
+  <data name="ComparisonBoardAverage" xml:space="preserve"><value>Average across all companies</value></data>
+  <data name="LimitPrice" xml:space="preserve"><value>Limit or stop price</value></data>
+  <data name="OrderState_Open" xml:space="preserve"><value>Working</value></data>
+  <data name="OrderState_PartiallyFilled" xml:space="preserve"><value>Part filled, still working</value></data>
+  <data name="OrderState_Filled" xml:space="preserve"><value>Filled</value></data>
+  <data name="OrderState_Cancelled" xml:space="preserve"><value>Cancelled</value></data>
+  <data name="OtcHighestOpenOffer" xml:space="preserve"><value>Top open offer</value></data>
+  <data name="AuctionLowest" xml:space="preserve"><value>Lowest price</value></data>
+  <data name="AuctionLastCleared" xml:space="preserve"><value>Latest price</value></data>
+  <data name="AuctionHighest" xml:space="preserve"><value>Highest price</value></data>
+  <data name="AdminServer" xml:space="preserve"><value>Server</value></data>
+  <data name="ServerHealth" xml:space="preserve"><value>Server health</value></data>
+  <data name="ServerStatus" xml:space="preserve"><value>Status</value></data>
+  <data name="ServerHealthy" xml:space="preserve"><value>Healthy</value></data>
+  <data name="ServerUnhealthy" xml:space="preserve"><value>Unreachable</value></data>
+  <data name="ServerVersion" xml:space="preserve"><value>Build</value></data>
+  <data name="DatabaseProvider" xml:space="preserve"><value>Database</value></data>
+  <data name="DatabaseSize" xml:space="preserve"><value>Database size</value></data>
+  <data name="RecentLogs" xml:space="preserve"><value>Recent log lines</value></data>
+  <data name="ServerCheckedAt" xml:space="preserve"><value>Checked at</value></data>
+  <data name="CurrencyCode" xml:space="preserve"><value>Currency code</value></data>
+  <data name="CurrencySymbol" xml:space="preserve"><value>Currency sign</value></data>
+  <data name="IntensityBenchmark" xml:space="preserve"><value>Intensity target (tCO2e per unit of output)</value></data>
+  <data name="AnnualOutput" xml:space="preserve"><value>Yearly output</value></data>
+  <data name="AiShare" xml:space="preserve"><value>Share run by bots</value></data>
+  <data name="ApplyAiDistribution" xml:space="preserve"><value>Apply to draft</value></data>
+  <data name="ExerciseDefault" xml:space="preserve"><value>Exercise default</value></data>
+  <data name="CarbonIntensity" xml:space="preserve"><value>Carbon intensity</value></data>
+  <data name="CarbonIntensityTarget" xml:space="preserve"><value>Intensity target</value></data>
+  <!-- i18n: bypass sweep (item 1). One block so the lanes merge cleanly. -->
+  <data name="AbatementOptionLabel" xml:space="preserve"><value>{0} {1} (cost {2}, -{3} t/yr)</value></data>
+  <data name="TonnesShort" xml:space="preserve"><value>t</value></data>
+  <data name="DurationHours" xml:space="preserve"><value>{0}h {1}m {2}s</value></data>
+  <data name="DurationMinutes" xml:space="preserve"><value>{0}m {1:D2}s</value></data>
+  <data name="NotFound" xml:space="preserve"><value>Nothing is here.</value></data>
+  <!-- i18n: translations console page (item 3a, admin #39). One block so the lanes merge cleanly. -->
+  <data name="AdminTranslations" xml:space="preserve"><value>Translations</value></data>
+  <data name="TranslationsHint" xml:space="preserve"><value>Overrides apply to this host immediately, without a restart.</value></data>
+  <data name="TranslationsSearch" xml:space="preserve"><value>Search</value></data>
+  <data name="TranslationsKey" xml:space="preserve"><value>Key</value></data>
+  <data name="TranslationsOverride" xml:space="preserve"><value>This host's override (EN / VI)</value></data>
+  <data name="TranslationsSave" xml:space="preserve"><value>Save</value></data>
+  <data name="TranslationsClear" xml:space="preserve"><value>Clear</value></data>
+  <data name="TranslationsSaved" xml:space="preserve"><value>Saved.</value></data>
+  <!-- i18n: player glossary (item 3b, admin #39). Our own definitions of the domain vocabulary. -->
+  <data name="Glossary" xml:space="preserve"><value>Glossary</value></data>
+  <data name="GlossaryTerm_Allowance" xml:space="preserve"><value>Allowance</value></data>
+  <data name="Glossary_Allowance" xml:space="preserve"><value>A permit to emit one tonne of carbon dioxide in a stated year (its vintage). A company surrenders one allowance, or one offset within its limit, for each tonne it emitted.</value></data>
+  <data name="GlossaryTerm_Offset" xml:space="preserve"><value>Offset</value></data>
+  <data name="Glossary_Offset" xml:space="preserve"><value>A credit from an emission-reduction project outside the capped sectors. It surrenders like an allowance, but only up to the exercise's offset usage limit, and it carries no vintage.</value></data>
+  <data name="GlossaryTerm_Cap" xml:space="preserve"><value>Cap</value></data>
+  <data name="Glossary_Cap" xml:space="preserve"><value>The total tonnes the exercise may emit in a year. It falls every year, so the room the market shares out shrinks.</value></data>
+  <data name="GlossaryTerm_FreeAllocation" xml:space="preserve"><value>Free allocation</value></data>
+  <data name="Glossary_FreeAllocation" xml:space="preserve"><value>Allowances handed to companies for free at the start of a year, as a share of their recent emissions. The rest must be bought or abated.</value></data>
+  <data name="GlossaryTerm_BauGrowth" xml:space="preserve"><value>BAU growth</value></data>
+  <data name="Glossary_BauGrowth" xml:space="preserve"><value>How much a unit's emissions would rise each year with no abatement. The trainer sets it as a band per sector.</value></data>
+  <data name="GlossaryTerm_ComplianceObligation" xml:space="preserve"><value>Compliance obligation</value></data>
+  <data name="Glossary_ComplianceObligation" xml:space="preserve"><value>What a company must surrender at year end: its actual emissions minus the allowances and offsets it hands in. Anything uncovered draws the penalty.</value></data>
+  <data name="GlossaryTerm_LongPosition" xml:space="preserve"><value>Long position</value></data>
+  <data name="Glossary_LongPosition" xml:space="preserve"><value>Holding more instruments than the obligation needs. A long company can sell the surplus or bank it.</value></data>
+  <data name="GlossaryTerm_ShortPosition" xml:space="preserve"><value>Short position</value></data>
+  <data name="Glossary_ShortPosition" xml:space="preserve"><value>Owing more tonnes than the company holds. A short company must buy, abate or face the penalty.</value></data>
+  <data name="GlossaryTerm_Abatement" xml:space="preserve"><value>Abatement</value></data>
+  <data name="Glossary_Abatement" xml:space="preserve"><value>A project that cuts a unit's emissions by a fixed tonnage each year once built: upfront cost, yearly reduction, build time and lifetime.</value></data>
+  <data name="GlossaryTerm_Macc" xml:space="preserve"><value>Marginal abatement cost (MACC)</value></data>
+  <data name="Glossary_Macc" xml:space="preserve"><value>Every open project as a bar, cheapest first. It shows what the next tonne saved costs.</value></data>
+  <data name="GlossaryTerm_Auction" xml:space="preserve"><value>Auction</value></data>
+  <data name="Glossary_Auction" xml:space="preserve"><value>The government's sealed-bid sale of allowances, several times a year at one uniform clearing price, with a floor and a ceiling.</value></data>
+  <data name="GlossaryTerm_Exchange" xml:space="preserve"><value>Exchange</value></data>
+  <data name="Glossary_Exchange" xml:space="preserve"><value>The secondary market where companies trade allowances and offsets with limit, market and stop orders through the year.</value></data>
+  <data name="GlossaryTerm_Otc" xml:space="preserve"><value>OTC</value></data>
+  <data name="Glossary_Otc" xml:space="preserve"><value>Over the counter: a seller names a buyer unit, product, price and volume directly. Bots never appear as counterparties.</value></data>
+  <data name="GlossaryTerm_Surrender" xml:space="preserve"><value>Surrender</value></data>
+  <data name="Glossary_Surrender" xml:space="preserve"><value>Handing allowances and offsets to the government at year end to cover the year's emissions.</value></data>
+  <data name="GlossaryTerm_Banking" xml:space="preserve"><value>Banking</value></data>
+  <data name="Glossary_Banking" xml:space="preserve"><value>Carrying unused allowances into the next year, within the banking limit.</value></data>
+  <data name="GlossaryTerm_Penalty" xml:space="preserve"><value>Penalty</value></data>
+  <data name="Glossary_Penalty" xml:space="preserve"><value>The price of falling short: a cash charge for each uncovered tonne plus the missing allowances debited, set by the trainer.</value></data>
+  <data name="GlossaryTerm_MarginalCost" xml:space="preserve"><value>Marginal cost of compliance</value></data>
+  <data name="Glossary_MarginalCost" xml:space="preserve"><value>What one more tonne of cover costs at the margin; the figure the leaderboard ranks companies by.</value></data>
+  <data name="GlossaryTerm_TradingSystem" xml:space="preserve"><value>Trading system</value></data>
+  <data name="Glossary_TradingSystem" xml:space="preserve"><value>One emissions trading scheme inside the exercise: its cap path, sectors, companies and market rules.</value></data>
+  <data name="GlossaryTerm_Unit" xml:space="preserve"><value>Unit</value></data>
+  <data name="Glossary_Unit" xml:space="preserve"><value>An emitting facility, a power plant, a factory or a building: the level that abates, trades and surrenders.</value></data>
+  <data name="GlossaryTerm_Company" xml:space="preserve"><value>Company</value></data>
+  <data name="Glossary_Company" xml:space="preserve"><value>The player: one or more units managed as one account, with one cash balance and one compliance position.</value></data>
+  <data name="GlossaryTerm_AiUnit" xml:space="preserve"><value>AI unit</value></data>
+  <data name="Glossary_AiUnit" xml:space="preserve"><value>A unit run by a bot rather than a person, marked on the screens so players know it trades on rules.</value></data>
+  <data name="GlossaryTerm_Administrator" xml:space="preserve"><value>Administrator</value></data>
+  <data name="Glossary_Administrator" xml:space="preserve"><value>The trainer's console: it sets up the exercise, drives the clock and watches every market.</value></data>
+  <data name="UnitHoldings" xml:space="preserve"><value>Unit holdings</value></data>
+  <data name="UnitHoldingsHint" xml:space="preserve"><value>Each unit's share of what the company holds today. The year end draws the surrender out of these shares, so moving tonnage between units changes what each unit shows it holds, not what the company owes.</value></data>
+  <data name="AllowancesAllotted" xml:space="preserve"><value>Allowances allotted</value></data>
+  <data name="OffsetsAllotted" xml:space="preserve"><value>Offsets allotted</value></data>
+  <data name="TransferBetweenUnits" xml:space="preserve"><value>Transfer between units</value></data>
+  <data name="ResourceToTransfer" xml:space="preserve"><value>What to transfer</value></data>
+  <data name="TransferFrom" xml:space="preserve"><value>From unit</value></data>
+  <data name="TransferTo" xml:space="preserve"><value>To unit</value></data>
+  <data name="TransferHoldingsAction" xml:space="preserve"><value>Move it</value></data>
+  <data name="CompanyTransferAllowancesSuccessful" xml:space="preserve"><value>Transfer saved: the units' shares have moved.</value></data>
+  <data name="AdminCurrencies" xml:space="preserve"><value>Currencies</value></data>
+  <data name="CurrenciesHint" xml:space="preserve"><value>The money an exercise can be set to. A currency a saved or a live run plays in cannot be removed.</value></data>
+  <data name="CurrencyDecimals" xml:space="preserve"><value>Decimals</value></data>
+  <data name="AddCurrency" xml:space="preserve"><value>Add currency</value></data>
+  <data name="CurrencySave" xml:space="preserve"><value>Save</value></data>
+  <data name="CurrencyRemove" xml:space="preserve"><value>Remove</value></data>
+  <data name="CurrencyInUse" xml:space="preserve"><value>In use</value></data>
+  <data name="CurrencySaved" xml:space="preserve"><value>Currency saved.</value></data>
+  <data name="CurrencyRemoved" xml:space="preserve"><value>Currency removed.</value></data>
+  <data name="CurrencyNotRemovable" xml:space="preserve"><value>That currency cannot be removed while a run plays in it, and the last one cannot be removed at all.</value></data>
+  <data name="TranslationsLanguage" xml:space="preserve"><value>Language to edit</value></data>
+  <data name="AddLanguage" xml:space="preserve"><value>Add language</value></data>
+  <data name="LanguageCode" xml:space="preserve"><value>Language code</value></data>
+  <data name="AddLanguageHint" xml:space="preserve"><value>Two or three letters, such as fr. A new language starts from the English wording and is edited here.</value></data>
+  <data name="LanguageAdded" xml:space="preserve"><value>Language added.</value></data>
+  <data name="GlossaryFile" xml:space="preserve"><value>Glossary file</value></data>
+  <data name="GlossaryFileHint" xml:space="preserve"><value>Download the glossary to edit it, then upload it back. Each language lists its terms and what they mean.</value></data>
+  <data name="GlossaryUploaded" xml:space="preserve"><value>Glossary uploaded; the player glossary shows it.</value></data>
+  <data name="DownloadDatabase" xml:space="preserve"><value>Download the database</value></data>
+  <data name="DownloadDatabaseHint" xml:space="preserve"><value>A consistent copy taken while the host keeps writing. Restarting the server and resetting the database are guarded below: each asks for its confirmation word first.</value></data>
+  <data name="AllocationMethod" xml:space="preserve"><value>Allocation method</value></data>
+  <data name="AllocationMethodFixed" xml:space="preserve"><value>Free allocation by historical emissions; set by the scenario</value></data>
+  <data name="ResetDatabase" xml:space="preserve"><value>Reset database</value></data>
+  <data name="ResetDatabaseHint" xml:space="preserve"><value>Deletes every saved exercise from the database. A backup is taken first and its file name is shown. The reset is refused while a live exercise is on the shelf.</value></data>
+  <data name="ResetConfirmWord" xml:space="preserve"><value>Type RESET to confirm</value></data>
+  <data name="ResetDatabaseButton" xml:space="preserve"><value>Reset the database</value></data>
+  <data name="ResetDatabaseDone" xml:space="preserve"><value>The database was reset. Backup kept as {0}.</value></data>
+  <data name="ResetRefusedRunning" xml:space="preserve"><value>Cannot reset while {0} live exercises are on the shelf.</value></data>
+  <data name="RestartServer" xml:space="preserve"><value>Restart server</value></data>
+  <data name="RestartServerHint" xml:space="preserve"><value>Stops the host after the response is sent. Start it again with scripts/run-demo.ps1 or the service manager.</value></data>
+  <data name="RestartConfirmWord" xml:space="preserve"><value>Type RESTART to confirm</value></data>
+  <data name="RestartServerButton" xml:space="preserve"><value>Restart the server</value></data>
+  <data name="RestartServerAccepted" xml:space="preserve"><value>The host is stopping. Start it again with scripts/run-demo.ps1 or the service manager.</value></data>
+  <data name="ConfirmWordMismatch" xml:space="preserve"><value>That word does not match. Type the confirmation word exactly.</value></data>
+  <data name="ChooseSystem" xml:space="preserve"><value>Choose system</value></data>
+  <data name="TradingSystems" xml:space="preserve"><value>Trading systems</value></data>
+  <data name="TradingSystemsHint" xml:space="preserve"><value>Each system has its own rules, sectors and companies. A run with one system uses the fields above; add a second to turn this exercise into a multi-system one.</value></data>
+  <data name="SystemName" xml:space="preserve"><value>System name</value></data>
+  <data name="AddSystem" xml:space="preserve"><value>Add system</value></data>
+  <data name="DuplicateSystem" xml:space="preserve"><value>Duplicate</value></data>
+  <data name="DeleteSystem" xml:space="preserve"><value>Remove</value></data>
+  <data name="RenameSystem" xml:space="preserve"><value>Rename</value></data>
+  <data name="AssignCompanyToSystem" xml:space="preserve"><value>Company&apos;s system</value></data>
+  <data name="OffsetsFromThisSystem" xml:space="preserve"><value>Offsets from this system</value></data>
+  <data name="OffsetsFromOtherSystems" xml:space="preserve"><value>Offsets from other systems</value></data>
+  <data name="AverageOffsetPriceThisSystem" xml:space="preserve"><value>Average offsets sale price (this system)</value></data>
+  <data name="AverageOffsetPriceOtherSystems" xml:space="preserve"><value>Average offsets sale price (other systems)</value></data>
 </root>

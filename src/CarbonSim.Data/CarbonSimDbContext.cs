@@ -49,6 +49,9 @@ public sealed class CarbonSimDbContext(DbContextOptions<CarbonSimDbContext> opti
 
     public DbSet<LedgerGrantedYearRecord> LedgerGrantedYears => Set<LedgerGrantedYearRecord>();
 
+    /// <summary>Each unit's share of what its company holds, one row per product (I6).</summary>
+    public DbSet<UnitAllotmentRecord> UnitAllotments => Set<UnitAllotmentRecord>();
+
     public DbSet<GovernmentRecord> Government => Set<GovernmentRecord>();
 
     public DbSet<GovernmentReserveRecord> GovernmentReserves => Set<GovernmentReserveRecord>();

@@ -31,12 +31,13 @@ internal sealed class OrderIds
 /// </summary>
 public sealed class OrderBook
 {
-    private readonly Simulation _simulation;
+    private readonly ISystemScope _simulation;
     private readonly OrderIds _ids;
     private readonly List<Order> _resting = [];
+    private readonly List<Order> _orders = [];
     private readonly List<Trade> _trades = [];
 
-    internal OrderBook(Simulation simulation, Product product, decimal referencePrice, OrderIds ids)
+    internal OrderBook(ISystemScope simulation, Product product, decimal referencePrice, OrderIds ids)
     {
         _simulation = simulation;
         _ids = ids;
@@ -72,6 +73,49 @@ public sealed class OrderBook
     public bool HasTraded => _trades.Count > 0;
 
     public IReadOnlyList<Trade> Trades => _trades;
+
+    /// <summary>Every order the book has accepted, oldest first, however it ended.</summary>
+    public IReadOnlyList<Order> Orders => _orders;
+
+    /// <summary>A company's orders on this book, each with what it traded for and who was on the other side.</summary>
+    public IReadOnlyList<OrderHistoryEntry> HistoryOf(Company company)
+    {
+        Dictionary<long, Order> orders = _orders.ToDictionary(order => order.Id);
+        Dictionary<long, (decimal Consideration, List<Company> Counterparties)> done = [];
+
+        foreach (Trade trade in _trades)
+        {
+            Record(trade.BuyOrderId, trade.SellOrderId, trade);
+            Record(trade.SellOrderId, trade.BuyOrderId, trade);
+        }
+
+        return
+        [
+            .. _orders
+                .Where(order => ReferenceEquals(order.Company, company))
+                .Select(order => done.TryGetValue(order.Id, out (decimal Consideration, List<Company> Counterparties) traded)
+                    ? new OrderHistoryEntry(order, traded.Consideration, traded.Counterparties)
+                    : new OrderHistoryEntry(order, 0m, [])),
+        ];
+
+        void Record(long own, long other, Trade trade)
+        {
+            // A trade can name an order a save from before the book kept closed orders no longer has.
+            if (!orders.TryGetValue(own, out Order? mine) || !ReferenceEquals(mine.Company, company))
+            {
+                return;
+            }
+
+            (decimal consideration, List<Company> counterparties) = done.GetValueOrDefault(own, (0m, []));
+
+            if (orders.TryGetValue(other, out Order? theirs) && !counterparties.Contains(theirs.Company))
+            {
+                counterparties.Add(theirs.Company);
+            }
+
+            done[own] = (consideration + (trade.Price * trade.Volume), counterparties);
+        }
+    }
 
     public decimal BandFloor => LastTradePrice * (1m - VolatilityBand);
 
@@ -130,25 +174,11 @@ public sealed class OrderBook
         LastTradePrice = snapshot.LastTradePrice;
 
         _resting.Clear();
+        _resting.AddRange(snapshot.RestingOrders.Select(ToOrder));
 
-        foreach (OrderSnapshot order in snapshot.RestingOrders)
-        {
-            _resting.Add(new Order(
-                order.Id,
-                _simulation.FindUnit(order.UnitId),
-                Product,
-                order.Side,
-                order.Kind,
-                order.FillPolicy,
-                order.Volume,
-                order.Price,
-                order.StopPrice)
-            {
-                FilledVolume = order.FilledVolume,
-                Status = order.Status,
-                EscrowedCash = order.EscrowedCash,
-            });
-        }
+        // A resting order is one object in both lists, so a fill after the restore shows in the history.
+        _orders.Clear();
+        _orders.AddRange(_resting.Concat(snapshot.ClosedOrders.Select(ToOrder)).OrderBy(order => order.Id));
 
         _trades.Clear();
 
@@ -164,10 +194,34 @@ public sealed class OrderBook
         }
     }
 
+    private Order ToOrder(OrderSnapshot order) => new(
+        order.Id,
+        _simulation.FindUnit(order.UnitId),
+        Product,
+        order.Side,
+        order.Kind,
+        order.FillPolicy,
+        order.Volume,
+        order.Price,
+        order.StopPrice)
+    {
+        Year = order.Year,
+        FilledVolume = order.FilledVolume,
+        Status = order.Status,
+        EscrowedCash = order.EscrowedCash,
+    };
+
     /// <summary>Places an order: escrowing what it offers, matching what it can, resting the rest.</summary>
     public Order Submit(OrderRequest request)
     {
         Validate(request);
+
+        if (!ReferenceEquals(request.Unit.Company.System, _simulation.TradingSystem))
+        {
+            throw new ArgumentException(
+                $"Unit '{request.Unit.Name}' complies in trading system '{request.Unit.Company.System.Name}', so it cannot trade on this system's book.",
+                nameof(request));
+        }
 
         Unit unit = request.Unit;
         Order order = new(
@@ -179,7 +233,10 @@ public sealed class OrderBook
             request.FillPolicy,
             request.Volume,
             request.Price,
-            request.StopPrice);
+            request.StopPrice)
+        {
+            Year = _simulation.CurrentYear,
+        };
 
         if (request.Side == OrderSide.Sell)
         {
@@ -194,6 +251,9 @@ public sealed class OrderBook
             _simulation.Cash.Escrow(unit.Company, order.EscrowedCash);
         }
 
+        // Only now is it accepted: an order the company cannot back never reaches its history.
+        _orders.Add(order);
+
         switch (request.Kind)
         {
             case OrderKind.StopLoss:
@@ -201,9 +261,21 @@ public sealed class OrderBook
                 break;
 
             case OrderKind.Market:
-                if (request.FillPolicy == FillPolicy.FillOrKill && Fillable(order) < order.Volume)
+                if (request.FillPolicy is FillPolicy.FillOrKill or FillPolicy.AllOrNone)
                 {
-                    Reject(order);
+                    // A market order never rests, so an all-or-none one that no single counterparty
+                    // can take now is killed like a fill-or-kill (assumption: the original's stop
+                    // and market orders are not documented beyond "all or nothing").
+                    if (FillWhole(order, SpendCap(order)) is { } whole)
+                    {
+                        Execute(order, whole, whole.Price!.Value, order.Remaining);
+                    }
+                    else
+                    {
+                        Reject(order);
+                    }
+
+                    ReleaseUnusedCash(order);
                     break;
                 }
 
@@ -214,9 +286,34 @@ public sealed class OrderBook
                 break;
 
             default:
-                if (request.FillPolicy == FillPolicy.FillOrKill && Fillable(order) < order.Volume)
+                if (request.FillPolicy == FillPolicy.FillOrKill)
                 {
-                    Reject(order);
+                    if (FillWhole(order, order.Price) is { } whole)
+                    {
+                        Execute(order, whole, whole.Price!.Value, order.Remaining);
+                    }
+                    else
+                    {
+                        Reject(order);
+                    }
+
+                    ReleaseUnusedCash(order);
+                    break;
+                }
+
+                if (request.FillPolicy == FillPolicy.AllOrNone)
+                {
+                    if (FillWhole(order, order.Price) is { } whole)
+                    {
+                        Execute(order, whole, whole.Price!.Value, order.Remaining);
+                        ReleaseUnusedCash(order);
+                    }
+                    else if (order.Remaining > 0m)
+                    {
+                        // Nothing can take the lot yet, so it waits for somebody who can.
+                        _resting.Add(order);
+                    }
+
                     break;
                 }
 
@@ -281,6 +378,8 @@ public sealed class OrderBook
             throw new ArgumentOutOfRangeException(nameof(request), request.Volume, "An order volume must be greater than zero.");
         }
 
+        Lots.RequireWholeTonnes(request.Volume, nameof(request));
+
         if (request.Kind == OrderKind.Limit && request.Price is null)
         {
             throw new ArgumentException("A limit order needs a price.", nameof(request));
@@ -315,6 +414,37 @@ public sealed class OrderBook
         .Sum(leg => leg.Volume);
 
     /// <summary>
+    /// The one resting order that could serve this order in full, if the book holds one: a
+    /// non-partial order matches a single counterparty, never two together (deck s16).
+    /// </summary>
+    private Order? FillWhole(Order incoming, decimal? limit)
+    {
+        foreach (Order resting in OppositeSide(incoming))
+        {
+            if (resting.Remaining < incoming.Remaining)
+            {
+                break;
+            }
+
+            decimal price = resting.Price!.Value;
+
+            if (limit is { } ceiling && (incoming.Side == OrderSide.Buy ? price > ceiling : price < ceiling))
+            {
+                break;
+            }
+
+            if (!IsWithinBand(LastTradePrice, price, incoming.Price is null ? _simulation.Rules.MarketOrderBand : VolatilityBand))
+            {
+                break;
+            }
+
+            return resting;
+        }
+
+        return null;
+    }
+
+    /// <summary>
     /// Works out what an order would take from the book before anything is settled, walking the
     /// opposite side on price and then arrival and following the volatility band as each leg
     /// moves the last price. Nothing can change between planning and executing, so an all-or-
@@ -335,6 +465,13 @@ public sealed class OrderBook
             }
 
             if (resting.Remaining <= 0m)
+            {
+                continue;
+            }
+
+            // An all-or-none order is served whole or not at all, so an order that cannot take all
+            // of it leaves it alone rather than part-filling it.
+            if (resting.FillPolicy == FillPolicy.AllOrNone && resting.Remaining > remaining)
             {
                 continue;
             }
@@ -436,6 +573,23 @@ public sealed class OrderBook
             }
 
             _resting.Remove(triggered);
+
+            if (triggered.FillPolicy == FillPolicy.AllOrNone)
+            {
+                // Assumption: an all-or-none stop is killed when it triggers into a book that no
+                // single counterparty can take whole, rather than waiting on as a limit order.
+                if (FillWhole(triggered, SpendCap(triggered)) is { } whole)
+                {
+                    Execute(triggered, whole, whole.Price!.Value, triggered.Remaining);
+                    ReleaseUnusedCash(triggered);
+                }
+                else
+                {
+                    Reject(triggered);
+                }
+
+                continue;
+            }
 
             if (triggered.FillPolicy == FillPolicy.FillOrKill && Fillable(triggered) < triggered.Remaining)
             {

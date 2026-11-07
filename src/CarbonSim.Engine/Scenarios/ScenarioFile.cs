@@ -16,6 +16,28 @@ internal sealed class ScenarioFile
     public List<SectorFile>? Sectors { get; set; }
 
     public List<CompanyFile>? Companies { get; set; }
+
+    /// <summary>
+    /// The trading systems of a multi-system exercise. When present the top-level parameters, sectors
+    /// and companies are not used; when absent the file is today's single-system scenario, which still
+    /// loads exactly as it always did.
+    /// </summary>
+    public List<SystemFile>? Systems { get; set; }
+}
+
+/// <summary>One trading system as a scenario author writes it: its own rules, sectors and companies.</summary>
+internal sealed class SystemFile
+{
+    /// <summary>The system's number; absent numbers the systems in file order, from 1.</summary>
+    public int? Id { get; set; }
+
+    public string? Name { get; set; }
+
+    public ParametersFile? Parameters { get; set; }
+
+    public List<SectorFile>? Sectors { get; set; }
+
+    public List<CompanyFile>? Companies { get; set; }
 }
 
 internal sealed class ParametersFile
@@ -31,6 +53,12 @@ internal sealed class ParametersFile
     public decimal? OffsetUsageLimit { get; set; }
 
     public decimal? BankingLimit { get; set; }
+
+    /// <summary>The most offsets a company may carry out of a year; absent means no limit.</summary>
+    public decimal? OffsetCarryOverLimit { get; set; }
+
+    /// <summary>Share of a year's obligation offsets from another system may cover; absent means none.</summary>
+    public decimal? OffsetsFromOtherSystemsLimit { get; set; }
 
     public decimal? PenaltyPerTonne { get; set; }
 
@@ -53,6 +81,9 @@ internal sealed class ParametersFile
 
     /// <summary>Share of the government reserve offered again at the next auction (absent means zero).</summary>
     public decimal? GovernmentReserveToAuctionPercent { get; set; }
+
+    /// <summary>Share of each year's auctionable volume withheld from the schedule (absent means zero).</summary>
+    public decimal? GovernmentReservePercent { get; set; }
 
     /// <summary>
     /// Share of the next year's volume sold forward in a year's last auction. Absent means the
@@ -111,6 +142,12 @@ internal sealed class ParametersFile
     /// <summary>Whether no credit limit binds and borrowing is free; absent means no.</summary>
     public bool? UnlimitedBudget { get; set; }
 
+    /// <summary>The ISO code of the money the exercise is played in; absent means dollars.</summary>
+    public string? CurrencyCode { get; set; }
+
+    /// <summary>The sign the screens put beside the code; absent means the dollar sign.</summary>
+    public string? CurrencySymbol { get; set; }
+
     public List<BausGrowthFile>? BausGrowthBySector { get; set; }
 }
 
@@ -134,6 +171,15 @@ internal sealed class SectorFile
 
     /// <summary>How far this sector's emissions may land from the forecast each year; absent takes the system's range.</summary>
     public decimal? EmissionVariationRange { get; set; }
+
+    /// <summary>An optional intensity target in tCO2e per unit of output; absent allocates by emission share.</summary>
+    public decimal? IntensityBenchmark { get; set; }
+
+    /// <summary>The share of the sector's companies run by bots; absent leaves owners as arranged.</summary>
+    public decimal? AiShare { get; set; }
+
+    /// <summary>Easy, Normal or Hard for the sector's bots, in any case; absent plays at the exercise difficulty.</summary>
+    public string? AiDifficulty { get; set; }
 
     public List<AbatementOptionFile>? AbatementOptions { get; set; }
 }
@@ -198,6 +244,9 @@ internal sealed class UnitFile
 
     /// <summary>Whether a project that has run its life may be bought again (absent means no).</summary>
     public bool? AllowReimplement { get; set; }
+
+    /// <summary>What the unit produces in a year, in the units the sector benchmark is quoted in.</summary>
+    public decimal? AnnualOutput { get; set; }
 
     /// <summary>Projects of the unit's own, beside its sector's menu, written the way a sector's are.</summary>
     public List<AbatementOptionFile>? AbatementOptions { get; set; }

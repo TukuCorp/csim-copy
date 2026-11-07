@@ -47,13 +47,56 @@ public static class ScenarioLoader
             errors.Add("name is required.");
         }
 
-        Parameters? parameters = ReadParameters(file.Parameters, errors);
-        IReadOnlyList<Sector> sectors = ReadSectors(file.Sectors, errors);
-        IReadOnlyList<CompanyTemplate> companies = ReadCompanies(file.Companies, sectors, errors);
+        List<SystemTemplate> systems = [];
 
-        if (parameters is not null)
+        if (file.Systems is { Count: > 0 })
         {
-            CheckGrowthCoverage(parameters, sectors, errors);
+            int nextId = 1;
+            HashSet<string> companyNames = new(StringComparer.Ordinal);
+
+            foreach (SystemFile system in file.Systems)
+            {
+                string systemName = string.IsNullOrWhiteSpace(system.Name) ? $"System {nextId}" : system.Name.Trim();
+                int systemId = system.Id ?? nextId;
+                string path = $"systems[{systems.Count}] '{systemName}'";
+
+                Parameters? rules = ReadParameters(system.Parameters, errors, path);
+                IReadOnlyList<Sector> systemSectors = ReadSectors(system.Sectors, errors);
+                IReadOnlyList<CompanyTemplate> systemCompanies = ReadCompanies(system.Companies, systemSectors, errors);
+
+                if (rules is not null)
+                {
+                    CheckGrowthCoverage(rules, systemSectors, errors);
+                }
+
+                // A company's name is how the host finds the person behind it, so it has to be unique
+                // across the exercise and not only inside its system.
+                foreach (CompanyTemplate company in systemCompanies.Where(company => !companyNames.Add(company.Name)))
+                {
+                    errors.Add($"{path}: company '{company.Name}' appears more than once in this exercise.");
+                }
+
+                systems.Add(new SystemTemplate(systemId, systemName, rules!, systemSectors, systemCompanies));
+                nextId = Math.Max(nextId, systemId) + 1;
+            }
+
+            if (systems.Select(system => system.Id).Distinct().Count() != systems.Count)
+            {
+                errors.Add("systems: every trading system needs its own id.");
+            }
+        }
+        else
+        {
+            Parameters? parameters = ReadParameters(file.Parameters, errors);
+            IReadOnlyList<Sector> sectors = ReadSectors(file.Sectors, errors);
+            IReadOnlyList<CompanyTemplate> companies = ReadCompanies(file.Companies, sectors, errors);
+
+            if (parameters is not null)
+            {
+                CheckGrowthCoverage(parameters, sectors, errors);
+            }
+
+            systems.Add(new SystemTemplate(1, name ?? "System 1", parameters!, sectors, companies));
         }
 
         if (errors.Count > 0)
@@ -61,7 +104,22 @@ public static class ScenarioLoader
             throw new ScenarioLoadException(sourceName, errors);
         }
 
-        return Build(name!, file.Seed ?? 0UL, parameters!, sectors, companies);
+        Simulation simulation = Build(name!, file.Seed ?? 0UL, systems);
+
+        // Benchmark entitlements are fixed while the cap falls, so a benchmark that fits year 1
+        // may still leave nothing to auction later. Every year is checked, not only the first.
+        foreach (TradingSystemScope scope in simulation.Scopes)
+        {
+            foreach (int year in scope.Allocation.Years)
+            {
+                if (scope.Allocation.AuctionableVolumeForYear(year) < 0m)
+                {
+                    throw new ScenarioLoadException(sourceName, [$"parameters: intensity benchmarks allocate more than the cap in year {year} of '{scope.TradingSystem.Name}', leaving no allowances to auction."]);
+                }
+            }
+        }
+
+        return simulation;
     }
 
     private static ScenarioFile Parse(string json, string sourceName)
@@ -80,9 +138,9 @@ public static class ScenarioLoader
         return file ?? throw new ScenarioLoadException(sourceName, [$"{sourceName} contains no scenario."]);
     }
 
-    private static Parameters? ReadParameters(ParametersFile? file, List<string> errors)
+    private static Parameters? ReadParameters(ParametersFile? file, List<string> errors, string prefix = "parameters")
     {
-        const string Prefix = "parameters";
+        string Prefix = prefix;
 
         if (file is null)
         {
@@ -139,6 +197,19 @@ public static class ScenarioLoader
             problems.Add($"aiDifficulty must be Easy, Normal or Hard (got \"{named}\").");
         }
 
+        string currencyCode = file.CurrencyCode?.Trim() ?? "USD";
+        string currencySymbol = file.CurrencySymbol ?? "$";
+
+        if (currencyCode.Length is 0 or > 8)
+        {
+            problems.Add("currencyCode is required and must be no longer than 8 characters.");
+        }
+
+        if (currencySymbol is { Length: > 4 })
+        {
+            problems.Add("currencySymbol must be no longer than 4 characters.");
+        }
+
         if (problems.Count > 0)
         {
             errors.AddRange(problems.Select(problem => $"{Prefix}: {problem}"));
@@ -154,6 +225,8 @@ public static class ScenarioLoader
             BausGrowthBySector = growth,
             OffsetUsageLimit = file.OffsetUsageLimit!.Value,
             BankingLimit = file.BankingLimit!.Value,
+            OffsetCarryOverLimit = file.OffsetCarryOverLimit,
+            OffsetsFromOtherSystemsLimit = file.OffsetsFromOtherSystemsLimit ?? 0m,
             PenaltyPerTonne = file.PenaltyPerTonne!.Value,
             PenaltyAllowanceDebit = file.PenaltyAllowanceDebit!.Value,
             AuctionFloorPrice = file.AuctionFloorPrice!.Value,
@@ -164,6 +237,7 @@ public static class ScenarioLoader
             VolatilityBand = file.VolatilityBand!.Value,
             OverdraftInterestRate = file.OverdraftInterestRate!.Value,
             GovernmentReserveToAuctionPercent = file.GovernmentReserveToAuctionPercent ?? 0m,
+            GovernmentReservePercent = file.GovernmentReservePercent ?? 0m,
             ForwardVintageShare = file.ForwardVintageShare ?? Parameters.DefaultForwardVintageShare,
             ExchangeAccess = file.ExchangeAccess ?? true,
             OtcAccess = file.OtcAccess ?? true,
@@ -182,6 +256,8 @@ public static class ScenarioLoader
             ForwardVintageShares = file.ForwardVintageShares ?? [],
             AutomaticBanking = file.AutomaticBanking ?? true,
             UnlimitedBudget = file.UnlimitedBudget ?? false,
+            CurrencyCode = currencyCode,
+            CurrencySymbol = currencySymbol,
         };
 
         errors.AddRange(parameters.Validate().Select(error => $"{Prefix}: {error}"));
@@ -256,12 +332,40 @@ public static class ScenarioLoader
                 continue;
             }
 
+            if (file.IntensityBenchmark is <= 0m)
+            {
+                errors.Add($"{path}: intensityBenchmark must be greater than zero (was {Invariant(file.IntensityBenchmark.Value)}).");
+                continue;
+            }
+
+            if (file.AiShare is < 0m or > 1m)
+            {
+                errors.Add($"{path}: aiShare must be between 0 and 1 (was {Invariant(file.AiShare.Value)}).");
+                continue;
+            }
+
+            BotDifficulty? aiDifficulty = null;
+
+            if (file.AiDifficulty is { } sectorNamed)
+            {
+                if (!Enum.TryParse(sectorNamed.Trim(), ignoreCase: true, out BotDifficulty sectorDifficulty) || !Enum.IsDefined(sectorDifficulty))
+                {
+                    errors.Add($"{path}: aiDifficulty must be Easy, Normal or Hard (got \"{sectorNamed}\").");
+                    continue;
+                }
+
+                aiDifficulty = sectorDifficulty;
+            }
+
             sectors.Add(new Sector(
                 name,
                 file.EmissionShare.Value,
                 ReadAbatementOptions(file.AbatementOptions, path, errors),
                 file.FreeAllocationShare,
-                file.EmissionVariationRange));
+                file.EmissionVariationRange,
+                file.IntensityBenchmark,
+                file.AiShare,
+                aiDifficulty));
         }
 
         if (sharesKnown && names.Count > 0 && shareTotal != 1m)
@@ -470,6 +574,18 @@ public static class ScenarioLoader
                     continue;
                 }
 
+                if (unit.AnnualOutput is <= 0m)
+                {
+                    errors.Add($"{unitPath} '{unitName}': annualOutput must be greater than zero.");
+                    continue;
+                }
+
+                if (sector.IntensityBenchmark is not null && unit.AnnualOutput is null)
+                {
+                    errors.Add($"{unitPath} '{unitName}': annualOutput is required because sector '{sector.Name}' sets an intensityBenchmark.");
+                    continue;
+                }
+
                 // A unit's own projects sit on one menu with its sector's, and a project is known by
                 // its code there, so a code may not repeat one of the sector's.
                 List<AbatementMenu> own = ReadAbatementOptions(unit.AbatementOptions ?? [], $"{unitPath} '{unitName}'", errors);
@@ -487,6 +603,7 @@ public static class ScenarioLoader
                     unit.OffsetSupplyShare ?? 0m,
                     unit.MaximumAbatementShare ?? 1m,
                     unit.AllowReimplement ?? false,
+                    unit.AnnualOutput,
                     own));
             }
 
@@ -530,50 +647,61 @@ public static class ScenarioLoader
         }
     }
 
-    private static Simulation Build(
-        string name,
-        ulong seed,
-        Parameters parameters,
-        IReadOnlyList<Sector> sectors,
-        IReadOnlyList<CompanyTemplate> companies)
+    private static Simulation Build(string name, ulong seed, IReadOnlyList<SystemTemplate> systems)
     {
         List<Player> players = [];
-        List<Company> companyEntities = [];
+        List<TradingSystem> tradingSystems = [];
         int playerId = 1;
         int companyId = 1;
         int unitId = 1;
 
-        foreach (CompanyTemplate template in companies)
+        // The identifiers run across the whole exercise rather than restarting per system, which is
+        // what lets a unit be found without saying which system it is in.
+        foreach (SystemTemplate system in systems)
         {
-            Player player = new(playerId++, template.Name, template.OwnerKind);
-            Company company = new(companyId++, template.Name, template.Sector, player, template.Capital, template.OverdraftLimit);
+            List<Company> companyEntities = [];
 
-            foreach (UnitTemplate unitTemplate in template.Units)
+            foreach (CompanyTemplate template in system.Companies)
             {
-                company.AddUnit(new Unit(
-                    unitId++,
-                    unitTemplate.Name,
-                    company,
-                    unitTemplate.BaselineEmissions,
-                    [
-                        .. AbatementMenu.For(template.Sector, unitTemplate.BaselineEmissions),
-                        .. unitTemplate.OwnAbatement.Select(menu => menu.ForBaseline(unitTemplate.BaselineEmissions)),
-                    ],
-                    unitTemplate.NormalOperatingProfit,
-                    unitTemplate.AllocationFactor,
-                    unitTemplate.OffsetSupplyShare,
-                    unitTemplate.MaximumAbatementShare,
-                    unitTemplate.AllowReimplement));
+                Player player = new(playerId++, template.Name, template.OwnerKind);
+                Company company = new(companyId++, template.Name, template.Sector, player, template.Capital, template.OverdraftLimit);
+
+                foreach (UnitTemplate unitTemplate in template.Units)
+                {
+                    company.AddUnit(new Unit(
+                        unitId++,
+                        unitTemplate.Name,
+                        company,
+                        unitTemplate.BaselineEmissions,
+                        [
+                            .. AbatementMenu.For(template.Sector, unitTemplate.BaselineEmissions),
+                            .. unitTemplate.OwnAbatement.Select(menu => menu.ForBaseline(unitTemplate.BaselineEmissions)),
+                        ],
+                        unitTemplate.NormalOperatingProfit,
+                        unitTemplate.AllocationFactor,
+                        unitTemplate.OffsetSupplyShare,
+                        unitTemplate.MaximumAbatementShare,
+                        unitTemplate.AllowReimplement,
+                        unitTemplate.AnnualOutput));
+                }
+
+                players.Add(player);
+                companyEntities.Add(company);
             }
 
-            players.Add(player);
-            companyEntities.Add(company);
+            tradingSystems.Add(new TradingSystem(system.Id, system.Name, system.Parameters, system.Sectors, companyEntities));
         }
 
-        TradingSystem tradingSystem = new(1, name, parameters, sectors, companyEntities);
-
-        return Simulation.Create(name, seed, [tradingSystem], players);
+        return Simulation.Create(name, seed, tradingSystems, players);
     }
+
+    /// <summary>One system of a scenario, read into engine objects before the run is built.</summary>
+    private sealed record SystemTemplate(
+        int Id,
+        string Name,
+        Parameters Parameters,
+        IReadOnlyList<Sector> Sectors,
+        IReadOnlyList<CompanyTemplate> Companies);
 
     private static void Require<T>(List<string> problems, T? value, string field)
         where T : struct
@@ -602,5 +730,6 @@ public static class ScenarioLoader
         decimal OffsetSupplyShare,
         decimal MaximumAbatementShare,
         bool AllowReimplement,
+        decimal? AnnualOutput,
         IReadOnlyList<AbatementMenu> OwnAbatement);
 }

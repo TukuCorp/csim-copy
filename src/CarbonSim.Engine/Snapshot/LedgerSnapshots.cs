@@ -14,7 +14,24 @@ public sealed record AllowanceLedgerSnapshot(
     IReadOnlyList<int> GrantedYears);
 
 /// <summary>One balance for one company and one product, in one of the two buckets.</summary>
-public sealed record LedgerBalanceSnapshot(int CompanyId, ProductSnapshot Product, decimal Volume);
+public sealed record LedgerBalanceSnapshot(int CompanyId, ProductSnapshot Product, decimal Volume)
+{
+    /// <summary>
+    /// The system that issued an offset, so a cross-system hold survives a save; zero for allowances and
+    /// for a save from before offsets carried an origin, which reads as the company's own system.
+    /// </summary>
+    public int OriginSystemId { get; init; }
+}
+
+/// <summary>
+/// How the year's free allocation, and anything else a year put in a company's hands, was split
+/// between that company's units. Missing from a save made before the split was kept, which reads as
+/// no unit holding an allotment of its own.
+/// </summary>
+public sealed record UnitAllotmentsSnapshot(IReadOnlyList<UnitAllotmentSnapshot> Rows);
+
+/// <summary>One unit's share of what its company holds of one product.</summary>
+public sealed record UnitAllotmentSnapshot(int UnitId, ProductSnapshot Product, decimal Volume);
 
 /// <summary>
 /// The government's side: the money it raised and the allowances of each vintage it still
@@ -70,7 +87,9 @@ public sealed record CompanyComplianceSnapshot(
     decimal Forfeited,
     decimal Shortfall,
     decimal PenaltyCash,
-    decimal PenaltyAllowanceDebit);
+    decimal PenaltyAllowanceDebit,
+    decimal OffsetsForfeited = 0m,
+    decimal OffsetsFromOtherSystems = 0m);
 
 /// <summary>A fine the administrator imposed on a unit.</summary>
 public sealed record FineSnapshot(

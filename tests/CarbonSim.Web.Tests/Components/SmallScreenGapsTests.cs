@@ -35,6 +35,23 @@ public sealed class SmallScreenGapsTests : ScreenTestContext
     }
 
     [Fact]
+    public void An_open_auction_shows_dashes_until_it_clears()
+    {
+        // The fixture's second auction is still open: no clearing price, nothing awarded, no share
+        // filled and no bid count yet.
+        View = PlayerViewFixture.Sample(SimulationId);
+
+        IRenderedComponent<Auction> page = RenderComponent<Auction>(parameters => parameters
+            .AddCascadingValue(Snapshot)
+            .Add(component => component.SimulationId, SimulationId));
+
+        IReadOnlyList<string> rows = [.. page.FindAll("#auction-history tbody tr").Select(row => row.TextContent)];
+
+        rows.Should().HaveCount(2);
+        rows[1].Should().Contain("-", "an open auction has no clearing price, no filled share and no bid count yet");
+    }
+
+    [Fact]
     public void The_otc_picker_says_how_much_of_each_product_is_on_hand()
     {
         View = PlayerViewFixture.Sample(SimulationId);

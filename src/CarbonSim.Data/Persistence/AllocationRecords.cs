@@ -8,6 +8,9 @@ public sealed class AllocationYearRecord
 {
     public Guid SimulationId { get; set; }
 
+    /// <summary>The trading system whose cap and free cake this year's figures are.</summary>
+    public int TradingSystemId { get; set; }
+
     /// <summary>Virtual year, counting from 1.</summary>
     public int Year { get; set; }
 
@@ -84,7 +87,7 @@ internal sealed class AllocationYearRecordConfiguration : IEntityTypeConfigurati
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.ToTable("AllocationYears");
-        builder.HasKey(year => new { year.SimulationId, year.Year });
+        builder.HasKey(year => new { year.SimulationId, year.TradingSystemId, year.Year });
 
         builder
             .HasOne<SimulationRecord>()

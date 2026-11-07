@@ -67,6 +67,8 @@ Work through these over the session. Note anything that surprised you.
 - [ ] Open the OTC counterparty list and check that no AI unit is in it.
 - [ ] On the Abatement screen, switch between the simulation and lifetime views and compare a project's cost per tonne.
 - [ ] Place an exchange order with Immediate or cancel ticked against a thin book, and check that what did not fill is not left resting.
+- [ ] Untick partial fills, place an order the book cannot fill whole, and check that it rests until a single counterparty takes it (tick Immediate or cancel as well and it should be killed instead).
+- [ ] Send one OTC offer to two companies; have one accept, then check that the other sees it under "Offers I missed".
 - [ ] After the first year closes, read your company's end-of-year report on Company management and check that the lines add up to the change in capital.
 - [ ] On the Leaderboard, switch to Year 1 and filter by your sector.
 - [ ] Switch to Tiếng Việt and type a price the Vietnamese way (for example 120,25).
@@ -94,12 +96,18 @@ Sign in with the trainer account the operator gives you, then open the console a
    with **Add unit**; delete a unit; open a unit's **Own projects** and add one. Press **Download the
    setup**, change something, then upload the downloaded file: the screen goes back to what was
    downloaded. Upload a file that is not a scenario and check that its problems are listed.
-8. On the Controls page, change a sector project's cost with **Add or change a sector's abatement
+8. On the console menu's **Add abatement for a unit** page, change a sector project's cost with **Add or change a sector's abatement
    project** and check on a player's Abatement screen that the new price shows for a unit that had
    not bought it, while a unit that had keeps its project as it was.
 9. At the end of the year press **Halt trading**, then **Close the year**, then **Open the next
    year**.
 10. On the reports page, open each report and download its CSV.
+11. Batch G: on **New exercise**, set a sector **Intensity target** with unit **Yearly output**s
+    and check the player dashboard's carbon intensity card and the System info sector column; set
+    **Share run by bots** to 50 and press **Apply to draft**, then check the first half of the
+    sector's companies are AI; set **Currency code** and sign and check the money figures; open
+    **Server** and check health, build, database size, logs and counts; sign in as a player and
+    check /admin/server turns you away.
 
 ## 6. Known limits (deliberate, please do not file these)
 
@@ -157,3 +165,20 @@ Run this once on the demo box, with two or three colleagues, before the real ses
       connections).
 - [ ] Copy demo-data/carbonsim.sqlite and demo-data/logs/ into reports/qa/ afterwards, and note what
       went wrong in reports/qa/feedback-08.md.
+
+## 10. Several trading systems
+
+1. Setup, *Trading systems*: add a second system, move one company into it, and confirm the
+   *Companies* count under each system follows. Removing a system that still has a company should be
+   refused with a message about moving its companies first.
+2. Save the exercise and reopen it: both systems should come back, each with its own companies and
+   cap, and the console header should offer *Choose system*.
+3. Choose each system in turn on Reports and Live markets: the companies, units, cap, reserve and
+   books should be that system's only, and the CSV should match the screen.
+4. With two systems, disburse offsets naming the issuing system, set that system's
+   offsetsFromOtherSystemsLimit above zero, and reconcile a year: the report's "Offsets from other
+   systems" row shows what was used, and with the limit at zero nothing from elsewhere is counted.
+5. A player signed in for a company in one system should never see another system's companies,
+   units, offers or leaderboard rows.
+
+

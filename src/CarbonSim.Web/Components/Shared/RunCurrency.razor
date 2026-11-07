@@ -1,0 +1,39 @@
+@using CarbonSim.Web
+@using CarbonSim.Web.Currency
+@Scoped
+
+@code {
+    /// <summary>The ISO code of the money the run is played in.</summary>
+    [Parameter] public string Code { get; set; } = "USD";
+
+    /// <summary>The sign shown beside the code; empty means the code stands on its own.</summary>
+    [Parameter] public string Symbol { get; set; } = "$";
+
+    /// <summary>Everything rendered in the run currency.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>The console's currency list, where this host has one, for the decimals a price carries.</summary>
+    [Inject] private IServiceProvider Services { get; set; } = default!;
+
+    private IDisposable? _scope;
+
+    /// <summary>
+    /// Renders the tree in the run currency. The scope is set while the tree renders and
+    /// released after it, so timer refreshes and event re-renders keep the exercise code
+    /// however they were queued. A run-less page renders without this wrapper and keeps the
+    /// host currency.
+    /// </summary>
+    private RenderFragment Scoped => builder =>
+    {
+        _scope?.Dispose();
+        ExerciseCurrencyCatalog? catalog = Services.GetService(typeof(ExerciseCurrencyCatalog)) as ExerciseCurrencyCatalog;
+        _scope = Display.UseCurrency(CurrencyDisplay.ForExercise(Code, Symbol, catalog?.Find(Code)?.Decimals));
+        builder.AddContent(0, ChildContent);
+    };
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        _scope?.Dispose();
+        _scope = null;
+    }
+}

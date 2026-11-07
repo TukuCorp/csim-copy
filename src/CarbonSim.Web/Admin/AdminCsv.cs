@@ -24,6 +24,7 @@ public static class AdminCsv
             AdminReport.Units => Units(run),
             AdminReport.Prices => Prices(run),
             AdminReport.Leaderboard => Leaderboard(run),
+            AdminReport.CompanyReports => CompanyReports(run),
             _ => null,
         };
     }
@@ -39,19 +40,30 @@ public static class AdminCsv
         Row(csv, "Cap", Number(now.Cap), Number(all.Cap));
         Row(csv, "Free allocation", Number(now.FreeAllocation), Number(all.FreeAllocation));
         Row(csv, "Allowances on offer", Number(now.AuctionableVolume), Number(all.AuctionableVolume));
+        if (run.ReserveWithheldToDate > 0m)
+        {
+            Row(csv, "Government reserve withheld", Number(run.ReserveWithheldThisYear), Number(run.ReserveWithheldToDate));
+        }
         Row(csv, "Forecast emissions before abatement", Number(now.BusinessAsUsualEmissions), Number(all.BusinessAsUsualEmissions));
         Row(csv, "Forecast emissions after abatement", Number(now.ForecastEmissions), Number(all.ForecastEmissions));
         Row(csv, "Allowances surrendered", Number(now.AllowancesSurrendered), Number(all.AllowancesSurrendered));
         Row(csv, "Offsets issued", Number(now.OffsetsIssued), Number(all.OffsetsIssued));
         Row(csv, "Total offsets available", string.Empty, Number(run.TotalOffsetsAvailable));
         Row(csv, "Offsets surrendered", Number(now.OffsetsSurrendered), Number(all.OffsetsSurrendered));
+        Row(csv, "Offsets from this system", Number(now.OffsetsFromThisSystem), Number(all.OffsetsFromThisSystem));
+        Row(csv, "Offsets from other systems", Number(now.OffsetsFromOtherSystems), Number(all.OffsetsFromOtherSystems));
+        Row(csv, "Average offsets price (this system)", Number(now.AverageOffsetPriceThisSystem), Number(all.AverageOffsetPriceThisSystem));
+        Row(csv, "Average offsets price (other systems)", Number(now.AverageOffsetPriceOtherSystems), Number(all.AverageOffsetPriceOtherSystems));
         Row(csv, "Banked", Number(now.Banked), Number(all.Banked));
         Row(csv, "Forfeited", Number(now.Forfeited), Number(all.Forfeited));
         Row(csv, "Auction volume", Number(now.AuctionVolume), Number(all.AuctionVolume));
+        Row(csv, "Secondary market sales", Number(now.AllowancesSold), Number(all.AllowancesSold));
         Row(csv, "Auction revenue", Number(now.AuctionRevenue), Number(all.AuctionRevenue));
         Row(csv, "Average allowance price", Number(now.AverageAllowancePrice), Number(all.AverageAllowancePrice));
+        Row(csv, "Average auction price", Number(now.AuctionAveragePrice), Number(all.AuctionAveragePrice));
         Row(csv, "Average offset price", Number(now.AverageOffsetPrice), Number(all.AverageOffsetPrice));
         Row(csv, "Abatement implemented", now.AbatementsImplemented.ToString(CultureInfo.InvariantCulture), all.AbatementsImplemented.ToString(CultureInfo.InvariantCulture));
+        Row(csv, "Abatement undertaken", Number(now.AbatementTonnes), Number(all.AbatementTonnes));
         Row(csv, "Emissions reduced", Number(now.EmissionsReduced), Number(all.EmissionsReduced));
         Row(csv, "Penalties", now.PenaltyCount.ToString(CultureInfo.InvariantCulture), all.PenaltyCount.ToString(CultureInfo.InvariantCulture));
         Row(csv, "Penalty value", Number(now.PenaltyValue), Number(all.PenaltyValue));
@@ -151,6 +163,42 @@ public static class AdminCsv
                 Number(row.MarginalCost),
                 Number(row.FinalPosition),
                 Yes(row.Automated));
+        }
+
+        return csv.ToString();
+    }
+
+    /// <summary>
+    /// One row per company and year with every profit-and-loss line the on-screen report
+    /// shows, so the debrief spreadsheet and the screen never disagree.
+    /// </summary>
+    private static string CompanyReports(AdminRunDetail run)
+    {
+        StringBuilder csv = new();
+        Row(csv, "Company", "Year", "Capital at start", "Operating profit", "Abatement net revenue", "Abatement capital", "Auction purchases", "Secondary market purchases", "Instrument sales", "Compliance penalties", "Compliance net", "Other fines", "Loan interest", "Change in capital", "Capital at end");
+
+        foreach (AdminCompanyReportView company in run.CompanyReports)
+        {
+            foreach (CarbonSim.Engine.Finance.CompanyYearReport year in company.Years)
+            {
+                Row(
+                    csv,
+                    company.Company,
+                    year.Year.ToString(CultureInfo.InvariantCulture),
+                    Number(year.CapitalAtStart),
+                    Number(year.OperatingProfit),
+                    Number(year.AbatementNetRevenue),
+                    Number(year.AbatementCapital),
+                    Number(year.AuctionPurchases),
+                    Number(year.SecondaryMarketPurchases),
+                    Number(year.InstrumentSales),
+                    Number(year.CompliancePenalties),
+                    Number(year.ComplianceNet),
+                    Number(year.OtherFines),
+                    Number(year.LoanInterest),
+                    Number(year.ChangeInCapital),
+                    Number(year.CapitalAtEnd));
+            }
         }
 
         return csv.ToString();

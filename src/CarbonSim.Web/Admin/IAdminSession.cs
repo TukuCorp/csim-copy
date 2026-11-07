@@ -1,5 +1,6 @@
 using CarbonSim.Engine.Domain;
 using CarbonSim.Engine.Run;
+using Microsoft.Extensions.Hosting;
 
 namespace CarbonSim.Web.Admin;
 
@@ -16,6 +17,9 @@ public interface IAdminSession
 
     /// <summary>The runs on offer, the saved ones on the shelf, and one run in detail if named.</summary>
     Task<AdminSnapshot> SnapshotAsync(Guid? runId, CancellationToken cancellationToken = default);
+
+    /// <summary>The same picture, with one trading system chosen for the report pages to scope to.</summary>
+    Task<AdminSnapshot> SnapshotAsync(Guid? runId, int? systemId, CancellationToken cancellationToken = default);
 
     /// <summary>The configured scenario as an editable draft, or null for a caller who is not an administrator.</summary>
     Task<ScenarioDraft?> SetupDraftAsync(CancellationToken cancellationToken = default);
@@ -67,7 +71,7 @@ public interface IAdminSession
 
     Task IssueFineAsync(Guid simulationId, int unitId, decimal amount, string description, CancellationToken cancellationToken = default);
 
-    Task DisburseOffsetsAsync(Guid simulationId, int companyId, decimal volume, CancellationToken cancellationToken = default);
+    Task DisburseOffsetsAsync(Guid simulationId, int companyId, decimal volume, int? fromSystemId = null, CancellationToken cancellationToken = default);
 
     Task AddAbatementAsync(Guid simulationId, int unitId, int optionIndex, CancellationToken cancellationToken = default);
 
@@ -83,4 +87,31 @@ public interface IAdminSession
 
     /// <summary>One report as CSV, or null for a caller who may not read it or a report that does not exist.</summary>
     Task<string?> CsvAsync(Guid simulationId, string report, CancellationToken cancellationToken = default);
+    /// <summary>The host health, version, database size, recent logs and run counts, or null for a caller who is not an administrator.</summary>
+    Task<ServerStatusView?> ServerStatusAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>The currencies an exercise may be set to, with the ones a run already plays in, or null for a caller who is not an administrator.</summary>
+    Task<IReadOnlyList<AdminCurrencyView>?> CurrenciesAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Adds a currency the setup may then offer.</summary>
+    Task AddCurrencyAsync(string code, string symbol, int decimals, CancellationToken cancellationToken = default);
+
+    /// <summary>Changes the sign or decimals of a currency already on the list.</summary>
+    Task UpdateCurrencyAsync(string code, string symbol, int decimals, CancellationToken cancellationToken = default);
+
+    /// <summary>Takes a currency off the list; refused while a saved or live run plays in it.</summary>
+    Task RemoveCurrencyAsync(string code, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Deletes every saved exercise from the database (admin #25). The word must be RESET,
+    /// case-sensitive; a backup is taken first and its file name comes back in the result.
+    /// Refused while any live exercise is on the shelf, so a run in memory never outlives its save.
+    /// </summary>
+    Task<ResetDatabaseResult> ResetDatabaseAsync(string confirmWord, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Stops the host (admin #25). The word must be RESTART, case-sensitive; the caller defers
+    /// the stop until after its response is sent. Refused for anyone but an administrator.
+    /// </summary>
+    Task RequestRestartAsync(string confirmWord, IHostApplicationLifetime lifetime, CancellationToken cancellationToken = default);
 }

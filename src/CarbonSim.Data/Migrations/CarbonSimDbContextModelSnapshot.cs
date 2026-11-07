@@ -75,6 +75,9 @@ namespace CarbonSim.Data.Migrations
                     b.Property<Guid>("SimulationId")
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("TradingSystemId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Sector")
                         .HasMaxLength(120)
                         .HasColumnType("TEXT");
@@ -106,7 +109,7 @@ namespace CarbonSim.Data.Migrations
                     b.Property<decimal>("UpfrontCostPerTonne")
                         .HasColumnType("TEXT");
 
-                    b.HasKey("SimulationId", "Sector", "Code");
+                    b.HasKey("SimulationId", "TradingSystemId", "Sector", "Code");
 
                     b.ToTable("AbatementMenu", (string)null);
                 });
@@ -156,6 +159,9 @@ namespace CarbonSim.Data.Migrations
                     b.Property<Guid>("SimulationId")
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("TradingSystemId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("Year")
                         .HasColumnType("INTEGER");
 
@@ -165,7 +171,7 @@ namespace CarbonSim.Data.Migrations
                     b.Property<decimal>("FreeAllocation")
                         .HasColumnType("TEXT");
 
-                    b.HasKey("SimulationId", "Year");
+                    b.HasKey("SimulationId", "TradingSystemId", "Year");
 
                     b.ToTable("AllocationYears", (string)null);
                 });
@@ -174,6 +180,9 @@ namespace CarbonSim.Data.Migrations
                 {
                     b.Property<Guid>("SimulationId")
                         .HasColumnType("TEXT");
+
+                    b.Property<int>("TradingSystemId")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("Year")
                         .HasColumnType("INTEGER");
@@ -193,7 +202,7 @@ namespace CarbonSim.Data.Migrations
                     b.Property<decimal>("Volume")
                         .HasColumnType("TEXT");
 
-                    b.HasKey("SimulationId", "Year", "Sequence", "Vintage", "BidId");
+                    b.HasKey("SimulationId", "TradingSystemId", "Year", "Sequence", "Vintage", "BidId");
 
                     b.ToTable("AuctionAwards", (string)null);
                 });
@@ -202,6 +211,9 @@ namespace CarbonSim.Data.Migrations
                 {
                     b.Property<Guid>("SimulationId")
                         .HasColumnType("TEXT");
+
+                    b.Property<int>("TradingSystemId")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("Year")
                         .HasColumnType("INTEGER");
@@ -230,7 +242,7 @@ namespace CarbonSim.Data.Migrations
                     b.Property<bool>("Won")
                         .HasColumnType("INTEGER");
 
-                    b.HasKey("SimulationId", "Year", "Sequence", "BidId");
+                    b.HasKey("SimulationId", "TradingSystemId", "Year", "Sequence", "BidId");
 
                     b.HasIndex("SimulationId", "CompanyId");
 
@@ -241,6 +253,9 @@ namespace CarbonSim.Data.Migrations
                 {
                     b.Property<Guid>("SimulationId")
                         .HasColumnType("TEXT");
+
+                    b.Property<int>("TradingSystemId")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("Year")
                         .HasColumnType("INTEGER");
@@ -257,7 +272,7 @@ namespace CarbonSim.Data.Migrations
                     b.Property<decimal>("Volume")
                         .HasColumnType("TEXT");
 
-                    b.HasKey("SimulationId", "Year", "Sequence", "Vintage");
+                    b.HasKey("SimulationId", "TradingSystemId", "Year", "Sequence", "Vintage");
 
                     b.ToTable("AuctionLots", (string)null);
                 });
@@ -266,6 +281,9 @@ namespace CarbonSim.Data.Migrations
                 {
                     b.Property<Guid>("SimulationId")
                         .HasColumnType("TEXT");
+
+                    b.Property<int>("TradingSystemId")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("Year")
                         .HasColumnType("INTEGER");
@@ -279,7 +297,7 @@ namespace CarbonSim.Data.Migrations
                     b.Property<decimal>("UnsoldVolume")
                         .HasColumnType("TEXT");
 
-                    b.HasKey("SimulationId", "Year", "Sequence");
+                    b.HasKey("SimulationId", "TradingSystemId", "Year", "Sequence");
 
                     b.ToTable("Auctions", (string)null);
                 });
@@ -288,6 +306,9 @@ namespace CarbonSim.Data.Migrations
                 {
                     b.Property<Guid>("SimulationId")
                         .HasColumnType("TEXT");
+
+                    b.Property<int>("TradingSystemId")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("Year")
                         .HasColumnType("INTEGER");
@@ -301,7 +322,7 @@ namespace CarbonSim.Data.Migrations
                     b.Property<int>("BidId")
                         .HasColumnType("INTEGER");
 
-                    b.HasKey("SimulationId", "Year", "Sequence", "Vintage", "BidId");
+                    b.HasKey("SimulationId", "TradingSystemId", "Year", "Sequence", "Vintage", "BidId");
 
                     b.ToTable("AuctionRejectedBids", (string)null);
                 });
@@ -310,6 +331,9 @@ namespace CarbonSim.Data.Migrations
                 {
                     b.Property<Guid>("SimulationId")
                         .HasColumnType("TEXT");
+
+                    b.Property<int>("TradingSystemId")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("Year")
                         .HasColumnType("INTEGER");
@@ -326,7 +350,7 @@ namespace CarbonSim.Data.Migrations
                     b.Property<decimal>("OfferedVolume")
                         .HasColumnType("TEXT");
 
-                    b.HasKey("SimulationId", "Year", "Sequence", "Vintage");
+                    b.HasKey("SimulationId", "TradingSystemId", "Year", "Sequence", "Vintage");
 
                     b.ToTable("AuctionResults", (string)null);
                 });
@@ -335,6 +359,9 @@ namespace CarbonSim.Data.Migrations
                 {
                     b.Property<Guid>("SimulationId")
                         .HasColumnType("TEXT");
+
+                    b.Property<int>("TradingSystemId")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("BausGrowthId")
                         .HasColumnType("INTEGER");
@@ -350,12 +377,7 @@ namespace CarbonSim.Data.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("TradingSystemId")
-                        .HasColumnType("INTEGER");
-
-                    b.HasKey("SimulationId", "BausGrowthId");
-
-                    b.HasIndex("SimulationId", "TradingSystemId");
+                    b.HasKey("SimulationId", "TradingSystemId", "BausGrowthId");
 
                     b.ToTable("BausGrowthBands", (string)null);
                 });
@@ -364,6 +386,9 @@ namespace CarbonSim.Data.Migrations
                 {
                     b.Property<Guid>("SimulationId")
                         .HasColumnType("TEXT");
+
+                    b.Property<int>("TradingSystemId")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("ProductKind")
                         .HasColumnType("INTEGER");
@@ -386,7 +411,7 @@ namespace CarbonSim.Data.Migrations
                     b.Property<decimal>("Volume")
                         .HasColumnType("TEXT");
 
-                    b.HasKey("SimulationId", "ProductKind", "Vintage", "Sequence");
+                    b.HasKey("SimulationId", "TradingSystemId", "ProductKind", "Vintage", "Sequence");
 
                     b.ToTable("BookTrades", (string)null);
                 });
@@ -508,6 +533,9 @@ namespace CarbonSim.Data.Migrations
                     b.Property<Guid>("SimulationId")
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("TradingSystemId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<long>("Sequence")
                         .HasColumnType("INTEGER");
 
@@ -528,7 +556,7 @@ namespace CarbonSim.Data.Migrations
                     b.Property<int>("Year")
                         .HasColumnType("INTEGER");
 
-                    b.HasKey("SimulationId", "Sequence");
+                    b.HasKey("SimulationId", "TradingSystemId", "Sequence");
 
                     b.ToTable("CashMovements", (string)null);
                 });
@@ -608,6 +636,12 @@ namespace CarbonSim.Data.Migrations
                     b.Property<decimal>("Obligation")
                         .HasColumnType("TEXT");
 
+                    b.Property<decimal>("OffsetsForfeited")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("OffsetsFromOtherSystems")
+                        .HasColumnType("TEXT");
+
                     b.Property<decimal>("OffsetsSurrendered")
                         .HasColumnType("TEXT");
 
@@ -657,11 +691,12 @@ namespace CarbonSim.Data.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("TradingSystemId")
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("SimulationId", "CompanyId");
 
                     b.HasIndex("SimulationId", "OwnerPlayerId");
-
-                    b.HasIndex("SimulationId", "Sector");
 
                     b.ToTable("Companies", (string)null);
                 });
@@ -671,10 +706,13 @@ namespace CarbonSim.Data.Migrations
                     b.Property<Guid>("SimulationId")
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("TradingSystemId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<long>("LastOrderId")
                         .HasColumnType("INTEGER");
 
-                    b.HasKey("SimulationId");
+                    b.HasKey("SimulationId", "TradingSystemId");
 
                     b.ToTable("Exchanges", (string)null);
                 });
@@ -683,6 +721,9 @@ namespace CarbonSim.Data.Migrations
                 {
                     b.Property<Guid>("SimulationId")
                         .HasColumnType("TEXT");
+
+                    b.Property<int>("TradingSystemId")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("FineId")
                         .HasColumnType("INTEGER");
@@ -704,7 +745,7 @@ namespace CarbonSim.Data.Migrations
                     b.Property<int>("Year")
                         .HasColumnType("INTEGER");
 
-                    b.HasKey("SimulationId", "FineId");
+                    b.HasKey("SimulationId", "TradingSystemId", "FineId");
 
                     b.HasIndex("SimulationId", "UnitId");
 
@@ -716,13 +757,16 @@ namespace CarbonSim.Data.Migrations
                     b.Property<Guid>("SimulationId")
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("TradingSystemId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("Vintage")
                         .HasColumnType("INTEGER");
 
                     b.Property<decimal>("Volume")
                         .HasColumnType("TEXT");
 
-                    b.HasKey("SimulationId", "Vintage");
+                    b.HasKey("SimulationId", "TradingSystemId", "Vintage");
 
                     b.ToTable("GovernmentIssued", (string)null);
                 });
@@ -732,13 +776,16 @@ namespace CarbonSim.Data.Migrations
                     b.Property<Guid>("SimulationId")
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("TradingSystemId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("HasIssued")
                         .HasColumnType("INTEGER");
 
                     b.Property<decimal>("Revenue")
                         .HasColumnType("TEXT");
 
-                    b.HasKey("SimulationId");
+                    b.HasKey("SimulationId", "TradingSystemId");
 
                     b.ToTable("Government", (string)null);
                 });
@@ -748,13 +795,16 @@ namespace CarbonSim.Data.Migrations
                     b.Property<Guid>("SimulationId")
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("TradingSystemId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("Vintage")
                         .HasColumnType("INTEGER");
 
                     b.Property<decimal>("Volume")
                         .HasColumnType("TEXT");
 
-                    b.HasKey("SimulationId", "Vintage");
+                    b.HasKey("SimulationId", "TradingSystemId", "Vintage");
 
                     b.ToTable("GovernmentReserves", (string)null);
                 });
@@ -797,6 +847,9 @@ namespace CarbonSim.Data.Migrations
                     b.Property<Guid>("SimulationId")
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("TradingSystemId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<long>("Sequence")
                         .HasColumnType("INTEGER");
 
@@ -827,7 +880,7 @@ namespace CarbonSim.Data.Migrations
                     b.Property<int>("Year")
                         .HasColumnType("INTEGER");
 
-                    b.HasKey("SimulationId", "Sequence");
+                    b.HasKey("SimulationId", "TradingSystemId", "Sequence");
 
                     b.HasIndex("SimulationId", "BuyerCompanyId");
 
@@ -848,10 +901,13 @@ namespace CarbonSim.Data.Migrations
                     b.Property<int>("Vintage")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("OriginSystemId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<decimal>("Volume")
                         .HasColumnType("TEXT");
 
-                    b.HasKey("SimulationId", "CompanyId", "ProductKind", "Vintage");
+                    b.HasKey("SimulationId", "CompanyId", "ProductKind", "Vintage", "OriginSystemId");
 
                     b.ToTable("LedgerAvailable", (string)null);
                 });
@@ -870,10 +926,13 @@ namespace CarbonSim.Data.Migrations
                     b.Property<int>("Vintage")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("OriginSystemId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<decimal>("Volume")
                         .HasColumnType("TEXT");
 
-                    b.HasKey("SimulationId", "CompanyId", "ProductKind", "Vintage");
+                    b.HasKey("SimulationId", "CompanyId", "ProductKind", "Vintage", "OriginSystemId");
 
                     b.ToTable("LedgerEscrowed", (string)null);
                 });
@@ -883,10 +942,13 @@ namespace CarbonSim.Data.Migrations
                     b.Property<Guid>("SimulationId")
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("TradingSystemId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("Year")
                         .HasColumnType("INTEGER");
 
-                    b.HasKey("SimulationId", "Year");
+                    b.HasKey("SimulationId", "TradingSystemId", "Year");
 
                     b.ToTable("LedgerGrantedYears", (string)null);
                 });
@@ -895,6 +957,9 @@ namespace CarbonSim.Data.Migrations
                 {
                     b.Property<Guid>("SimulationId")
                         .HasColumnType("TEXT");
+
+                    b.Property<int>("TradingSystemId")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("ProductKind")
                         .HasColumnType("INTEGER");
@@ -905,7 +970,7 @@ namespace CarbonSim.Data.Migrations
                     b.Property<decimal>("LastTradePrice")
                         .HasColumnType("TEXT");
 
-                    b.HasKey("SimulationId", "ProductKind", "Vintage");
+                    b.HasKey("SimulationId", "TradingSystemId", "ProductKind", "Vintage");
 
                     b.ToTable("OrderBooks", (string)null);
                 });
@@ -914,6 +979,9 @@ namespace CarbonSim.Data.Migrations
                 {
                     b.Property<Guid>("SimulationId")
                         .HasColumnType("TEXT");
+
+                    b.Property<int>("TradingSystemId")
+                        .HasColumnType("INTEGER");
 
                     b.Property<long>("OrderId")
                         .HasColumnType("INTEGER");
@@ -957,7 +1025,10 @@ namespace CarbonSim.Data.Migrations
                     b.Property<decimal>("Volume")
                         .HasColumnType("TEXT");
 
-                    b.HasKey("SimulationId", "OrderId");
+                    b.Property<int>("Year")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("SimulationId", "TradingSystemId", "OrderId");
 
                     b.HasIndex("SimulationId", "CompanyId");
 
@@ -971,10 +1042,16 @@ namespace CarbonSim.Data.Migrations
                     b.Property<Guid>("SimulationId")
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("TradingSystemId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<long>("OfferId")
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("BuyerUnitId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("GroupId")
                         .HasColumnType("INTEGER");
 
                     b.Property<decimal>("Price")
@@ -998,7 +1075,7 @@ namespace CarbonSim.Data.Migrations
                     b.Property<int>("Year")
                         .HasColumnType("INTEGER");
 
-                    b.HasKey("SimulationId", "OfferId");
+                    b.HasKey("SimulationId", "TradingSystemId", "OfferId");
 
                     b.ToTable("OtcOffers", (string)null);
                 });
@@ -1047,6 +1124,14 @@ namespace CarbonSim.Data.Migrations
                     b.Property<decimal>("CarbonPenaltyMultiplier")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CurrencySymbol")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<decimal>("EmissionVariationRange")
                         .HasColumnType("TEXT");
 
@@ -1065,6 +1150,9 @@ namespace CarbonSim.Data.Migrations
                     b.PrimitiveCollection<string>("FreeAllocationShareByYear")
                         .HasColumnType("TEXT");
 
+                    b.Property<decimal>("GovernmentReservePercent")
+                        .HasColumnType("TEXT");
+
                     b.Property<decimal>("GovernmentReserveToAuctionPercent")
                         .HasColumnType("TEXT");
 
@@ -1077,7 +1165,13 @@ namespace CarbonSim.Data.Migrations
                     b.Property<decimal?>("MarketOrderVariationLimit")
                         .HasColumnType("TEXT");
 
+                    b.Property<decimal?>("OffsetCarryOverLimit")
+                        .HasColumnType("TEXT");
+
                     b.Property<decimal>("OffsetUsageLimit")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("OffsetsFromOtherSystemsLimit")
                         .HasColumnType("TEXT");
 
                     b.Property<bool>("OtcAccess")
@@ -1154,8 +1248,17 @@ namespace CarbonSim.Data.Migrations
                     b.Property<Guid>("SimulationId")
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("TradingSystemId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Name")
                         .HasMaxLength(120)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("AiDifficulty")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal?>("AiShare")
                         .HasColumnType("TEXT");
 
                     b.Property<decimal>("EmissionShare")
@@ -1167,7 +1270,10 @@ namespace CarbonSim.Data.Migrations
                     b.Property<decimal?>("FreeAllocationShare")
                         .HasColumnType("TEXT");
 
-                    b.HasKey("SimulationId", "Name");
+                    b.Property<decimal?>("IntensityBenchmark")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("SimulationId", "TradingSystemId", "Name");
 
                     b.ToTable("Sectors", (string)null);
                 });
@@ -1256,9 +1362,6 @@ namespace CarbonSim.Data.Migrations
 
                     b.HasKey("SimulationId", "TradingSystemId");
 
-                    b.HasIndex("SimulationId")
-                        .IsUnique();
-
                     b.ToTable("TradingSystems", (string)null);
                 });
 
@@ -1303,6 +1406,28 @@ namespace CarbonSim.Data.Migrations
                     b.ToTable("UnitAllocationYears", (string)null);
                 });
 
+            modelBuilder.Entity("CarbonSim.Data.Persistence.UnitAllotmentRecord", b =>
+                {
+                    b.Property<Guid>("SimulationId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("UnitId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ProductKind")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Vintage")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("Volume")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("SimulationId", "UnitId", "ProductKind", "Vintage");
+
+                    b.ToTable("UnitAllotments", (string)null);
+                });
+
             modelBuilder.Entity("CarbonSim.Data.Persistence.UnitRecord", b =>
                 {
                     b.Property<Guid>("SimulationId")
@@ -1313,6 +1438,9 @@ namespace CarbonSim.Data.Migrations
 
                     b.Property<bool>("AllowReimplement")
                         .HasColumnType("INTEGER");
+
+                    b.Property<decimal?>("AnnualOutput")
+                        .HasColumnType("TEXT");
 
                     b.Property<bool>("AutoTrade")
                         .HasColumnType("INTEGER");
@@ -1343,9 +1471,9 @@ namespace CarbonSim.Data.Migrations
 
             modelBuilder.Entity("CarbonSim.Data.Persistence.AbatementMenuRecord", b =>
                 {
-                    b.HasOne("CarbonSim.Data.Persistence.SectorRecord", null)
+                    b.HasOne("CarbonSim.Data.Persistence.SimulationRecord", null)
                         .WithMany()
-                        .HasForeignKey("SimulationId", "Sector")
+                        .HasForeignKey("SimulationId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
@@ -1370,33 +1498,33 @@ namespace CarbonSim.Data.Migrations
 
             modelBuilder.Entity("CarbonSim.Data.Persistence.AuctionAwardRecord", b =>
                 {
-                    b.HasOne("CarbonSim.Data.Persistence.AuctionResultRecord", null)
+                    b.HasOne("CarbonSim.Data.Persistence.SimulationRecord", null)
                         .WithMany()
-                        .HasForeignKey("SimulationId", "Year", "Sequence", "Vintage")
+                        .HasForeignKey("SimulationId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
             modelBuilder.Entity("CarbonSim.Data.Persistence.AuctionBidRecord", b =>
                 {
-                    b.HasOne("CarbonSim.Data.Persistence.CompanyRecord", null)
+                    b.HasOne("CarbonSim.Data.Persistence.SimulationRecord", null)
                         .WithMany()
-                        .HasForeignKey("SimulationId", "CompanyId")
+                        .HasForeignKey("SimulationId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("CarbonSim.Data.Persistence.AuctionRecord", null)
+                    b.HasOne("CarbonSim.Data.Persistence.CompanyRecord", null)
                         .WithMany()
-                        .HasForeignKey("SimulationId", "Year", "Sequence")
+                        .HasForeignKey("SimulationId", "CompanyId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
             modelBuilder.Entity("CarbonSim.Data.Persistence.AuctionLotRecord", b =>
                 {
-                    b.HasOne("CarbonSim.Data.Persistence.AuctionRecord", null)
+                    b.HasOne("CarbonSim.Data.Persistence.SimulationRecord", null)
                         .WithMany()
-                        .HasForeignKey("SimulationId", "Year", "Sequence")
+                        .HasForeignKey("SimulationId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
@@ -1412,18 +1540,18 @@ namespace CarbonSim.Data.Migrations
 
             modelBuilder.Entity("CarbonSim.Data.Persistence.AuctionRejectedBidRecord", b =>
                 {
-                    b.HasOne("CarbonSim.Data.Persistence.AuctionResultRecord", null)
+                    b.HasOne("CarbonSim.Data.Persistence.SimulationRecord", null)
                         .WithMany()
-                        .HasForeignKey("SimulationId", "Year", "Sequence", "Vintage")
+                        .HasForeignKey("SimulationId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
             modelBuilder.Entity("CarbonSim.Data.Persistence.AuctionResultRecord", b =>
                 {
-                    b.HasOne("CarbonSim.Data.Persistence.AuctionRecord", null)
+                    b.HasOne("CarbonSim.Data.Persistence.SimulationRecord", null)
                         .WithMany()
-                        .HasForeignKey("SimulationId", "Year", "Sequence")
+                        .HasForeignKey("SimulationId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
@@ -1439,9 +1567,9 @@ namespace CarbonSim.Data.Migrations
 
             modelBuilder.Entity("CarbonSim.Data.Persistence.BookTradeRecord", b =>
                 {
-                    b.HasOne("CarbonSim.Data.Persistence.OrderBookRecord", null)
+                    b.HasOne("CarbonSim.Data.Persistence.SimulationRecord", null)
                         .WithMany()
-                        .HasForeignKey("SimulationId", "ProductKind", "Vintage")
+                        .HasForeignKey("SimulationId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
@@ -1531,12 +1659,6 @@ namespace CarbonSim.Data.Migrations
                         .HasForeignKey("SimulationId", "OwnerPlayerId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
-
-                    b.HasOne("CarbonSim.Data.Persistence.SectorRecord", null)
-                        .WithMany()
-                        .HasForeignKey("SimulationId", "Sector")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
                 });
 
             modelBuilder.Entity("CarbonSim.Data.Persistence.ExchangeRecord", b =>
@@ -1559,7 +1681,7 @@ namespace CarbonSim.Data.Migrations
 
             modelBuilder.Entity("CarbonSim.Data.Persistence.GovernmentIssuedRecord", b =>
                 {
-                    b.HasOne("CarbonSim.Data.Persistence.GovernmentRecord", null)
+                    b.HasOne("CarbonSim.Data.Persistence.SimulationRecord", null)
                         .WithMany()
                         .HasForeignKey("SimulationId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1577,7 +1699,7 @@ namespace CarbonSim.Data.Migrations
 
             modelBuilder.Entity("CarbonSim.Data.Persistence.GovernmentReserveRecord", b =>
                 {
-                    b.HasOne("CarbonSim.Data.Persistence.GovernmentRecord", null)
+                    b.HasOne("CarbonSim.Data.Persistence.SimulationRecord", null)
                         .WithMany()
                         .HasForeignKey("SimulationId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1637,7 +1759,7 @@ namespace CarbonSim.Data.Migrations
 
             modelBuilder.Entity("CarbonSim.Data.Persistence.OrderBookRecord", b =>
                 {
-                    b.HasOne("CarbonSim.Data.Persistence.ExchangeRecord", null)
+                    b.HasOne("CarbonSim.Data.Persistence.SimulationRecord", null)
                         .WithMany()
                         .HasForeignKey("SimulationId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1725,8 +1847,8 @@ namespace CarbonSim.Data.Migrations
             modelBuilder.Entity("CarbonSim.Data.Persistence.TradingSystemRecord", b =>
                 {
                     b.HasOne("CarbonSim.Data.Persistence.SimulationRecord", null)
-                        .WithOne("TradingSystem")
-                        .HasForeignKey("CarbonSim.Data.Persistence.TradingSystemRecord", "SimulationId")
+                        .WithMany("TradingSystems")
+                        .HasForeignKey("SimulationId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
@@ -1749,6 +1871,15 @@ namespace CarbonSim.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("CarbonSim.Data.Persistence.UnitAllotmentRecord", b =>
+                {
+                    b.HasOne("CarbonSim.Data.Persistence.UnitRecord", null)
+                        .WithMany()
+                        .HasForeignKey("SimulationId", "UnitId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("CarbonSim.Data.Persistence.UnitRecord", b =>
                 {
                     b.HasOne("CarbonSim.Data.Persistence.CompanyRecord", null)
@@ -1760,7 +1891,7 @@ namespace CarbonSim.Data.Migrations
 
             modelBuilder.Entity("CarbonSim.Data.Persistence.SimulationRecord", b =>
                 {
-                    b.Navigation("TradingSystem");
+                    b.Navigation("TradingSystems");
                 });
 
             modelBuilder.Entity("CarbonSim.Data.Persistence.TradingSystemRecord", b =>

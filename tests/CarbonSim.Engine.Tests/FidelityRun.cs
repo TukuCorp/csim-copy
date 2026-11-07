@@ -66,7 +66,10 @@ internal sealed record FidelityMeasurements(
     int ShortCompaniesYearOne,
     IReadOnlyList<YearSupply> Supply,
     string ActionDigest,
-    int ActionCount)
+    int ActionCount,
+    int FractionalTrades,
+    int FractionalBids,
+    int FractionalSettlements)
 {
     public string ToMarkdown()
     {
@@ -84,6 +87,7 @@ internal sealed record FidelityMeasurements(
         text.AppendLine(CultureInfo.InvariantCulture, $"- Compliant company-years: {CompliantCompanies} of {Companies * Years}");
         text.AppendLine(CultureInfo.InvariantCulture, $"- Bot cost of compliance per tonne: {BotMarginalCostMin:N2} to {BotMarginalCostMax:N2}");
         text.AppendLine(CultureInfo.InvariantCulture, $"- BotAction log: {ActionCount:N0} actions, sha256 {ActionDigest}");
+        text.AppendLine(CultureInfo.InvariantCulture, $"- Quantities that are not whole tonnes: trades {FractionalTrades}, auction bids {FractionalBids}, settlements {FractionalSettlements}");
 
         text.AppendLine();
         text.AppendLine("| Year | Resting bids | Resting asks | Resting volume | Exchange fills | Exchange volume | Exchange average price | Auction average price | Units penalised | Penalty value |");
@@ -211,7 +215,7 @@ internal static class FidelityRun
 
         run.EndSimulation();
 
-        return Measure(simulation, standing, booksByYear, supplyByYear, botLog);
+        return Measure(simulation, standing, booksByYear, supplyByYear, botLog, run.Auctions);
     }
 
     /// <summary>Every resting order across the exchange's books, by side.</summary>
@@ -305,7 +309,8 @@ internal static class FidelityRun
         Standing standing,
         IReadOnlyList<(int Bids, int Asks, decimal Volume)> booksByYear,
         IReadOnlyList<YearSupply> supplyByYear,
-        IReadOnlyList<BotAction> botLog)
+        IReadOnlyList<BotAction> botLog,
+        AuctionSchedule schedule)
     {
         Parameters parameters = simulation.Rules;
         MarketJournal journal = simulation.Journal;
@@ -358,6 +363,12 @@ internal static class FidelityRun
             return held > standing.Emissions(company, 1);
         });
         (int actionCount, string actionDigest) = BotLog.Summarise(botLog);
+        int fractionalTrades = journal.Trades.Count(trade => trade.Volume != decimal.Truncate(trade.Volume));
+        int fractionalBids = schedule.Auctions.Sum(auction => auction.Bids.Count(bid => bid.Volume != decimal.Truncate(bid.Volume)));
+        int fractionalSettlements = simulation.Compliance.Results.Count(result =>
+            result.AllowancesSurrendered != decimal.Truncate(result.AllowancesSurrendered)
+            || result.OffsetsSurrendered != decimal.Truncate(result.OffsetsSurrendered)
+            || result.Banked != decimal.Truncate(result.Banked));
 
         return new FidelityMeasurements(
             simulation.Units.Count,
@@ -396,7 +407,10 @@ internal static class FidelityRun
             simulation.Companies.Count - longCompanies,
             supplyByYear,
             actionDigest,
-            actionCount);
+            actionCount,
+            fractionalTrades,
+            fractionalBids,
+            fractionalSettlements);
     }
 
     private static decimal AverageFor(Simulation simulation, int vintage)

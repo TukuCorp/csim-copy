@@ -21,7 +21,7 @@ else
                     <tr><th>@Strings["Product"]</th><th>@Strings["ThisYear"]</th><th>@Strings["ToDate"]</th></tr>
                 </thead>
                 <tbody>
-                    @foreach (SystemReportRow row in SystemReportRows.For(Strings, run.ThisYear, run.ToDate, run.TotalOffsetsAvailable))
+                    @foreach (SystemReportRow row in SystemReportRows.For(Strings, run.ThisYear, run.ToDate, run.TotalOffsetsAvailable, run.ReserveWithheldThisYear, run.ReserveWithheldToDate))
                     {
                         <tr><td>@row.Label</td><td>@row.ThisYear</td><td>@row.ToDate</td></tr>
                     }
@@ -100,6 +100,7 @@ else
 
         <section class="card wide" tabindex="0">
             <h2>@Strings["EndOfYearCompanyReport"]</h2>
+            <p><a class="button ghost small-button" href="@Csv(AdminReport.CompanyReports)">@Strings["AdminExportCsv"]</a></p>
             <label>
                 @Strings["Company"]
                 <select id="admin-company-report-company" @bind="_reportCompany">
@@ -122,6 +123,8 @@ else
                         <th>@Strings["Company"]</th>
                         <th>@Strings["BaselineEmissions"]</th>
                         <th>@Strings["FreeAllowancesThisYear"]</th>
+                        <th>@Strings["AllowancesAllotted"]</th>
+                        <th>@Strings["OffsetsAllotted"]</th>
                         <th>@Strings["ForecastEmissions"]</th>
                         <th>@Strings["EmissionReductions"]</th>
                         <th>@Strings["Abatement"]</th>
@@ -135,6 +138,8 @@ else
                             <td>@unit.Company</td>
                             <td>@Display.Tonnes(unit.BaselineEmissions)</td>
                             <td>@Display.Tonnes(unit.FreeAllocation)</td>
+                            <td>@Display.Tonnes(unit.AllowanceAllotted)</td>
+                            <td>@Display.Tonnes(unit.OffsetAllotted)</td>
                             <td>@Display.Tonnes(unit.ForecastEmissions)</td>
                             <td>@Display.Tonnes(unit.Reduction)</td>
                             <td>@unit.ImplementedCount</td>

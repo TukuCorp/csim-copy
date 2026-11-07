@@ -1,13 +1,15 @@
-@page "/admin/setup"
+﻿@page "/admin/setup"
 @layout AdminLayout
 @using CarbonSim.Engine.Bots
 @using CarbonSim.Engine.Domain
 @using CarbonSim.Engine.Scenarios
+@using CarbonSim.Web.Currency
 @inject IStringLocalizer<SharedStrings> Strings
 @inject IAdminSession Session
 @inject AdminContext Context
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
+@inject ExerciseCurrencyCatalog CurrencyCatalog
 
 <PageTitle>@Strings["AdminSetup"]</PageTitle>
 <h1>@Strings["AdminSetup"]</h1>
@@ -98,6 +100,13 @@ else
                     </dd>
                 </div>
                 <div>
+                    <dt><label for="setup-reserve-withheld">@Strings["GovernmentReservePercent"]</label></dt>
+                    <dd>
+                        <input id="setup-reserve-withheld" type="text" inputmode="decimal" value="@Percent(Draft.Parameters.GovernmentReservePercent)" @onchange="e => SetPercent(e.Value?.ToString(), v => Draft.Parameters.GovernmentReservePercent = v)" />
+                        <span class="muted small hint">@Strings["SetupPercentHint"]</span>
+                    </dd>
+                </div>
+                <div>
                     <dt><label for="setup-forward-vintage">@Strings["ForwardVintageShare"]</label></dt>
                     <dd>
                         <input id="setup-forward-vintage" type="text" inputmode="decimal" value="@Percent(Draft.Parameters.ForwardVintageShare)" @onchange="e => SetPercent(e.Value?.ToString(), v => Draft.Parameters.ForwardVintageShare = v)" />
@@ -177,6 +186,14 @@ else
                         <span class="muted small hint">@Strings["SetupPercentHint"]</span>
                     </dd>
                 </div>
+                @* A blank box leaves the limit off, which is how every run played before it existed. *@
+                <div>
+                    <dt><label for="setup-offset-carry-over">@Strings["OffsetCarryOverLimit"]</label></dt>
+                    <dd>
+                        <input id="setup-offset-carry-over" type="text" inputmode="decimal" @bind="Draft.Parameters.OffsetCarryOverLimit" @bind:culture="CultureInfo.CurrentCulture" />
+                        <span class="muted small hint">@Strings["SetupOffsetCarryOverHint"]</span>
+                    </dd>
+                </div>
                 <div><dt><label for="setup-penalty">@Strings["PenaltyPerTonne"]</label></dt><dd><input id="setup-penalty" type="text" inputmode="decimal" @bind="Draft.Parameters.PenaltyPerTonne" @bind:culture="CultureInfo.CurrentCulture" /></dd></div>
                 <div><dt><label for="setup-penalty-multiplier">@Strings["CarbonPenaltyMultiplier"]</label></dt><dd><input id="setup-penalty-multiplier" type="text" inputmode="decimal" @bind="Draft.Parameters.CarbonPenaltyMultiplier" @bind:culture="CultureInfo.CurrentCulture" /></dd></div>
                 <div><dt><label for="setup-penalty-debit">@Strings["PenaltyAllowanceDebit"]</label></dt><dd><input id="setup-penalty-debit" type="text" inputmode="decimal" @bind="Draft.Parameters.PenaltyAllowanceDebit" @bind:culture="CultureInfo.CurrentCulture" /></dd></div>
@@ -222,6 +239,25 @@ else
                         <input id="setup-interest" type="text" inputmode="decimal" value="@Percent(Draft.Parameters.OverdraftInterestRate)" @onchange="e => SetPercent(e.Value?.ToString(), v => Draft.Parameters.OverdraftInterestRate = v)" />
                         <span class="muted small hint">@Strings["SetupPercentHint"]</span>
                     </dd>
+                </div>
+                @* One exercise, one money: the code and sign travel with the run, so a later
+                   exercise may play in dong while this one stays in dollars. Empty boxes take
+                   the host display currency the page opened with. *@
+                <div>
+                    <dt><label for="setup-currency-code">@Strings["CurrencyCode"]</label></dt>
+                    <dd>
+                        @* The console's own list of currencies (admin #38); picking one takes its sign. *@
+                        <select id="setup-currency-code" @bind="Draft.Parameters.CurrencyCode" @bind:after="ApplyCurrency">
+                            @foreach (ExerciseCurrency currency in Currencies())
+                            {
+                                <option value="@currency.Code">@currency.Label</option>
+                            }
+                        </select>
+                    </dd>
+                </div>
+                <div>
+                    <dt><label for="setup-currency-symbol">@Strings["CurrencySymbol"]</label></dt>
+                    <dd><input id="setup-currency-symbol" type="text" placeholder="@Display.Currency.Symbol" @bind="Draft.Parameters.CurrencySymbol" /></dd>
                 </div>
             </dl>
         </section>
@@ -287,8 +323,77 @@ else
             </div>
         </section>
 
+        @* A run with several trading systems is designed here: each system keeps its own rules,
+           sectors and companies, and a company is moved between systems rather than shared. *@
+        <section class="card wide" tabindex="0" id="setup-systems">
+            <h2>@Strings["TradingSystems"]</h2>
+            <p class="muted small">@Strings["TradingSystemsHint"]</p>
+            <table class="grid">
+                <thead>
+                    <tr>
+                        <th>@Strings["SystemName"]</th>
+                        <th>@Strings["Companies"]</th>
+                        <th></th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (DraftSystem system in Draft.AllSystems)
+                    {
+                        int systemId = system.Id ?? 1;
+                        int systemCompanies = systemId == 1 ? Draft.Companies.Count : system.Companies.Count;
+
+                        <tr>
+                            <td><label class="sr-only" for="@($"setup-system-{systemId}-name")">@Strings["SystemName"]</label><input id="@($"setup-system-{systemId}-name")" type="text" value="@system.Name" @onchange="e => RenameSystem(systemId, e.Value?.ToString())" /></td>
+                            <td>@systemCompanies</td>
+                            <td><button class="button ghost small-button" id="@($"setup-system-{systemId}-duplicate")" @onclick="() => DuplicateSystem(systemId)">@Strings["DuplicateSystem"]</button></td>
+                            <td><button class="button ghost small-button" id="@($"setup-system-{systemId}-delete")" disabled="@(systemId == 1)" @onclick="() => RemoveSystem(systemId)">@Strings["DeleteSystem"]</button></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <div class="segments">
+                <label for="setup-new-system-name">@Strings["SystemName"]<input id="setup-new-system-name" type="text" @bind="_newSystemName" /></label>
+                <button class="button ghost small-button" id="setup-add-system" disabled="@string.IsNullOrWhiteSpace(_newSystemName)" @onclick="AddSystem">@Strings["AddSystem"]</button>
+            </div>
+            @if (Draft.Systems.Count > 0)
+            {
+                <table class="grid">
+                    <thead>
+                        <tr>
+                            <th>@Strings["AdminCompanyName"]</th>
+                            <th>@Strings["AssignCompanyToSystem"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (DraftSystem listed in Draft.AllSystems)
+                        {
+                            int listedId = listed.Id ?? 1;
+
+                            @foreach (DraftCompany listedCompany in listed.Companies)
+                            {
+                                <tr>
+                                    <td>@listedCompany.Name</td>
+                                    <td>
+                                        <label class="sr-only" for="@($"setup-company-system-{listedCompany.Name}")">@Strings["AssignCompanyToSystem"]</label>
+                                        <select id="@($"setup-company-system-{listedCompany.Name}")" value="@listedId" @onchange="e => AssignCompany(listedCompany, e.Value?.ToString())">
+                                            @foreach (DraftSystem target in Draft.AllSystems)
+                                            {
+                                                <option value="@(target.Id ?? 1)">@target.Name</option>
+                                            }
+                                        </select>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            }
+        </section>
+
         <section class="card wide" tabindex="0">
             <h2>@Strings["Units"]</h2>
+
             <table class="grid">
                 <thead>
                     <tr>
@@ -296,6 +401,7 @@ else
                         <th>@Strings["UnitName"]</th>
                         <th>@Strings["BaselineEmissions"]</th>
                         <th>@Strings["NormalOperatingProfit"]</th>
+                        <th>@Strings["AnnualOutput"]</th>
                         <th>@Strings["MaximumQuantityOfAbatement"]</th>
                         <th>@Strings["AllowReimplement"]</th>
                         <th></th>
@@ -317,6 +423,7 @@ else
                                 <td><label class="sr-only" for="@(unitId + "-name")">@Strings["UnitName"]</label><input id="@(unitId + "-name")" type="text" @bind="unit.Name" /></td>
                                 <td><label class="sr-only" for="@(unitId + "-baseline")">@Strings["BaselineEmissions"]</label><input id="@(unitId + "-baseline")" type="text" inputmode="decimal" @bind="unit.BaselineEmissions" @bind:culture="CultureInfo.CurrentCulture" /></td>
                                 <td><label class="sr-only" for="@(unitId + "-profit")">@Strings["NormalOperatingProfit"]</label><input id="@(unitId + "-profit")" type="text" inputmode="decimal" @bind="unit.NormalOperatingProfit" @bind:culture="CultureInfo.CurrentCulture" /></td>
+                                <td><label class="sr-only" for="@(unitId + "-output")">@Strings["AnnualOutput"]</label><input id="@(unitId + "-output")" type="text" inputmode="decimal" @bind="unit.AnnualOutput" @bind:culture="CultureInfo.CurrentCulture" /></td>
                                 <td><label class="sr-only" for="@(unitId + "-max-abatement")">@Strings["MaximumQuantityOfAbatement"]</label><input id="@(unitId + "-max-abatement")" type="text" inputmode="decimal" placeholder="100%" value="@Percent(unit.MaximumAbatementShare)" @onchange="e => SetOptionalPercent(e.Value?.ToString(), v => unit.MaximumAbatementShare = v)" /></td>
                                 <td><label class="sr-only" for="@(unitId + "-reimplement")">@Strings["AllowReimplement"]</label><input id="@(unitId + "-reimplement")" type="checkbox" checked="@(unit.AllowReimplement ?? false)" @onchange="e => unit.AllowReimplement = e.Value is true" /></td>
                                 <td><button class="button ghost small-button" id="@(unitId + "-abatement")" @onclick="() => ToggleUnitAbatement(unit)">@Strings["UnitAbatementConfiguration"] (@(unit.AbatementOptions?.Count ?? 0))</button></td>
@@ -328,7 +435,7 @@ else
                                 List<DraftAbatementOption> own = unit.AbatementOptions ?? [];
 
                                 <tr>
-                                    <td colspan="8">
+                                    <td colspan="9">
                                         <h3>@Strings["UnitAbatementConfigurationFor_X", unit.Name ?? string.Empty]</h3>
                                         <p class="muted small">@Strings["UnitAbatementHint"]</p>
                                         <table class="grid">
@@ -401,6 +508,21 @@ else
                     <label for="@sectorShareId">@Strings["AdminEmissionShare"]<input id="@sectorShareId" type="text" inputmode="decimal" step="0.01" @bind="sector.EmissionShare" @bind:culture="CultureInfo.CurrentCulture" /></label>
                     <label for="@sectorFreeShareId">@Strings["FreeAllowanceSectorAllocation"]<input id="@sectorFreeShareId" type="text" inputmode="decimal" placeholder="@Percent(Draft.Parameters.FreeAllocationShare)" value="@Percent(sector.FreeAllocationShare)" @onchange="e => SetOptionalPercent(e.Value?.ToString(), v => sector.FreeAllocationShare = v)" /></label>
                     <label for="@sectorVariationId">@Strings["EmissionVariationRange"]<input id="@sectorVariationId" type="text" inputmode="decimal" placeholder="@Percent(Draft.Parameters.EmissionVariationRange ?? 0m)" value="@Percent(sector.EmissionVariationRange)" @onchange="e => SetOptionalPercent(e.Value?.ToString(), v => sector.EmissionVariationRange = v)" /></label>
+                    @* An intensity target replaces the sector cake: benchmark tonnes per unit of
+                       output times each unit output below. The AI share is deterministic: Apply
+                       hands the first companies in draft order to the bots. *@
+                    <label for="@($"setup-sector-{s}-benchmark")">@Strings["IntensityBenchmark"]<input id="@($"setup-sector-{s}-benchmark")" type="text" inputmode="decimal" @bind="sector.IntensityBenchmark" @bind:culture="CultureInfo.CurrentCulture" /></label>
+                    <label for="@($"setup-sector-{s}-ai-share")">@Strings["AiShare"]<input id="@($"setup-sector-{s}-ai-share")" type="text" inputmode="decimal" placeholder="@Percent(0m)" value="@Percent(sector.AiShare)" @onchange="e => SetOptionalPercent(e.Value?.ToString(), v => sector.AiShare = v)" /></label>
+                    <label for="@($"setup-sector-{s}-ai-difficulty")">@Strings["AIDifficulty"]
+                        <select id="@($"setup-sector-{s}-ai-difficulty")" value="@sector.AiDifficulty" @onchange="e => sector.AiDifficulty = string.IsNullOrWhiteSpace(e.Value?.ToString()) ? null : e.Value?.ToString()">
+                            <option value="">@Strings["ExerciseDefault"]</option>
+                            @foreach (BotDifficulty level in Enum.GetValues<BotDifficulty>())
+                            {
+                                <option value="@level">@Strings["AiDifficulty" + level]</option>
+                            }
+                        </select>
+                    </label>
+                    <button class="button ghost small-button" id="@($"setup-sector-{s}-apply-ai")" @onclick="() => ApplyAiDistribution(sector)">@Strings["ApplyAiDistribution"]</button>
 
                     <table class="grid">
                         <thead>
@@ -487,6 +609,7 @@ else
     private List<string> _errors = [];
     private bool _registrationOpen;
     private string _pin = string.Empty;
+    private string _newSystemName = string.Empty;
     private decimal? _allCapital;
     private decimal? _allCredit;
     private decimal? _auctionShare;
@@ -503,12 +626,44 @@ else
 
     private ScenarioDraft? Draft => _draft;
 
+    /// <summary>
+    /// The currencies the console offers, plus the draft's own code where the list no longer carries
+    /// it, so opening an old draft shows its money rather than silently switching the exercise to
+    /// whichever currency happens to be first.
+    /// </summary>
+    private IReadOnlyList<ExerciseCurrency> Currencies()
+    {
+        IReadOnlyList<ExerciseCurrency> entries = CurrencyCatalog.Entries();
+        string? chosen = Draft?.Parameters.CurrencyCode;
+
+        return chosen is { Length: > 0 } code
+            && entries.All(entry => !string.Equals(entry.Code, code, StringComparison.OrdinalIgnoreCase))
+                ? [.. entries, new ExerciseCurrency(code, Draft?.Parameters.CurrencySymbol ?? string.Empty, 2)]
+                : entries;
+    }
+
+    /// <summary>Takes the sign of the currency the trainer picked; the sign stays editable beside it.</summary>
+    private void ApplyCurrency()
+    {
+        if (Draft is { } draft && CurrencyCatalog.Find(draft.Parameters.CurrencyCode) is { } currency)
+        {
+            draft.Parameters.CurrencySymbol = currency.Symbol;
+        }
+    }
+
     protected override async Task OnInitializedAsync()
     {
         await Context.AttachAsync(null);
         _registrationOpen = Context.Snapshot.Registration.Open;
         _pin = Context.Snapshot.Registration.Pin;
         _draft = await Session.SetupDraftAsync();
+        // A draft that says nothing about money plays in the host display currency: the code
+        // and sign travel with the run from here, so the setup boxes always show what applies.
+        if (_draft?.Parameters is { CurrencyCode: null } parameters)
+        {
+            parameters.CurrencyCode = Display.Currency.Code;
+            parameters.CurrencySymbol = Display.Currency.Symbol;
+        }
         _auctionShare = AuctionShareOf(_draft);
     }
 
@@ -636,6 +791,41 @@ else
         }
     }
 
+    /// <summary>
+    /// Hands the sector AI share to the draft: the first companies in draft order go to the
+    /// bots, the rest stay with people. Deterministic by construction, because the loader hands
+    /// out ids in file order: the lowest ids go first. Assumption: a share of a count that does
+    /// not divide rounds to the nearest whole company.
+    /// </summary>
+    private void ApplyAiDistribution(DraftSector sector)
+    {
+        if (Draft is null || string.IsNullOrWhiteSpace(sector.Name) || sector.AiShare is not { } share)
+        {
+            return;
+        }
+
+        List<DraftCompany> inSector = [.. Draft.Companies.Where(company => company.Sector == sector.Name)];
+        int bots = Math.Clamp((int)Math.Round(share * inSector.Count, MidpointRounding.AwayFromZero), 0, inSector.Count);
+
+        for (int index = 0; index < inSector.Count; index++)
+        {
+            inSector[index].OwnerKind = index < bots ? "ai" : "human";
+        }
+    }
+
+    private void ApplyAllAiDistributions()
+    {
+        if (Draft is null)
+        {
+            return;
+        }
+
+        foreach (DraftSector sector in Draft.Sectors)
+        {
+            ApplyAiDistribution(sector);
+        }
+    }
+
     /// <summary>Adds a sector with no share yet, and a growth band for it, so the draft still covers every sector.</summary>
     private void AddSector()
     {
@@ -651,7 +841,67 @@ else
         _newSectorName = string.Empty;
     }
 
-    /// <summary>Adds a company in the first sector, run by a person, with the first company's finances.</summary>
+    /// <summary>
+    /// Runs one of the systems-card edits, showing a refusal rather than throwing at the screen. A
+    /// system that still has companies, or the last system of the exercise, is refused by the draft.
+    /// </summary>
+    private void SystemEdit(Action edit)
+    {
+        if (Draft is null)
+        {
+            return;
+        }
+
+        try
+        {
+            _errors = [];
+            edit();
+        }
+        catch (InvalidOperationException exception)
+        {
+            _errors = [exception.Message];
+        }
+    }
+
+    private void AddSystem()
+    {
+        string name = _newSystemName.Trim();
+
+        if (name.Length == 0)
+        {
+            return;
+        }
+
+        SystemEdit(() =>
+        {
+            Draft!.AddSystem(name);
+            _newSystemName = string.Empty;
+        });
+    }
+
+    private void RenameSystem(int systemId, string? name) =>
+        SystemEdit(() => Draft!.RenameSystem(systemId, string.IsNullOrWhiteSpace(name) ? $"System {systemId}" : name.Trim()));
+
+    private void DuplicateSystem(int systemId) =>
+        SystemEdit(() =>
+        {
+            DraftSystem source = Draft!.AllSystems.Single(system => (system.Id ?? 1) == systemId);
+            int number = Draft.AllSystems.Count + 1;
+
+            Draft.DuplicateSystem(systemId, $"{(string.IsNullOrWhiteSpace(source.Name) ? "System" : source.Name)} ({number})");
+        });
+
+    private void RemoveSystem(int systemId) => SystemEdit(() => Draft!.DeleteSystem(systemId));
+
+    private void AssignCompany(DraftCompany company, string? value)
+    {
+        if (int.TryParse(value, out int systemId))
+        {
+            SystemEdit(() => Draft!.AssignCompany(company, systemId));
+        }
+    }
+
+
     private void AddCompany()
     {
         string name = _newCompanyName.Trim();
@@ -787,6 +1037,9 @@ else
         }
 
         _errors = [];
+
+        // A share the trainer set but never applied still counts: creating applies every one.
+        ApplyAllAiDistributions();
 
         try
         {

@@ -91,6 +91,37 @@ public sealed class ImplementedAbatement
         return CumulativeNetIn(year) >= 0m ? AbatementStatus.InProfit : AbatementStatus.Operating;
     }
 
+    /// <summary>
+    /// The project's life up to the end of a year, as a timeline draws it: built from the moment it
+    /// was bought, then running to the end of its lifetime. It counts as in profit from the start of
+    /// the first year <see cref="StatusIn"/> says so. The build ends at the exact point it ends, where
+    /// the status goes by whole years: in the year a build finishes the status already reads Operating.
+    /// </summary>
+    public IReadOnlyList<AbatementPhase> PhasesThrough(int lastYear)
+    {
+        decimal runEnds = lastYear + 1m;
+        decimal runningEnds = Math.Min(StartsAt + Option.LifetimeYears, runEnds);
+        decimal profitFrom = runningEnds;
+
+        for (int year = OperatingFromYear; year <= Math.Min(ExpiresAfterYear, lastYear); year++)
+        {
+            if (StatusIn(year) == AbatementStatus.InProfit)
+            {
+                profitFrom = Math.Max(StartsAt, year);
+                break;
+            }
+        }
+
+        AbatementPhase[] phases =
+        [
+            new(AbatementStatus.Building, StartsAt - Option.ImplementationYears, Math.Min(StartsAt, runEnds)),
+            new(AbatementStatus.Operating, StartsAt, profitFrom),
+            new(AbatementStatus.InProfit, profitFrom, runningEnds),
+        ];
+
+        return [.. phases.Where(phase => phase.To > phase.From)];
+    }
+
     /// <summary>Tonnes CO2e the project removes in a year; zero while building or after expiry.</summary>
     public decimal ReductionIn(int year)
     {

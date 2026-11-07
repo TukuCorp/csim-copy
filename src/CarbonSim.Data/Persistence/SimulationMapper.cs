@@ -1,4 +1,5 @@
 using CarbonSim.Engine.Market;
+using CarbonSim.Engine.Market.Exchange;
 using CarbonSim.Engine.Snapshot;
 
 namespace CarbonSim.Data.Persistence;
@@ -13,34 +14,102 @@ namespace CarbonSim.Data.Persistence;
 /// order they need and read back in it, and values the engine drew from its random stream are
 /// stored rather than recomputed, so loading a run never advances the stream.
 /// </remarks>
-public static class SimulationMapper
+public static partial class SimulationMapper
 {
+    /// <summary>
+    /// Turns the run into rows. Each system is mapped on its own and the bundles are put together, so
+    /// a run with one system produces exactly the rows it always did and a run with several keeps each
+    /// system's books apart under the same simulation.
+    /// </summary>
     public static SavedRun ToSavedRun(SimulationSnapshot snapshot)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
 
-        Guid id = snapshot.Id;
-        int systemId = snapshot.TradingSystem.Id;
-        ParametersSnapshot parameters = snapshot.TradingSystem.Parameters;
+        List<SavedRun> bundles =
+        [
+            .. snapshot.Systems.Select(system => ToSavedRun(snapshot.Id, system, snapshot.Players, snapshot.Clock, snapshot.Bots)),
+        ];
+
+        SavedRun first = bundles[0];
 
         return new SavedRun
         {
             Root = new SimulationRecord
             {
-                SimulationId = id,
+                SimulationId = snapshot.Id,
                 Name = snapshot.Name,
                 Seed = snapshot.Seed,
                 RandomState = snapshot.RandomState,
                 State = snapshot.State,
                 CurrentYear = snapshot.CurrentYear,
             },
+            TradingSystems = [.. bundles.SelectMany(bundle => bundle.TradingSystems)],
+            Parameters = [.. bundles.SelectMany(bundle => bundle.Parameters)],
+            BausGrowth = [.. bundles.SelectMany(bundle => bundle.BausGrowth)],
+            Sectors = [.. bundles.SelectMany(bundle => bundle.Sectors)],
+            AbatementMenu = [.. bundles.SelectMany(bundle => bundle.AbatementMenu)],
+            Players = first.Players,
+            Companies = [.. bundles.SelectMany(bundle => bundle.Companies)],
+            Units = [.. bundles.SelectMany(bundle => bundle.Units)],
+            AbatementOptions = [.. bundles.SelectMany(bundle => bundle.AbatementOptions)],
+            AllocationYears = [.. bundles.SelectMany(bundle => bundle.AllocationYears)],
+            UnitAllocations = [.. bundles.SelectMany(bundle => bundle.UnitAllocations)],
+            UnitAllocationYears = [.. bundles.SelectMany(bundle => bundle.UnitAllocationYears)],
+            ImplementedAbatements = [.. bundles.SelectMany(bundle => bundle.ImplementedAbatements)],
+            Shutdowns = [.. bundles.SelectMany(bundle => bundle.Shutdowns)],
+            LedgerAvailable = [.. bundles.SelectMany(bundle => bundle.LedgerAvailable)],
+            LedgerEscrowed = [.. bundles.SelectMany(bundle => bundle.LedgerEscrowed)],
+            LedgerGrantedYears = [.. bundles.SelectMany(bundle => bundle.LedgerGrantedYears)],
+            UnitAllotments = [.. bundles.SelectMany(bundle => bundle.UnitAllotments)],
+            Governments = [.. bundles.SelectMany(bundle => bundle.Governments)],
+            GovernmentReserves = [.. bundles.SelectMany(bundle => bundle.GovernmentReserves)],
+            GovernmentIssued = [.. bundles.SelectMany(bundle => bundle.GovernmentIssued)],
+            CashMovements = [.. bundles.SelectMany(bundle => bundle.CashMovements)],
+            Compliances = [.. bundles.SelectMany(bundle => bundle.Compliances)],
+            Fines = [.. bundles.SelectMany(bundle => bundle.Fines)],
+            Reconciled = [.. bundles.SelectMany(bundle => bundle.Reconciled)],
+            SurrenderInstructions = [.. bundles.SelectMany(bundle => bundle.SurrenderInstructions)],
+            JournalTrades = [.. bundles.SelectMany(bundle => bundle.JournalTrades)],
+            Exchanges = [.. bundles.SelectMany(bundle => bundle.Exchanges)],
+            OrderBooks = [.. bundles.SelectMany(bundle => bundle.OrderBooks)],
+            Orders = [.. bundles.SelectMany(bundle => bundle.Orders)],
+            BookTrades = [.. bundles.SelectMany(bundle => bundle.BookTrades)],
+            OtcOffers = [.. bundles.SelectMany(bundle => bundle.OtcOffers)],
+            Auctions = [.. bundles.SelectMany(bundle => bundle.Auctions)],
+            AuctionLots = [.. bundles.SelectMany(bundle => bundle.AuctionLots)],
+            AuctionBids = [.. bundles.SelectMany(bundle => bundle.AuctionBids)],
+            AuctionResults = [.. bundles.SelectMany(bundle => bundle.AuctionResults)],
+            AuctionAwards = [.. bundles.SelectMany(bundle => bundle.AuctionAwards)],
+            AuctionRejectedBids = [.. bundles.SelectMany(bundle => bundle.AuctionRejectedBids)],
+            Clock = first.Clock,
+            Bots = first.Bots,
+            BotUnits = first.BotUnits,
+            BotTriggerTimes = first.BotTriggerTimes,
+            BotTriggerDone = first.BotTriggerDone,
+            BotBidSections = first.BotBidSections,
+        };
+    }
+
+    /// <summary>One system's rows, built the way a whole single-system run used to be built.</summary>
+    private static SavedRun ToSavedRun(
+        Guid id,
+        SystemSnapshot system,
+        IReadOnlyList<PlayerSnapshot> players,
+        ClockSnapshot clock,
+        BotsSnapshot? bots)
+    {
+        int systemId = system.TradingSystem.Id;
+        ParametersSnapshot parameters = system.TradingSystem.Parameters;
+
+        return new SavedRun
+        {
             TradingSystems =
             [
                 new TradingSystemRecord
                 {
                     SimulationId = id,
                     TradingSystemId = systemId,
-                    Name = snapshot.TradingSystem.Name,
+                    Name = system.TradingSystem.Name,
                 },
             ],
             Parameters =
@@ -80,6 +149,11 @@ public static class SimulationMapper
             ForwardVintageShares = parameters.ForwardVintageShares is { Count: > 0 } forward ? [.. forward] : null,
             AutomaticBanking = parameters.AutomaticBanking,
             UnlimitedBudget = parameters.UnlimitedBudget,
+            CurrencyCode = parameters.CurrencyCode,
+            CurrencySymbol = parameters.CurrencySymbol,
+            OffsetCarryOverLimit = parameters.OffsetCarryOverLimit,
+            GovernmentReservePercent = parameters.GovernmentReservePercent,
+            OffsetsFromOtherSystemsLimit = parameters.OffsetsFromOtherSystemsLimit,
                     OverdraftInterestRate = parameters.OverdraftInterestRate,
                 },
             ],
@@ -98,23 +172,22 @@ public static class SimulationMapper
             ],
             Sectors =
             [
-                .. snapshot.Sectors.Select(
-                    sector => new SectorRecord
-                    {
-                        SimulationId = id,
+                .. system.Sectors.Select(
+                    sector => new SectorRecord { SimulationId = id, TradingSystemId = systemId,
                         Name = sector.Name,
                         EmissionShare = sector.EmissionShare,
                         FreeAllocationShare = sector.FreeAllocationShare,
                         EmissionVariationRange = sector.EmissionVariationRange,
+                        IntensityBenchmark = sector.IntensityBenchmark,
+                        AiShare = sector.AiShare,
+                        AiDifficulty = sector.AiDifficulty,
                     }),
             ],
             AbatementMenu =
             [
-                .. snapshot.Sectors.SelectMany(
+                .. system.Sectors.SelectMany(
                     sector => sector.AbatementMenu.Select(
-                        (entry, index) => new AbatementMenuRecord
-                        {
-                            SimulationId = id,
+                        (entry, index) => new AbatementMenuRecord { SimulationId = id, TradingSystemId = systemId,
                             Sector = sector.Name,
                             Code = entry.Code,
                             Ordinal = index,
@@ -128,7 +201,7 @@ public static class SimulationMapper
             ],
             Players =
             [
-                .. snapshot.Players.Select(
+                .. players.Select(
                     player => new PlayerRecord
                     {
                         SimulationId = id,
@@ -139,10 +212,8 @@ public static class SimulationMapper
             ],
             Companies =
             [
-                .. snapshot.Companies.Select(
-                    company => new CompanyRecord
-                    {
-                        SimulationId = id,
+                .. system.Companies.Select(
+                    company => new CompanyRecord { SimulationId = id, TradingSystemId = systemId,
                         CompanyId = company.Id,
                         Name = company.Name,
                         Sector = company.SectorName,
@@ -154,7 +225,7 @@ public static class SimulationMapper
             ],
             Units =
             [
-                .. snapshot.Units.Select(
+                .. system.Units.Select(
                     unit => new UnitRecord
                     {
                         SimulationId = id,
@@ -166,11 +237,12 @@ public static class SimulationMapper
                         AutoTrade = unit.AutoTrade,
                         MaximumAbatementShare = unit.MaximumAbatementShare,
                         AllowReimplement = unit.AllowReimplement,
+                        AnnualOutput = unit.AnnualOutput,
                     }),
             ],
             AbatementOptions =
             [
-                .. snapshot.Units.SelectMany(
+                .. system.Units.SelectMany(
                     unit => unit.AbatementOptions.Select(
                         (option, index) => new AbatementOptionRecord
                         {
@@ -188,18 +260,16 @@ public static class SimulationMapper
             ],
             AllocationYears =
             [
-                .. snapshot.Allocation.Caps.Select(
-                    (cap, index) => new AllocationYearRecord
-                    {
-                        SimulationId = id,
+                .. system.Allocation.Caps.Select(
+                    (cap, index) => new AllocationYearRecord { SimulationId = id, TradingSystemId = systemId,
                         Year = index + 1,
                         Cap = cap,
-                        FreeAllocation = snapshot.Allocation.FreeAllocation[index],
+                        FreeAllocation = system.Allocation.FreeAllocation[index],
                     }),
             ],
             UnitAllocations =
             [
-                .. snapshot.Allocation.Units.Select(
+                .. system.Allocation.Units.Select(
                     unit => new UnitAllocationRecord
                     {
                         SimulationId = id,
@@ -209,7 +279,7 @@ public static class SimulationMapper
             ],
             UnitAllocationYears =
             [
-                .. snapshot.Allocation.Units.SelectMany(
+                .. system.Allocation.Units.SelectMany(
                     unit => unit.FreeAllocation.Select(
                         (free, index) => new UnitAllocationYearRecord
                         {
@@ -223,7 +293,7 @@ public static class SimulationMapper
             ],
             ImplementedAbatements =
             [
-                .. snapshot.Abatements.Projects.Select(
+                .. system.Abatements.Projects.Select(
                     project => new ImplementedAbatementRecord
                     {
                         SimulationId = id,
@@ -238,7 +308,7 @@ public static class SimulationMapper
             ],
             Shutdowns =
             [
-                .. snapshot.Abatements.Shutdowns.Select(
+                .. system.Abatements.Shutdowns.Select(
                     shutdown => new ShutdownRecord
                     {
                         SimulationId = id,
@@ -248,19 +318,20 @@ public static class SimulationMapper
             ],
             LedgerAvailable =
             [
-                .. snapshot.Ledger.Available.Select(
+                .. system.Ledger.Available.Select(
                     balance => new LedgerAvailableRecord
                     {
                         SimulationId = id,
                         CompanyId = balance.CompanyId,
                         ProductKind = balance.Product.Kind,
                         Vintage = balance.Product.Vintage,
+                        OriginSystemId = balance.OriginSystemId,
                         Volume = balance.Volume,
                     }),
             ],
             LedgerEscrowed =
             [
-                .. snapshot.Ledger.Escrowed.Select(
+                .. system.Ledger.Escrowed.Select(
                     balance => new LedgerEscrowedRecord
                     {
                         SimulationId = id,
@@ -272,41 +343,51 @@ public static class SimulationMapper
             ],
             LedgerGrantedYears =
             [
-                .. snapshot.Ledger.GrantedYears.Select(
-                    year => new LedgerGrantedYearRecord { SimulationId = id, Year = year }),
+                .. system.Ledger.GrantedYears.Select(
+                    year => new LedgerGrantedYearRecord { SimulationId = id, TradingSystemId = systemId, Year = year }),
             ],
-            Government = new GovernmentRecord
-            {
-                SimulationId = id,
-                Revenue = snapshot.Government.Revenue,
-                HasIssued = snapshot.Government.HasIssued,
-            },
-            GovernmentReserves =
+            UnitAllotments =
             [
-                .. snapshot.Government.Reserve.Select(
-                    vintage => new GovernmentReserveRecord
+                .. (system.Allotments?.Rows ?? []).Select(
+                    allotment => new UnitAllotmentRecord
                     {
                         SimulationId = id,
+                        UnitId = allotment.UnitId,
+                        ProductKind = allotment.Product.Kind,
+                        Vintage = allotment.Product.Vintage,
+                        Volume = allotment.Volume,
+                    }),
+            ],
+            Governments =
+            [
+                new GovernmentRecord
+                {
+                    SimulationId = id,
+                    TradingSystemId = systemId,
+                    Revenue = system.Government.Revenue,
+                    HasIssued = system.Government.HasIssued,
+                },
+            ],
+            GovernmentReserves =
+            [
+                .. system.Government.Reserve.Select(
+                    vintage => new GovernmentReserveRecord { SimulationId = id, TradingSystemId = systemId,
                         Vintage = vintage.Vintage,
                         Volume = vintage.Volume,
                     }),
             ],
             GovernmentIssued =
             [
-                .. snapshot.Government.IssuedVolumes.Select(
-                    vintage => new GovernmentIssuedRecord
-                    {
-                        SimulationId = id,
+                .. system.Government.IssuedVolumes.Select(
+                    vintage => new GovernmentIssuedRecord { SimulationId = id, TradingSystemId = systemId,
                         Vintage = vintage.Vintage,
                         Volume = vintage.Volume,
                     }),
             ],
             CashMovements =
             [
-                .. snapshot.Cash.Movements.Select(
-                    movement => new CashMovementRecord
-                    {
-                        SimulationId = id,
+                .. system.Cash.Movements.Select(
+                    movement => new CashMovementRecord { SimulationId = id, TradingSystemId = systemId,
                         Sequence = movement.Sequence,
                         Year = movement.Year,
                         CompanyId = movement.CompanyId,
@@ -317,7 +398,7 @@ public static class SimulationMapper
             ],
             Compliances =
             [
-                .. snapshot.Compliance.Results.Select(
+                .. system.Compliance.Results.Select(
                     result => new CompanyComplianceRecord
                     {
                         SimulationId = id,
@@ -331,14 +412,14 @@ public static class SimulationMapper
                         Shortfall = result.Shortfall,
                         PenaltyCash = result.PenaltyCash,
                         PenaltyAllowanceDebit = result.PenaltyAllowanceDebit,
+                        OffsetsForfeited = result.OffsetsForfeited,
+                        OffsetsFromOtherSystems = result.OffsetsFromOtherSystems,
                     }),
             ],
             Fines =
             [
-                .. snapshot.Compliance.Fines.Select(
-                    fine => new FineRecord
-                    {
-                        SimulationId = id,
+                .. system.Compliance.Fines.Select(
+                    fine => new FineRecord { SimulationId = id, TradingSystemId = systemId,
                         FineId = fine.Id,
                         UnitId = fine.UnitId,
                         CompanyId = fine.CompanyId,
@@ -349,7 +430,7 @@ public static class SimulationMapper
             ],
             Reconciled =
             [
-                .. snapshot.Compliance.Reconciled.Select(
+                .. system.Compliance.Reconciled.Select(
                     reconciled => new ReconciledCompanyYearRecord
                     {
                         SimulationId = id,
@@ -359,7 +440,7 @@ public static class SimulationMapper
             ],
             SurrenderInstructions =
             [
-                .. (snapshot.Compliance.Instructions ?? []).Select(
+                .. (system.Compliance.Instructions ?? []).Select(
                     instruction => new SurrenderInstructionRecord
                     {
                         SimulationId = id,
@@ -372,10 +453,8 @@ public static class SimulationMapper
             ],
             JournalTrades =
             [
-                .. snapshot.Journal.Trades.Select(
-                    trade => new JournalTradeRecord
-                    {
-                        SimulationId = id,
+                .. system.Journal.Trades.Select(
+                    trade => new JournalTradeRecord { SimulationId = id, TradingSystemId = systemId,
                         Sequence = trade.Sequence,
                         Year = trade.Year,
                         Channel = trade.Channel,
@@ -388,13 +467,19 @@ public static class SimulationMapper
                         AtYearOffset = trade.AtYearOffset,
                     }),
             ],
-            Exchange = new ExchangeRecord { SimulationId = id, LastOrderId = snapshot.Exchange.LastOrderId },
+            Exchanges =
+            [
+                new ExchangeRecord
+                {
+                    SimulationId = id,
+                    TradingSystemId = systemId,
+                    LastOrderId = system.Exchange.LastOrderId,
+                },
+            ],
             OrderBooks =
             [
-                .. snapshot.Exchange.Books.Select(
-                    book => new OrderBookRecord
-                    {
-                        SimulationId = id,
+                .. system.Exchange.Books.Select(
+                    book => new OrderBookRecord { SimulationId = id, TradingSystemId = systemId,
                         ProductKind = book.Product.Kind,
                         Vintage = book.Product.Vintage,
                         LastTradePrice = book.LastTradePrice,
@@ -402,12 +487,11 @@ public static class SimulationMapper
             ],
             Orders =
             [
-                .. snapshot.Exchange.Books.SelectMany(
-                    book => book.RestingOrders.Select(
-                        order => new OrderRecord
-                        {
-                            SimulationId = id,
+                .. system.Exchange.Books.SelectMany(
+                    book => book.RestingOrders.Concat(book.ClosedOrders).Select(
+                        order => new OrderRecord { SimulationId = id, TradingSystemId = systemId,
                             OrderId = order.Id,
+                            Year = order.Year,
                             UnitId = order.UnitId,
                             CompanyId = order.CompanyId,
                             ProductKind = order.Product.Kind,
@@ -425,11 +509,9 @@ public static class SimulationMapper
             ],
             BookTrades =
             [
-                .. snapshot.Exchange.Books.SelectMany(
+                .. system.Exchange.Books.SelectMany(
                     book => book.Trades.Select(
-                        trade => new BookTradeRecord
-                        {
-                            SimulationId = id,
+                        trade => new BookTradeRecord { SimulationId = id, TradingSystemId = systemId,
                             ProductKind = trade.Product.Kind,
                             Vintage = trade.Product.Vintage,
                             Sequence = trade.Sequence,
@@ -441,10 +523,8 @@ public static class SimulationMapper
             ],
             OtcOffers =
             [
-                .. snapshot.Otc.Offers.Select(
-                    offer => new OtcOfferRecord
-                    {
-                        SimulationId = id,
+                .. system.Otc.Offers.Select(
+                    offer => new OtcOfferRecord { SimulationId = id, TradingSystemId = systemId,
                         OfferId = offer.Id,
                         SellerUnitId = offer.SellerUnitId,
                         BuyerUnitId = offer.BuyerUnitId,
@@ -454,14 +534,13 @@ public static class SimulationMapper
                         Volume = offer.Volume,
                         State = offer.State,
                         Year = offer.Year,
+                        GroupId = offer.GroupId,
                     }),
             ],
             Auctions =
             [
-                .. snapshot.Auctions.Auctions.Select(
-                    auction => new AuctionRecord
-                    {
-                        SimulationId = id,
+                .. system.Auctions.Auctions.Select(
+                    auction => new AuctionRecord { SimulationId = id, TradingSystemId = systemId,
                         Year = auction.Year,
                         Sequence = auction.Sequence,
                         IsCleared = auction.IsCleared,
@@ -470,11 +549,9 @@ public static class SimulationMapper
             ],
             AuctionLots =
             [
-                .. snapshot.Auctions.Auctions.SelectMany(
+                .. system.Auctions.Auctions.SelectMany(
                     auction => auction.Lots.Select(
-                        lot => new AuctionLotRecord
-                        {
-                            SimulationId = id,
+                        lot => new AuctionLotRecord { SimulationId = id, TradingSystemId = systemId,
                             Year = auction.Year,
                             Sequence = auction.Sequence,
                             Vintage = lot.Vintage,
@@ -484,11 +561,9 @@ public static class SimulationMapper
             ],
             AuctionBids =
             [
-                .. snapshot.Auctions.Auctions.SelectMany(
+                .. system.Auctions.Auctions.SelectMany(
                     auction => auction.Bids.Select(
-                        bid => new AuctionBidRecord
-                        {
-                            SimulationId = id,
+                        bid => new AuctionBidRecord { SimulationId = id, TradingSystemId = systemId,
                             Year = auction.Year,
                             Sequence = auction.Sequence,
                             BidId = bid.Id,
@@ -502,11 +577,9 @@ public static class SimulationMapper
             ],
             AuctionResults =
             [
-                .. snapshot.Auctions.Auctions.SelectMany(
+                .. system.Auctions.Auctions.SelectMany(
                     auction => auction.Results.Select(
-                        result => new AuctionResultRecord
-                        {
-                            SimulationId = id,
+                        result => new AuctionResultRecord { SimulationId = id, TradingSystemId = systemId,
                             Year = auction.Year,
                             Sequence = auction.Sequence,
                             Vintage = result.Vintage,
@@ -516,12 +589,10 @@ public static class SimulationMapper
             ],
             AuctionAwards =
             [
-                .. snapshot.Auctions.Auctions.SelectMany(
+                .. system.Auctions.Auctions.SelectMany(
                     auction => auction.Results.SelectMany(
                         result => result.Awards.Select(
-                            award => new AuctionAwardRecord
-                            {
-                                SimulationId = id,
+                            award => new AuctionAwardRecord { SimulationId = id, TradingSystemId = systemId,
                                 Year = auction.Year,
                                 Sequence = auction.Sequence,
                                 Vintage = result.Vintage,
@@ -532,12 +603,10 @@ public static class SimulationMapper
             ],
             AuctionRejectedBids =
             [
-                .. snapshot.Auctions.Auctions.SelectMany(
+                .. system.Auctions.Auctions.SelectMany(
                     auction => auction.Results.SelectMany(
                         result => result.RejectedBidIds.Select(
-                            bidId => new AuctionRejectedBidRecord
-                            {
-                                SimulationId = id,
+                            bidId => new AuctionRejectedBidRecord { SimulationId = id, TradingSystemId = systemId,
                                 Year = auction.Year,
                                 Sequence = auction.Sequence,
                                 Vintage = result.Vintage,
@@ -547,25 +616,25 @@ public static class SimulationMapper
             Clock = new ClockRecord
             {
                 SimulationId = id,
-                State = snapshot.Clock.State,
-                CurrentYear = snapshot.Clock.CurrentYear,
-                Elapsed = snapshot.Clock.Elapsed,
-                RunningSince = snapshot.Clock.RunningSince,
-                HaltAt = snapshot.Clock.HaltAt,
-                OpenNoticedThrough = snapshot.Clock.OpenNoticedThrough,
-                OpenedThrough = snapshot.Clock.OpenedThrough,
-                CloseNoticedThrough = snapshot.Clock.CloseNoticedThrough,
-                ClosedThrough = snapshot.Clock.ClosedThrough,
-                HaltedForYearEnd = snapshot.Clock.HaltedForYearEnd,
-                PauseAfterAuction = snapshot.Clock.PauseAfterAuction,
-                AuctionNotice = snapshot.Clock.AuctionNotice,
-                ResumeAt = snapshot.Clock.ResumeAt,
-                AutoResumeAfterAuction = snapshot.Clock.AutoResumeAfterAuction,
+                State = clock.State,
+                CurrentYear = clock.CurrentYear,
+                Elapsed = clock.Elapsed,
+                RunningSince = clock.RunningSince,
+                HaltAt = clock.HaltAt,
+                OpenNoticedThrough = clock.OpenNoticedThrough,
+                OpenedThrough = clock.OpenedThrough,
+                CloseNoticedThrough = clock.CloseNoticedThrough,
+                ClosedThrough = clock.ClosedThrough,
+                HaltedForYearEnd = clock.HaltedForYearEnd,
+                PauseAfterAuction = clock.PauseAfterAuction,
+                AuctionNotice = clock.AuctionNotice,
+                ResumeAt = clock.ResumeAt,
+                AutoResumeAfterAuction = clock.AutoResumeAfterAuction,
             },
-            Bots = [.. BotRecords(id, snapshot)],
+            Bots = [.. BotRecords(id, bots)],
             BotUnits =
             [
-                .. snapshot.Bots?.Bots.SelectMany(
+                .. bots?.Bots.SelectMany(
                     (bot, index) => bot.UnitIds.Select(
                         unitId => new BotUnitRecord
                         {
@@ -576,7 +645,7 @@ public static class SimulationMapper
             ],
             BotTriggerTimes =
             [
-                .. snapshot.Bots?.Bots.SelectMany(
+                .. bots?.Bots.SelectMany(
                     (bot, index) => bot.TriggerTimes.Select(
                         time => new BotTriggerTimeRecord
                         {
@@ -588,7 +657,7 @@ public static class SimulationMapper
             ],
             BotTriggerDone =
             [
-                .. snapshot.Bots?.Bots.SelectMany(
+                .. bots?.Bots.SelectMany(
                     (bot, index) => bot.Done.Select(
                         done => new BotTriggerDoneRecord
                         {
@@ -600,7 +669,7 @@ public static class SimulationMapper
             ],
             BotBidSections =
             [
-                .. snapshot.Bots?.Bots.SelectMany(
+                .. bots?.Bots.SelectMany(
                     (bot, index) => bot.BidIn.Select(
                         section => new BotBidSectionRecord
                         {
@@ -611,497 +680,5 @@ public static class SimulationMapper
                         })) ?? [],
             ],
         };
-    }
-
-    public static SimulationSnapshot ToSnapshot(SavedRun run)
-    {
-        ArgumentNullException.ThrowIfNull(run);
-
-        Guid id = run.Root.SimulationId;
-        TradingSystemRecord system = run.TradingSystems.Single();
-        ParametersRecord parameters = run.Parameters.Single();
-
-        ILookup<string, AbatementMenuRecord> menuBySector = run.AbatementMenu.ToLookup(entry => entry.Sector);
-        ILookup<int, AbatementOptionRecord> optionsByUnit = run.AbatementOptions.ToLookup(option => option.UnitId);
-        ILookup<int, UnitAllocationYearRecord> allocationYearsByUnit = run.UnitAllocationYears.ToLookup(year => year.UnitId);
-        ILookup<int, ImplementedAbatementRecord> projectsByUnit = run.ImplementedAbatements.ToLookup(project => project.UnitId);
-        ILookup<int, ShutdownRecord> shutdownsByUnit = run.Shutdowns.ToLookup(shutdown => shutdown.UnitId);
-        ILookup<(ProductKind Kind, int Vintage), OrderRecord> ordersByBook = run.Orders.ToLookup(order => (order.ProductKind, order.Vintage));
-        ILookup<(ProductKind Kind, int Vintage), BookTradeRecord> tradesByBook = run.BookTrades.ToLookup(trade => (trade.ProductKind, trade.Vintage));
-        ILookup<(int Year, int Sequence), AuctionLotRecord> lotsByAuction = run.AuctionLots.ToLookup(lot => (lot.Year, lot.Sequence));
-        ILookup<(int Year, int Sequence), AuctionBidRecord> bidsByAuction = run.AuctionBids.ToLookup(bid => (bid.Year, bid.Sequence));
-        ILookup<(int Year, int Sequence), AuctionResultRecord> resultsByAuction = run.AuctionResults.ToLookup(result => (result.Year, result.Sequence));
-        ILookup<(int Year, int Sequence, int Vintage), AuctionAwardRecord> awardsByResult = run.AuctionAwards.ToLookup(award => (award.Year, award.Sequence, award.Vintage));
-        ILookup<(int Year, int Sequence, int Vintage), AuctionRejectedBidRecord> rejectedByResult = run.AuctionRejectedBids.ToLookup(rejected => (rejected.Year, rejected.Sequence, rejected.Vintage));
-        ILookup<int, BotUnitRecord> unitsByBot = run.BotUnits.ToLookup(unit => unit.BotId);
-        ILookup<int, BotTriggerTimeRecord> triggerTimesByBot = run.BotTriggerTimes.ToLookup(time => time.BotId);
-        ILookup<int, BotTriggerDoneRecord> doneByBot = run.BotTriggerDone.ToLookup(done => done.BotId);
-        ILookup<int, BotBidSectionRecord> sectionsByBot = run.BotBidSections.ToLookup(section => section.BotId);
-
-        // The two buckets are read back exactly as they were stored: a key with a zero balance is
-        // a key the engine has, and dropping it here would be a change of state.
-        List<LedgerBalanceSnapshot> available =
-        [
-            .. run.LedgerAvailable
-                .OrderBy(balance => balance.CompanyId)
-                .ThenBy(balance => balance.ProductKind)
-                .ThenBy(balance => balance.Vintage)
-                .Select(balance => new LedgerBalanceSnapshot(
-                    balance.CompanyId,
-                    new ProductSnapshot(balance.ProductKind, balance.Vintage),
-                    balance.Volume)),
-        ];
-
-        List<LedgerBalanceSnapshot> escrowed =
-        [
-            .. run.LedgerEscrowed
-                .OrderBy(balance => balance.CompanyId)
-                .ThenBy(balance => balance.ProductKind)
-                .ThenBy(balance => balance.Vintage)
-                .Select(balance => new LedgerBalanceSnapshot(
-                    balance.CompanyId,
-                    new ProductSnapshot(balance.ProductKind, balance.Vintage),
-                    balance.Volume)),
-        ];
-
-        List<VintageVolumeSnapshot> reserve =
-        [
-            .. run.GovernmentReserves
-                .OrderBy(vintage => vintage.Vintage)
-                .Select(vintage => new VintageVolumeSnapshot(vintage.Vintage, vintage.Volume)),
-        ];
-
-        List<VintageVolumeSnapshot> issued =
-        [
-            .. run.GovernmentIssued
-                .OrderBy(vintage => vintage.Vintage)
-                .Select(vintage => new VintageVolumeSnapshot(vintage.Vintage, vintage.Volume)),
-        ];
-
-        return new SimulationSnapshot(
-            id,
-            run.Root.Name,
-            run.Root.Seed,
-            run.Root.RandomState,
-            run.Root.State,
-            run.Root.CurrentYear,
-            new TradingSystemSnapshot(
-                system.TradingSystemId,
-                system.Name,
-                new ParametersSnapshot(
-                    parameters.Cap,
-                    parameters.AnnualCapReductionRate,
-                    parameters.FreeAllocationShare,
-                    parameters.Years,
-                    [
-                        .. run.BausGrowth
-                            .OrderBy(growth => growth.BausGrowthId)
-                            .Select(growth => new SectorBausGrowthSnapshot(growth.Sector, growth.MinAnnualRate, growth.MaxAnnualRate)),
-                    ],
-                    parameters.OffsetUsageLimit,
-                    parameters.BankingLimit,
-                    parameters.PenaltyPerTonne,
-                    parameters.PenaltyAllowanceDebit,
-                    parameters.AuctionFloorPrice,
-                    parameters.AuctionCeilingPrice,
-                    parameters.AuctionsPerYear,
-                    parameters.YearLength,
-                    parameters.AuctionDuration,
-                    parameters.VolatilityBand,
-                    parameters.OverdraftInterestRate,
-                    parameters.GovernmentReserveToAuctionPercent,
-                    parameters.ForwardVintageShare,
-                    parameters.ExchangeAccess,
-                    parameters.OtcAccess,
-                    parameters.LeaderboardVisible,
-                    parameters.AiTradeAssistance,
-                    parameters.AiDifficulty,
-                    parameters.AutomaticSurrender,
-                    parameters.UnlimitedBanking,
-                    parameters.CarbonPenaltyMultiplier,
-                    parameters.MarketOrderVariationLimit,
-                    parameters.FreeAllocationShareByYear ?? [],
-                    parameters.EmissionVariationRange,
-                    parameters.LinearCapReduction,
-                    parameters.ForwardVintageShares ?? [],
-                    parameters.AutomaticBanking,
-                    parameters.UnlimitedBudget)),
-            [
-                .. run.Sectors
-                    .OrderBy(sector => sector.Name, StringComparer.Ordinal)
-                    .Select(sector => new SectorSnapshot(
-                        sector.Name,
-                        sector.EmissionShare,
-                        [
-                            .. menuBySector[sector.Name]
-                                .OrderBy(entry => entry.Ordinal)
-                                .Select(entry => new AbatementMenuSnapshot(
-                                    entry.Code,
-                                    entry.Name,
-                                    entry.AnnualReductionShare,
-                                    entry.UpfrontCostPerTonne,
-                                    entry.AnnualNetRevenuePerTonne,
-                                    entry.ImplementationYears,
-                                    entry.LifetimeYears)),
-                        ],
-                        sector.FreeAllocationShare,
-                        sector.EmissionVariationRange)),
-            ],
-            [
-                .. run.Players
-                    .OrderBy(player => player.PlayerId)
-                    .Select(player => new PlayerSnapshot(player.PlayerId, player.Name, player.Kind)),
-            ],
-            [
-                .. run.Companies
-                    .OrderBy(company => company.CompanyId)
-                    .Select(company => new CompanySnapshot(
-                        company.CompanyId,
-                        company.Name,
-                        company.Sector,
-                        company.OwnerPlayerId,
-                        company.Capital,
-                        company.EscrowedCash,
-                        company.OverdraftLimit)),
-            ],
-            [
-                .. run.Units
-                    .OrderBy(unit => unit.UnitId)
-                    .Select(unit => new UnitSnapshot(
-                        unit.UnitId,
-                        unit.Name,
-                        unit.CompanyId,
-                        unit.BaselineEmissions,
-                        unit.NormalOperatingProfit,
-                        unit.AutoTrade,
-                        [
-                            .. optionsByUnit[unit.UnitId]
-                                .OrderBy(option => option.Ordinal)
-                                .Select(option => new AbatementOptionSnapshot(
-                                    option.Code,
-                                    option.Name,
-                                    option.UpfrontCost,
-                                    option.AnnualReduction,
-                                    option.ImplementationYears,
-                                    option.LifetimeYears,
-                                    option.AnnualNetRevenue)),
-                        ])
-                    {
-                        MaximumAbatementShare = unit.MaximumAbatementShare,
-                        AllowReimplement = unit.AllowReimplement,
-                    }),
-            ],
-            new AllocationPlanSnapshot(
-                [
-                    .. run.AllocationYears.OrderBy(year => year.Year).Select(year => year.Cap),
-                ],
-                [
-                    .. run.AllocationYears.OrderBy(year => year.Year).Select(year => year.FreeAllocation),
-                ],
-                [
-                    .. run.UnitAllocations
-                        .OrderBy(allocation => allocation.UnitId)
-                        .Select(allocation => new UnitAllocationSnapshot(
-                            allocation.UnitId,
-                            allocation.BausGrowth,
-                            [
-                                .. allocationYearsByUnit[allocation.UnitId].OrderBy(year => year.Year).Select(year => year.FreeAllocation),
-                            ],
-                            [
-                                .. allocationYearsByUnit[allocation.UnitId].OrderBy(year => year.Year).Select(year => year.BausEmissions),
-                            ],
-                            [
-                                .. allocationYearsByUnit[allocation.UnitId].OrderBy(year => year.Year).Select(year => year.OffsetSupply),
-                            ])),
-                ]),
-            new AbatementPortfolioSnapshot(
-                [
-                    .. run.ImplementedAbatements
-                        .OrderBy(project => project.UnitId)
-                        .ThenBy(project => project.OptionIndex)
-                        .Select(project => new ImplementedAbatementSnapshot(
-                            project.UnitId,
-                            project.OptionIndex,
-                            project.OptionCode,
-                            project.ImplementedIn,
-                            project.OperatingFromYear,
-                            project.ExpiresAfterYear,
-                            project.StartsAt)),
-                ],
-                [
-                    .. run.Shutdowns
-                        .OrderBy(shutdown => shutdown.UnitId)
-                        .ThenBy(shutdown => shutdown.Year)
-                        .Select(shutdown => new UnitYearSnapshot(shutdown.UnitId, shutdown.Year)),
-                ]),
-            new AllowanceLedgerSnapshot(
-                available,
-                escrowed,
-                [.. run.LedgerGrantedYears.OrderBy(year => year.Year).Select(year => year.Year)]),
-            new GovernmentSnapshot(
-                run.Government?.Revenue ?? 0m,
-                run.Government?.HasIssued ?? false,
-                reserve,
-                issued),
-            new CashLedgerSnapshot(
-                [
-                    .. run.CashMovements
-                        .OrderBy(movement => movement.Sequence)
-                        .Select(movement => new CashMovementSnapshot(
-                            movement.Sequence,
-                            movement.Year,
-                            movement.CompanyId,
-                            movement.Category,
-                            movement.Amount,
-                            movement.Description)),
-                ]),
-            new ComplianceRegisterSnapshot(
-                [
-                    .. run.Compliances
-                        .OrderBy(result => result.Year)
-                        .ThenBy(result => result.CompanyId)
-                        .Select(result => new CompanyComplianceSnapshot(
-                            result.Year,
-                            result.CompanyId,
-                            result.Obligation,
-                            result.OffsetsSurrendered,
-                            result.AllowancesSurrendered,
-                            result.Banked,
-                            result.Forfeited,
-                            result.Shortfall,
-                            result.PenaltyCash,
-                            result.PenaltyAllowanceDebit)),
-                ],
-                [
-                    .. run.Fines
-                        .OrderBy(fine => fine.FineId)
-                        .Select(fine => new FineSnapshot(
-                            fine.FineId,
-                            fine.UnitId,
-                            fine.CompanyId,
-                            fine.Amount,
-                            fine.Description,
-                            fine.Year)),
-                ],
-                [
-                    .. run.Reconciled
-                        .OrderBy(reconciled => reconciled.CompanyId)
-                        .ThenBy(reconciled => reconciled.Year)
-                        .Select(reconciled => new CompanyYearSnapshot(reconciled.CompanyId, reconciled.Year)),
-                ],
-                [
-                    .. run.SurrenderInstructions
-                        .OrderBy(instruction => instruction.CompanyId)
-                        .ThenBy(instruction => instruction.Year)
-                        .Select(instruction => new SurrenderInstructionSnapshot(
-                            instruction.CompanyId,
-                            instruction.Year,
-                            instruction.Allowances,
-                            instruction.Offsets,
-                            instruction.Bank)),
-                ]),
-            new MarketJournalSnapshot(
-                [
-                    .. run.JournalTrades
-                        .OrderBy(trade => trade.Sequence)
-                        .Select(trade => new MarketTradeSnapshot(
-                            trade.Sequence,
-                            trade.Year,
-                            trade.Channel,
-                            new ProductSnapshot(trade.ProductKind, trade.Vintage),
-                            trade.Price,
-                            trade.Volume,
-                            trade.BuyerCompanyId,
-                            trade.SellerCompanyId,
-                            trade.AtYearOffset)),
-                ]),
-            new ExchangeSnapshot(
-                [
-                    .. run.OrderBooks
-                        .OrderBy(book => book.ProductKind)
-                        .ThenBy(book => book.Vintage)
-                        .Select(book => new OrderBookSnapshot(
-                            new ProductSnapshot(book.ProductKind, book.Vintage),
-                            book.LastTradePrice,
-                            [
-                                .. ordersByBook[(book.ProductKind, book.Vintage)]
-                                    .OrderBy(order => order.OrderId)
-                                    .Select(order => new OrderSnapshot(
-                                        order.OrderId,
-                                        order.UnitId,
-                                        order.CompanyId,
-                                        new ProductSnapshot(order.ProductKind, order.Vintage),
-                                        order.Side,
-                                        order.Kind,
-                                        order.FillPolicy,
-                                        order.Volume,
-                                        order.Price,
-                                        order.StopPrice,
-                                        order.FilledVolume,
-                                        order.Status,
-                                        order.EscrowedCash)),
-                            ],
-                            [
-                                .. tradesByBook[(book.ProductKind, book.Vintage)]
-                                    .OrderBy(trade => trade.Sequence)
-                                    .Select(trade => new BookTradeSnapshot(
-                                        trade.Sequence,
-                                        new ProductSnapshot(trade.ProductKind, trade.Vintage),
-                                        trade.BuyOrderId,
-                                        trade.SellOrderId,
-                                        trade.Price,
-                                        trade.Volume)),
-                            ])),
-                ],
-                run.Exchange?.LastOrderId ?? 0L),
-            new OtcMarketSnapshot(
-                [
-                    .. run.OtcOffers
-                        .OrderBy(offer => offer.OfferId)
-                        .Select(offer => new OtcOfferSnapshot(
-                            offer.OfferId,
-                            offer.SellerUnitId,
-                            offer.BuyerUnitId,
-                            new ProductSnapshot(offer.ProductKind, offer.Vintage),
-                            offer.Price,
-                            offer.Volume,
-                            offer.State,
-                            offer.Year)),
-                ]),
-            new AuctionScheduleSnapshot(
-                [
-                    .. run.Auctions
-                        .OrderBy(auction => auction.Year)
-                        .ThenBy(auction => auction.Sequence)
-                        .Select(auction => new AuctionSnapshot(
-                            auction.Year,
-                            auction.Sequence,
-                            [
-                                .. lotsByAuction[(auction.Year, auction.Sequence)]
-                                    .OrderBy(lot => lot.Vintage)
-                                    .Select(lot => new AuctionLotSnapshot(lot.Vintage, lot.Volume, lot.IsForward)),
-                            ],
-                            auction.IsCleared,
-                            auction.UnsoldVolume,
-                            [
-                                .. bidsByAuction[(auction.Year, auction.Sequence)]
-                                    .OrderBy(bid => bid.BidId)
-                                    .Select(bid => new AuctionBidSnapshot(
-                                        bid.BidId,
-                                        bid.UnitId,
-                                        bid.CompanyId,
-                                        bid.Vintage,
-                                        bid.Price,
-                                        bid.Volume,
-                                        bid.Won)),
-                            ],
-                            [
-                                .. resultsByAuction[(auction.Year, auction.Sequence)]
-                                    .OrderBy(result => result.Vintage)
-                                    .Select(result => new AuctionResultSnapshot(
-                                        result.Vintage,
-                                        result.OfferedVolume,
-                                        result.ClearingPrice,
-                                        [
-                                            .. awardsByResult[(result.Year, result.Sequence, result.Vintage)]
-                                                .OrderBy(award => award.BidId)
-                                                .Select(award => new AuctionAwardSnapshot(award.BidId, award.Volume, award.Cost)),
-                                        ],
-                                        [
-                                            .. rejectedByResult[(result.Year, result.Sequence, result.Vintage)]
-                                                .OrderBy(rejected => rejected.BidId)
-                                                .Select(rejected => rejected.BidId),
-                                        ])),
-                            ])),
-                ]),
-            SnapshotClock(run),
-            run.Bots.Count == 0
-                ? null
-                : new BotsSnapshot(
-                    [
-                        .. run.Bots
-                            .OrderBy(bot => bot.BotId)
-                            .Select(bot => new BotSnapshot(
-                                bot.CompanyId,
-                                [.. unitsByBot[bot.BotId].OrderBy(unit => unit.UnitId).Select(unit => unit.UnitId)],
-                                new BotSettingsSnapshot(
-                                    bot.Difficulty,
-                                    bot.AbatementMargin,
-                                    bot.BidPriceNoise,
-                                    bot.BidVolumeFraction,
-                                    bot.OffsetDiscount,
-                                    bot.ReservationPriceFactor),
-                                bot.ExpectedPrice,
-                                [
-                                    .. triggerTimesByBot[bot.BotId]
-                                        .OrderBy(time => time.Trigger)
-                                        .Select(time => new BotTriggerTimeSnapshot(time.Trigger, time.AtFractionOfYear)),
-                                ],
-                                [
-                                    .. doneByBot[bot.BotId]
-                                        .OrderBy(done => done.Year)
-                                        .ThenBy(done => done.Trigger)
-                                        .Select(done => new BotTriggerDoneSnapshot(done.Year, done.Trigger)),
-                                ],
-                                [
-                                    .. sectionsByBot[bot.BotId]
-                                        .OrderBy(section => section.Year)
-                                        .ThenBy(section => section.Section)
-                                        .Select(section => new BotSectionSnapshot(section.Year, section.Section)),
-                                ])),
-                    ]));
-    }
-    /// </summary>
-    private static IEnumerable<BotRecord> BotRecords(Guid id, SimulationSnapshot snapshot)
-    {
-        if (snapshot.Bots is null)
-        {
-            yield break;
-        }
-
-        for (int index = 0; index < snapshot.Bots.Bots.Count; index++)
-        {
-            BotSnapshot bot = snapshot.Bots.Bots[index];
-
-            yield return new BotRecord
-            {
-                SimulationId = id,
-                BotId = index + 1,
-                CompanyId = bot.CompanyId,
-                ExpectedPrice = bot.ExpectedPrice,
-                Difficulty = bot.Settings.Difficulty,
-                AbatementMargin = bot.Settings.AbatementMargin,
-                BidPriceNoise = bot.Settings.BidPriceNoise,
-                BidVolumeFraction = bot.Settings.BidVolumeFraction,
-                OffsetDiscount = bot.Settings.OffsetDiscount,
-                ReservationPriceFactor = bot.Settings.ReservationPriceFactor,
-            };
-        }
-    }
-
-    private static ClockSnapshot SnapshotClock(SavedRun run)
-    {
-        ClockRecord clock = run.Clock ?? new ClockRecord
-        {
-            SimulationId = run.Root.SimulationId,
-            State = run.Root.State,
-            CurrentYear = run.Root.CurrentYear,
-        };
-
-        return new ClockSnapshot(
-            clock.State,
-            clock.CurrentYear,
-            clock.Elapsed,
-            clock.RunningSince,
-            clock.HaltAt,
-            clock.OpenNoticedThrough,
-            clock.OpenedThrough,
-            clock.CloseNoticedThrough,
-            clock.ClosedThrough,
-            clock.HaltedForYearEnd,
-            clock.PauseAfterAuction,
-            clock.AuctionNotice,
-            clock.ResumeAt,
-            clock.AutoResumeAfterAuction);
     }
 }

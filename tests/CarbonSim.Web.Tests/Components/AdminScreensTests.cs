@@ -57,8 +57,8 @@ public sealed class AdminScreensTests : AdminScreenTestContext
         IRenderedComponent<AdminRun> page = Render();
 
         page.Find("h1").TextContent.Should().Contain("Vietnam pilot");
-        page.Markup.Should().Contain("Delta Unit 1");
         page.Find("#admin-pause").Should().NotBeNull();
+        RenderPage<AdminAutoTrade>().Markup.Should().Contain("Delta Unit 1", "the units are listed on their own page");
     }
 
     [Fact]
@@ -87,7 +87,7 @@ public sealed class AdminScreensTests : AdminScreenTestContext
 
         Snapshot = AdminViewFixture.Sample(SimulationId) with { Run = detail };
 
-        IRenderedComponent<AdminRun> page = Render();
+        IRenderedComponent<AdminFines> page = RenderPage<AdminFines>();
         string[] choices = [.. page.FindAll("#fine-unit option").Select(option => option.TextContent.Trim())];
 
         choices.Should().Equal("Delta Power (AI)", "Red River Power - Red River Unit 1");
@@ -119,6 +119,18 @@ public sealed class AdminScreensTests : AdminScreenTestContext
         {
             page.FindAll("a").Should().Contain(link => link.GetAttribute("href")!.Contains($"reports/{report}.csv", StringComparison.Ordinal));
         }
+    }
+
+    [Fact]
+    public void The_price_report_draws_a_chart_of_the_yearly_averages()
+    {
+        IRenderedComponent<AdminReports> page = RenderComponent<AdminReports>(parameters => parameters
+            .AddCascadingValue(Snapshot)
+            .Add(component => component.SimulationId, SimulationId));
+
+        page.Markup.Should().Contain(Localizer(Services)["AdminPriceReport"].Value);
+        RecordingCharts charts = (RecordingCharts)Services.GetRequiredService<Player.ICharts>();
+        charts.Options.Should().ContainSingle("the average-price table carries a chart beside it");
     }
 
     [Fact]
@@ -292,6 +304,11 @@ public sealed class AdminScreensTests : AdminScreenTestContext
     }
 
     private IRenderedComponent<AdminRun> Render() => RenderComponent<AdminRun>(parameters => parameters
+        .AddCascadingValue(Snapshot)
+        .Add(component => component.SimulationId, SimulationId));
+
+    private IRenderedComponent<TPage> RenderPage<TPage>()
+        where TPage : AdminFunctionPage => RenderComponent<TPage>(parameters => parameters
         .AddCascadingValue(Snapshot)
         .Add(component => component.SimulationId, SimulationId));
 

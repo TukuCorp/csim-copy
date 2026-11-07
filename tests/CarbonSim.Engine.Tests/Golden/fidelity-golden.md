@@ -9,57 +9,59 @@ draw shows up as a change here even when every envelope still holds.
 # Fidelity run — 242 units, 3 years, 242 automated units
 
 - Cap year 1: 355,850,000 t; auctionable: 35,585,000 t
-- Auction average price by year: 126.63, 235.68, 250.38
-- Auction volume year 1: 35,198,793 t
-- Average allowance price: 207.24; offsets: 193.00; discount: 9.6%
-- Average price by vintage: 1 = 127.89, 2 = 231.87, 3 = 252.62
+- Auction average price by year: 126.08, 193.41, 199.71
+- Auction volume year 1: 35,942,074 t
+- Average allowance price: 170.28; offsets: 154.62; discount: 8.3%
+- Average price by vintage: 1 = 127.89, 2 = 188.50, 3 = 195.05
 - Abatement year 1: 2,537,337 t (0.71% of the cap)
-- Offsets surrendered year 1: 10,625,823 t (2.99% of the cap)
+- Offsets surrendered year 1: 10,625,806 t (2.99% of the cap)
 - Penalties: 0 worth 0; market shortfall 0 t
 - Compliant company-years: 726 of 726
-- Bot cost of compliance per tonne: -109.81 to 44.29
-- BotAction log: 5,801 actions, sha256 8c32fcae8649efa8e2c1df4b0b74885ee4c974bcd814a66bbf1a72da814e68d1
+- Bot cost of compliance per tonne: -0.03 to 35.73
+- BotAction log: 5,880 actions, sha256 6ab0dea21f20306d7a873ad5dd449560ac1998c8641d8bd9a560745dd22d5538
+- Quantities that are not whole tonnes: trades 0, auction bids 0, settlements 0
 
 | Year | Resting bids | Resting asks | Resting volume | Exchange fills | Exchange volume | Exchange average price | Auction average price | Units penalised | Penalty value |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | 375 | 23 | 40,058,328 | 182 | 3,848,685 | 139.45 | 126.63 | 0 | 0 |
-| 2 | 324 | 22 | 50,207,848 | 218 | 11,051,835 | 222.36 | 235.68 | 0 | 0 |
-| 3 | 217 | 55 | 44,336,101 | 392 | 20,514,755 | 255.54 | 250.38 | 0 | 0 |
+| 1 | 375 | 23 | 40,058,526 | 182 | 3,848,793 | 139.45 | 126.08 | 0 | 0 |
+| 2 | 300 | 23 | 48,570,193 | 176 | 7,214,222 | 175.06 | 193.41 | 0 | 0 |
+| 3 | 218 | 24 | 51,612,211 | 315 | 12,205,008 | 187.27 | 199.71 | 0 | 0 |
 
 - Companies allocated above their need in year 1: 24; below it: 218
 
 | Year | Obligation | Free allocation | Auction offered | Auction bid | Auction sold | Exchange traded | Offsets granted | Offsets surrendered | Abatement | Banked | Shortfall |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | 355,850,000 | 320,265,000 | 42,488,490 | 35,615,757 | 35,198,793 | 3,848,685 | 10,656,947 | 10,625,823 | 0 | 12,776,953 | 0 |
-| 2 | 344,806,426 | 310,657,050 | 34,310,345 | 41,050,331 | 27,613,960 | 11,051,835 | 11,119,544 | 10,821,426 | 25,358,325 | 17,062,963 | 0 |
-| 3 | 345,838,404 | 301,337,339 | 26,785,541 | 42,086,795 | 26,785,541 | 20,514,755 | 11,836,944 | 11,322,220 | 39,267,870 | 9,076,590 | 0 |
+| 1 | 355,850,000 | 320,265,000 | 42,488,490 | 36,359,035 | 35,942,074 | 3,848,793 | 10,656,947 | 10,625,806 | 0 | 12,776,743 | 0 |
+| 2 | 343,383,391 | 310,657,050 | 34,310,345 | 38,756,144 | 29,288,057 | 7,214,222 | 11,010,395 | 10,937,748 | 23,182,487 | 19,345,552 | 0 |
+| 3 | 341,903,272 | 301,337,339 | 26,785,541 | 39,273,663 | 26,785,541 | 12,205,008 | 11,384,314 | 11,270,483 | 35,713,852 | 17,766,172 | 0 |
 
 ## Hard difficulty
 
 # Fidelity run — 242 units, 3 years, 242 automated units
 
 - Cap year 1: 355,850,000 t; auctionable: 35,585,000 t
-- Auction average price by year: 203.37, 237.31, 253.48
-- Auction volume year 1: 35,064,216 t
-- Average allowance price: 232.65; offsets: 243.02; discount: -2.4%
-- Average price by vintage: 1 = 205.74, 2 = 234.90, 3 = 254.08
+- Auction average price by year: 173.19, 195.68, 199.56
+- Auction volume year 1: 35,190,858 t
+- Average allowance price: 187.66; offsets: 186.73; discount: -3.3%
+- Average price by vintage: 1 = 174.98, 2 = 195.36, 3 = 194.64
 - Abatement year 1: 2,537,337 t (0.71% of the cap)
-- Offsets surrendered year 1: 10,626,838 t (2.99% of the cap)
+- Offsets surrendered year 1: 10,626,267 t (2.99% of the cap)
 - Penalties: 0 worth 0; market shortfall 0 t
 - Compliant company-years: 726 of 726
-- Bot cost of compliance per tonne: -112.91 to 51.18
-- BotAction log: 5,871 actions, sha256 475ebf42118367d8f634bf4f6e557d73b4a9b91eb3554691b75d8925ba4e3435
+- Bot cost of compliance per tonne: -0.03 to 41.01
+- BotAction log: 5,780 actions, sha256 ed0684264be90b6fffa5b82f6b7c6f1546e0f52f4fddcfdb09bbc5e3ad559495
+- Quantities that are not whole tonnes: trades 0, auction bids 0, settlements 0
 
 | Year | Resting bids | Resting asks | Resting volume | Exchange fills | Exchange volume | Exchange average price | Auction average price | Units penalised | Penalty value |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | 376 | 23 | 40,053,120 | 185 | 3,923,161 | 227.00 | 203.37 | 0 | 0 |
-| 2 | 281 | 24 | 46,434,368 | 144 | 4,385,339 | 219.77 | 237.31 | 0 | 0 |
-| 3 | 215 | 70 | 52,931,199 | 382 | 18,821,389 | 254.93 | 253.48 | 0 | 0 |
+| 1 | 376 | 23 | 40,053,318 | 186 | 3,962,231 | 189.12 | 173.19 | 0 | 0 |
+| 2 | 245 | 24 | 43,890,418 | 57 | 1,036,897 | 170.12 | 195.68 | 0 | 0 |
+| 3 | 218 | 26 | 58,672,588 | 283 | 10,738,910 | 184.67 | 199.56 | 0 | 0 |
 
 - Companies allocated above their need in year 1: 24; below it: 218
 
 | Year | Obligation | Free allocation | Auction offered | Auction bid | Auction sold | Exchange traded | Offsets granted | Offsets surrendered | Abatement | Banked | Shortfall |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | 355,850,000 | 320,265,000 | 42,488,490 | 38,145,177 | 35,064,216 | 3,923,161 | 10,656,947 | 10,626,838 | 0 | 12,643,392 | 0 |
-| 2 | 337,209,207 | 310,657,050 | 34,310,345 | 35,639,906 | 27,613,960 | 4,385,339 | 11,118,529 | 10,760,182 | 32,955,544 | 24,436,108 | 0 |
-| 3 | 344,254,694 | 301,337,339 | 26,785,541 | 44,974,196 | 26,785,541 | 18,821,389 | 11,897,173 | 11,362,558 | 40,851,580 | 16,948,563 | 0 |
+| 1 | 355,850,000 | 320,265,000 | 42,488,490 | 38,271,729 | 35,190,858 | 3,962,231 | 10,656,947 | 10,626,267 | 0 | 12,673,451 | 0 |
+| 2 | 336,551,252 | 310,657,050 | 34,310,345 | 32,816,986 | 29,288,057 | 1,036,897 | 11,009,934 | 10,960,948 | 30,014,629 | 25,450,136 | 0 |
+| 3 | 340,472,598 | 301,337,339 | 26,785,541 | 41,312,812 | 26,785,541 | 10,738,910 | 11,360,653 | 11,241,084 | 37,144,547 | 24,932,074 | 0 |

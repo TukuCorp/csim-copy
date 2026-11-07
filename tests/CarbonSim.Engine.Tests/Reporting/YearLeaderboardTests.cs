@@ -28,6 +28,7 @@ public sealed class YearLeaderboardTests
         clock.BeginNextYear();
 
         // Year 2: the second company is fined on its shortfall; the first spends nothing.
+        simulation.Cash.Charge(second, 600_000m, CashCategory.AuctionPurchase, "year 2 buying");
         simulation.Cash.Charge(second, 600_000m, CashCategory.Penalty, "year 2 shortfall");
 
         IReadOnlyList<LeaderboardEntry> year1 = Leaderboard.RankYear(simulation, 1);

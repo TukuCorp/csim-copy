@@ -18,7 +18,8 @@ public sealed class Unit
         decimal allocationFactor = 1m,
         decimal offsetSupplyShare = 0m,
         decimal maximumAbatementShare = 1m,
-        bool allowReimplement = false)
+        bool allowReimplement = false,
+        decimal? annualOutput = null)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
@@ -59,6 +60,14 @@ public sealed class Unit
                 "The most a unit may abate is a share of its emissions, above 0 and at most 1.");
         }
 
+        if (annualOutput is <= 0m)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(annualOutput),
+                annualOutput,
+                "A unit's annual output is a physical quantity, so it must be greater than zero.");
+        }
+
         Id = id;
         Name = name.Trim();
         Company = company;
@@ -69,6 +78,7 @@ public sealed class Unit
         OffsetSupplyShare = offsetSupplyShare;
         MaximumAbatementShare = maximumAbatementShare;
         AllowReimplement = allowReimplement;
+        AnnualOutput = annualOutput;
     }
 
     public int Id { get; }
@@ -80,8 +90,18 @@ public sealed class Unit
     /// <summary>The sector the unit is covered under, taken from its company.</summary>
     public Sector Sector => Company.Sector;
 
+    /// <summary>The trading system the unit complies in, taken from its company.</summary>
+    public TradingSystem System => Company.System;
+
     /// <summary>Year-0 emissions in tonnes CO2e, before business-as-usual growth.</summary>
     public decimal BaselineEmissions { get; }
+
+    /// <summary>
+    /// What the unit produces in a year, in the physical units the sector's intensity benchmark
+    /// is quoted in. Only read where a benchmark is set; null elsewhere. The clone holds it
+    /// constant across years: it sizes free allocation, not the emissions path.
+    /// </summary>
+    public decimal? AnnualOutput { get; }
 
     /// <summary>
     /// How this unit's baseline is weighted when its sector's free cake is shared out. One is a

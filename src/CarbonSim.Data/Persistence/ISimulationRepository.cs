@@ -3,8 +3,8 @@ using CarbonSim.Engine.Snapshot;
 
 namespace CarbonSim.Data.Persistence;
 
-/// <summary>A saved run in a list: enough to show a trainer what is on the shelf.</summary>
-public sealed record SimulationSummary(Guid Id, string Name, ulong Seed, SimulationState State, int CurrentYear);
+/// <summary>A saved run in a list: enough to show a trainer what is on the shelf, and which money it plays in.</summary>
+public sealed record SimulationSummary(Guid Id, string Name, ulong Seed, SimulationState State, int CurrentYear, string CurrencyCode = "USD");
 
 /// <summary>
 /// Saving and loading whole runs. A run is saved as one unit: the graph is written as it stands,

@@ -18,6 +18,12 @@ public sealed record CompanyCompliance(
     decimal PenaltyCash,
     decimal PenaltyAllowanceDebit)
 {
+    /// <summary>Offsets cancelled at the year end because they were above the carry-over limit.</summary>
+    public decimal OffsetsForfeited { get; init; }
+
+    /// <summary>How much of <see cref="OffsetsSurrendered"/> was issued by another trading system (C6).</summary>
+    public decimal OffsetsFromOtherSystems { get; init; }
+
     /// <summary>True when the company covered its whole obligation.</summary>
     public bool IsCompliant => Shortfall == 0m;
 

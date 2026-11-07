@@ -5,6 +5,7 @@ using CarbonSim.Engine.Run;
 using CarbonSim.Web.Admin;
 using CarbonSim.Web.Player;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace CarbonSim.Web.Tests.Components;
 
@@ -22,6 +23,8 @@ public sealed class StubAdminSession : IAdminSession
     public Task<bool> IsAdministratorAsync(CancellationToken cancellationToken = default) => Task.FromResult(Administrator);
 
     public Task<AdminSnapshot> SnapshotAsync(Guid? runId, CancellationToken cancellationToken = default) => Task.FromResult(Snapshot);
+
+    public Task<AdminSnapshot> SnapshotAsync(Guid? runId, int? systemId, CancellationToken cancellationToken = default) => Task.FromResult(Snapshot);
 
     public Task<ScenarioDraft?> SetupDraftAsync(CancellationToken cancellationToken = default) => Task.FromResult(Draft);
 
@@ -97,7 +100,7 @@ public sealed class StubAdminSession : IAdminSession
         return Task.CompletedTask;
     }
 
-    public Task DisburseOffsetsAsync(Guid simulationId, int companyId, decimal volume, CancellationToken cancellationToken = default)
+    public Task DisburseOffsetsAsync(Guid simulationId, int companyId, decimal volume, int? fromSystemId = null, CancellationToken cancellationToken = default)
     {
         Actions.Add($"offsets:{companyId}:{volume}");
         return Task.CompletedTask;
@@ -172,6 +175,99 @@ public sealed class StubAdminSession : IAdminSession
 
     public Task<string?> CsvAsync(Guid simulationId, string report, CancellationToken cancellationToken = default) =>
         Task.FromResult<string?>("metric,value\r\n");
+    public ServerStatusView? ServerStatus { get; set; }
+
+    public Task<ServerStatusView?> ServerStatusAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult(Administrator ? ServerStatus : null);
+
+    /// <summary>The console's currency list, kept in step by the stub so a page sees what it changed.</summary>
+    public IReadOnlyList<AdminCurrencyView>? Currencies { get; set; } =
+    [
+        new AdminCurrencyView("USD", "$", 2, true),
+        new AdminCurrencyView("VND", "\u20AB", 0, false),
+    ];
+
+    public Task<IReadOnlyList<AdminCurrencyView>?> CurrenciesAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult(Administrator ? Currencies : null);
+
+    public Task AddCurrencyAsync(string code, string symbol, int decimals, CancellationToken cancellationToken = default)
+    {
+        Actions.Add(FormattableString.Invariant($"add-currency:{code}:{symbol}:{decimals}"));
+        Currencies = [.. Currencies ?? [], new AdminCurrencyView(code, symbol, decimals, false)];
+        return Task.CompletedTask;
+    }
+
+    public Task UpdateCurrencyAsync(string code, string symbol, int decimals, CancellationToken cancellationToken = default)
+    {
+        Actions.Add(FormattableString.Invariant($"update-currency:{code}:{symbol}:{decimals}"));
+        Currencies =
+        [
+            .. (Currencies ?? []).Select(currency => currency.Code == code
+                ? currency with { Symbol = symbol, Decimals = decimals }
+                : currency),
+        ];
+        return Task.CompletedTask;
+    }
+
+    public Task RemoveCurrencyAsync(string code, CancellationToken cancellationToken = default)
+    {
+        AdminCurrencyView currency = (Currencies ?? []).Single(candidate => candidate.Code == code);
+
+        if (currency.InUse)
+        {
+            throw new InvalidOperationException($"{code} is in use by a saved or live run, so it cannot be removed.");
+        }
+
+        Actions.Add($"remove-currency:{code}");
+        Currencies = [.. (Currencies ?? []).Where(candidate => candidate.Code != code)];
+        return Task.CompletedTask;
+    }
+
+    /// <summary>The reset result the stub hands back, or the failure it throws instead.</summary>
+    public ResetDatabaseResult ResetResult { get; set; } = new("carbonsim-backup-test.sqlite", "/tmp/carbonsim-backup-test.sqlite", 0);
+
+    public Exception? ResetFailure { get; set; }
+
+    public Exception? RestartFailure { get; set; }
+
+    public Task<ResetDatabaseResult> ResetDatabaseAsync(string confirmWord, CancellationToken cancellationToken = default)
+    {
+        Actions.Add($"reset:{confirmWord}");
+
+        if (ResetFailure is not null)
+        {
+            throw ResetFailure;
+        }
+
+        return Task.FromResult(ResetResult);
+    }
+
+    public Task RequestRestartAsync(string confirmWord, IHostApplicationLifetime lifetime, CancellationToken cancellationToken = default)
+    {
+        _ = lifetime;
+        Actions.Add($"restart:{confirmWord}");
+
+        if (RestartFailure is not null)
+        {
+            throw RestartFailure;
+        }
+
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>A host lifetime a page test stops without stopping anything.</summary>
+internal sealed class StubHostLifetime : IHostApplicationLifetime
+{
+    public int StopCalls { get; private set; }
+
+    public CancellationToken ApplicationStarted => CancellationToken.None;
+
+    public CancellationToken ApplicationStopping => CancellationToken.None;
+
+    public CancellationToken ApplicationStopped => CancellationToken.None;
+
+    public void StopApplication() => StopCalls++;
 }
 
 /// <summary>
@@ -186,6 +282,15 @@ public abstract class AdminScreenTestContext : TestContext
 
         Services.AddLocalization();
         Services.AddSingleton<IAdminSession>(Session);
+        Services.AddSingleton<IHostApplicationLifetime>(new StubHostLifetime());
+        // The setup screen offers the console's currencies, and the translations page reads and
+        // writes the glossary, so a console screen test has both, each on its own scratch file.
+        Services.AddSingleton(new CarbonSim.Web.Currency.ExerciseCurrencyCatalog(
+            new TestHostEnvironment(Path.GetTempPath()),
+            new CarbonSim.Web.CarbonSimHostOptions
+            {
+                CurrenciesFile = Path.Combine(Path.GetTempPath(), "carbonsim-console-tests", $"currencies-{Guid.NewGuid():N}.json"),
+            }));
         // The console's reports carry a price chart, as the player's screens do.
         Services.AddSingleton<ICharts>(new RecordingCharts());
         Services.AddSingleton(new AdminContextOptions { RefreshInterval = null });
@@ -236,6 +341,7 @@ internal static class AdminViewFixture
 
     public static AdminRunDetail Detail(Guid simulationId, string state) => new(
         simulationId,
+        1,
         "Vietnam pilot",
         state,
         1,

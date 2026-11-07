@@ -1,0 +1,84 @@
+@page "/admin/run/{SimulationId:guid}/messages"
+@layout AdminLayout
+@inherits AdminFunctionPage
+
+@if (Run is not { } run)
+{
+    <p class="muted">@Strings["AdminSelectRunHint"]</p>
+}
+else
+{
+    <PageTitle>@Strings["AdminAnnouncement"]</PageTitle>
+    <h1>@Strings["AdminAnnouncement"]</h1>
+
+    <div class="cards">
+        <section class="card" id="admin-announcement">
+            <h2>@Strings["AdminAnnouncement"]</h2>
+            <label for="announce-to">
+                @Strings["AdminAnnounceTo"]
+                <select id="announce-to" @bind="_announceTo">
+                    <option value="">@Strings["AdminEveryone"]</option>
+                    @foreach (AdminCompanyView company in run.Companies)
+                    {
+                        <option value="@company.Name">@company.Name</option>
+                    }
+                </select>
+            </label>
+            <label for="announce-text">@Strings["Message"]<textarea id="announce-text" rows="2" @bind="_announceText"></textarea></label>
+            <button class="button" id="admin-announce" disabled="@string.IsNullOrWhiteSpace(_announceText)" @onclick="AnnounceAsync">@Strings["Send"]</button>
+            @if (_announceNotice is { } announce)
+            {
+                <p class="notice @(announce.IsError ? "notice-error" : "notice-status")" role="status">@announce.Text</p>
+            }
+        </section>
+
+        <section class="card" id="admin-messaging">
+            <h2>@Strings["AdminMessaging"]</h2>
+            <p>
+                @* The state is written out and the button says what pressing it does, so the two
+                   cannot be read as contradicting each other. *@
+                @Strings["AdminMessaging"]:
+                <strong id="admin-messaging-state">@(run.MessagingEnabled ? Strings["AdminOn"] : Strings["AdminOff"])</strong>
+                <button class="button small-button" id="admin-messaging-toggle" @onclick="() => ToggleMessagingAsync(run)">
+                    @(run.MessagingEnabled ? Strings["AdminSwitchOff"] : Strings["AdminSwitchOn"])
+                </button>
+            </p>
+            @if (_messagingNotice is { } messaging)
+            {
+                <p class="notice @(messaging.IsError ? "notice-error" : "notice-status")" role="status">@messaging.Text</p>
+            }
+        </section>
+
+    </div>
+}
+
+@code {
+    private ConsoleNotice? _messagingNotice;
+    private ConsoleNotice? _announceNotice;
+    private string _announceTo = string.Empty;
+    private string _announceText = string.Empty;
+
+    private Task ToggleMessagingAsync(AdminRunDetail run) =>
+        ActAsync(
+            session => session.SetMessagingAsync(SimulationId, !run.MessagingEnabled),
+            Strings["AdminMessagingSaved"],
+            notice => _messagingNotice = notice);
+
+    private Task AnnounceAsync()
+    {
+        string text = _announceText.Trim();
+        string? to = _announceTo.Length == 0 ? null : _announceTo;
+
+        if (text.Length == 0)
+        {
+            return Task.CompletedTask;
+        }
+
+        _announceText = string.Empty;
+
+        return ActAsync(
+            session => session.AnnounceAsync(SimulationId, text, to),
+            Strings["AdminAnnounced"],
+            notice => _announceNotice = notice);
+    }
+}

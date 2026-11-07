@@ -27,7 +27,8 @@ public sealed class SimulationRecord
 
     public int CurrentYear { get; set; }
 
-    public TradingSystemRecord? TradingSystem { get; set; }
+    /// <summary>Every trading system the run plays, in the order the scenario listed them.</summary>
+    public List<TradingSystemRecord> TradingSystems { get; set; } = [];
 }
 
 /// <summary>One emissions trading system inside a saved run, with the parameters it ran under.</summary>
@@ -127,6 +128,20 @@ public sealed class ParametersRecord
     /// <summary>Whether no credit limit binds and borrowing is free.</summary>
     public bool UnlimitedBudget { get; set; }
 
+    /// <summary>The ISO code of the money the exercise is played in; dollars for a save from before it was kept.</summary>
+    public string CurrencyCode { get; set; } = "USD";
+
+    /// <summary>The sign the screens put beside the code; empty means the code stands on its own.</summary>
+    public string CurrencySymbol { get; set; } = "$";
+    /// <summary>The most offsets a company may carry out of a year; null means no limit.</summary>
+    public decimal? OffsetCarryOverLimit { get; set; }
+
+    /// <summary>Share of each year's auctionable volume withheld from the auction schedule.</summary>
+    public decimal GovernmentReservePercent { get; set; }
+
+    /// <summary>Share of a year's obligation that offsets issued in another trading system may cover.</summary>
+    public decimal OffsetsFromOtherSystemsLimit { get; set; }
+
     public decimal OverdraftInterestRate { get; set; }
 }
 
@@ -163,9 +178,9 @@ internal sealed class SimulationRecordConfiguration : IEntityTypeConfiguration<S
         builder.Property(simulation => simulation.State).HasConversion<int>();
 
         builder
-            .HasOne(simulation => simulation.TradingSystem)
+            .HasMany(simulation => simulation.TradingSystems)
             .WithOne()
-            .HasForeignKey<TradingSystemRecord>(system => system.SimulationId)
+            .HasForeignKey(system => system.SimulationId)
             .OnDelete(DeleteBehavior.Cascade);
     }
 
@@ -210,7 +225,7 @@ internal sealed class BausGrowthRecordConfiguration : IEntityTypeConfiguration<B
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.ToTable("BausGrowthBands");
-        builder.HasKey(growth => new { growth.SimulationId, growth.BausGrowthId });
+        builder.HasKey(growth => new { growth.SimulationId, growth.TradingSystemId, growth.BausGrowthId });
         builder.Property(growth => growth.Sector).IsRequired().HasMaxLength(120);
 
         builder

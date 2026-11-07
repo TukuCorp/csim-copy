@@ -1,0 +1,212 @@
+@page "/admin/translations"
+@layout AdminLayout
+@using CarbonSim.Web.Localization
+@inject IStringLocalizer<SharedStrings> Strings
+@inject TranslationOverrideService Overrides
+@inject GlossaryService Glossary
+@inject IJSRuntime JS
+
+<PageTitle>@Strings["AdminTranslations"]</PageTitle>
+<h1>@Strings["AdminTranslations"]</h1>
+<p class="muted">@Strings["TranslationsHint"]</p>
+
+<div class="cards">
+    <section class="card" tabindex="0">
+        <h2>@Strings["TranslationsLanguage"]</h2>
+        <label for="translations-language">
+            @Strings["Language"]
+            <select id="translations-language" @bind="_language">
+                @foreach (string language in Overrides.Languages())
+                {
+                    <option value="@language">@Label(language)</option>
+                }
+            </select>
+        </label>
+
+        <h3>@Strings["AddLanguage"]</h3>
+        <label for="translations-new-language">
+            @Strings["LanguageCode"]
+            <input id="translations-new-language" type="text" @bind="_newLanguage" />
+        </label>
+        <p class="muted small">@Strings["AddLanguageHint"]</p>
+        <button id="translations-add-language" class="button" @onclick="AddLanguageAsync">@Strings["AddLanguage"]</button>
+    </section>
+
+    <section class="card wide" tabindex="0">
+        <label for="translations-search">
+            @Strings["TranslationsSearch"]
+            <input id="translations-search" type="text" @bind="_filter" @bind:event="oninput" />
+        </label>
+        <table class="grid" id="translations-table">
+            <thead>
+                <tr>
+                    <th>@Strings["TranslationsKey"]</th>
+                    <th>@Strings["English"]</th>
+                    <th>@Label(_language)</th>
+                    <th>@Strings["TranslationsOverride"]</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (TranslationEntry entry in Filtered())
+                {
+                    <tr>
+                        <td>@entry.Key</td>
+                        <td>@entry.English</td>
+                        <td>
+                            <label class="sr-only" for="translate-@(_language)-@entry.Key">@Label(_language)</label>
+                            <input id="translate-@(_language)-@entry.Key" type="text" value="@Edit(entry.Key)" @onchange="e => _edits[EditKey(entry.Key)] = e.Value?.ToString() ?? string.Empty" />
+                        </td>
+                        <td>
+                            <button class="button ghost small-button" id="translate-save-@entry.Key" @onclick="() => SaveAsync(entry.Key)">@Strings["TranslationsSave"]</button>
+                            <button class="button ghost small-button" id="translate-clear-@entry.Key" @onclick="() => ClearAsync(entry.Key)">@Strings["TranslationsClear"]</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        @if (_notice is { } notice)
+        {
+            <p class="notice @(notice.IsError ? "notice-error" : "notice-status")" id="translations-notice" role="status">@notice.Text</p>
+        }
+    </section>
+
+    <section class="card wide" tabindex="0">
+        <h2>@Strings["GlossaryFile"]</h2>
+        <p class="muted">@Strings["GlossaryFileHint"]</p>
+        <div class="segments">
+            <button class="button ghost small-button" id="glossary-download" @onclick="DownloadGlossaryAsync">@Strings["Download"]</button>
+            <label for="glossary-upload">@Strings["Upload"]<InputFile id="glossary-upload" accept=".json,application/json" OnChange="UploadGlossaryAsync" /></label>
+        </div>
+        @if (_glossaryNotice is { } glossaryNotice)
+        {
+            <p class="notice @(glossaryNotice.IsError ? "notice-error" : "notice-status")" id="glossary-notice" role="status">@glossaryNotice.Text</p>
+        }
+    </section>
+</div>
+
+@code {
+    private const long MaximumGlossaryBytes = 256 * 1024;
+
+    private string _filter = string.Empty;
+
+    private string _language = CarbonSimCultures.Vietnamese;
+
+    private string _newLanguage = string.Empty;
+
+    private readonly Dictionary<string, string> _edits = new(StringComparer.Ordinal);
+
+    private ConsoleNotice? _notice;
+
+    private ConsoleNotice? _glossaryNotice;
+
+    private sealed record ConsoleNotice(string Text, bool IsError);
+
+    /// <summary>The language's own name, so the picker reads the same whoever is looking at it.</summary>
+    private string Label(string language) => language switch
+    {
+        CarbonSimCultures.Default => Strings["English"],
+        CarbonSimCultures.Vietnamese => Strings["Vietnamese"],
+        _ => new CultureInfo(language).NativeName,
+    };
+
+    private string EditKey(string key) => _language + ":" + key;
+
+    /// <summary>What the box shows: what the trainer typed, the saved override, or the shipped wording.</summary>
+    private string Edit(string key)
+    {
+        if (_edits.TryGetValue(EditKey(key), out string? typed))
+        {
+            return typed;
+        }
+
+        if (Overrides.Get(key, _language) is { } saved)
+        {
+            return saved;
+        }
+
+        TranslationEntry entry = Overrides.Entries().First(candidate => candidate.Key == key);
+
+        return _language == CarbonSimCultures.Vietnamese ? entry.Vietnamese : entry.English;
+    }
+
+    private IReadOnlyList<TranslationEntry> Filtered()
+    {
+        IReadOnlyList<TranslationEntry> entries = Overrides.Entries();
+
+        if (string.IsNullOrWhiteSpace(_filter))
+        {
+            return entries;
+        }
+
+        return
+        [
+            .. entries.Where(entry =>
+                entry.Key.Contains(_filter, StringComparison.OrdinalIgnoreCase)
+                || entry.English.Contains(_filter, StringComparison.OrdinalIgnoreCase)
+                || entry.Vietnamese.Contains(_filter, StringComparison.OrdinalIgnoreCase)),
+        ];
+    }
+
+    private async Task SaveAsync(string key)
+    {
+        try
+        {
+            await Overrides.SetAsync(key, _language, Edit(key));
+            _edits.Remove(EditKey(key));
+            _notice = new ConsoleNotice(Strings["TranslationsSaved"], IsError: false);
+        }
+        catch (ArgumentException exception)
+        {
+            _notice = new ConsoleNotice(exception.Message, IsError: true);
+        }
+    }
+
+    private async Task ClearAsync(string key)
+    {
+        await Overrides.ClearAsync(key, _language);
+        _edits.Remove(EditKey(key));
+        _notice = new ConsoleNotice(Strings["TranslationsSaved"], IsError: false);
+    }
+
+    /// <summary>
+    /// Adds a language and switches the page to it. It arrives with the English wording throughout,
+    /// so the screens read something in it at once and the trainer replaces what matters.
+    /// </summary>
+    private async Task AddLanguageAsync()
+    {
+        try
+        {
+            string code = _newLanguage.Trim().ToLowerInvariant();
+
+            await Overrides.AddLanguageAsync(code);
+            _language = code;
+            _newLanguage = string.Empty;
+            _edits.Clear();
+            _notice = new ConsoleNotice(Strings["LanguageAdded"], IsError: false);
+        }
+        catch (ArgumentException exception)
+        {
+            _notice = new ConsoleNotice(exception.Message, IsError: true);
+        }
+    }
+
+    private Task DownloadGlossaryAsync() =>
+        JS.InvokeVoidAsync("carbonsimDownload", "glossary.json", Glossary.Download()).AsTask();
+
+    /// <summary>Takes an uploaded glossary; the file is size-capped and every problem is listed.</summary>
+    private async Task UploadGlossaryAsync(InputFileChangeEventArgs e)
+    {
+        try
+        {
+            using StreamReader reader = new(e.File.OpenReadStream(MaximumGlossaryBytes));
+
+            Glossary.Upload(await reader.ReadToEndAsync());
+            _glossaryNotice = new ConsoleNotice(Strings["GlossaryUploaded"], IsError: false);
+        }
+        catch (GlossaryFormatException exception)
+        {
+            _glossaryNotice = new ConsoleNotice(string.Join(" ", exception.Errors), IsError: true);
+        }
+    }
+}

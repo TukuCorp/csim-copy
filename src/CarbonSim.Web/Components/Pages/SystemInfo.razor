@@ -15,9 +15,10 @@ else
         <section class="card">
             <h2>@view.System.Name</h2>
             <dl class="metrics">
-                <div><dt>@Strings["Cap"]</dt><dd>@Display.Tonnes(view.System.Cap) t</dd></div>
+                <div><dt>@Strings["Cap"]</dt><dd>@Display.Tonnes(view.System.Cap) @Strings["TonnesShort"]</dd></div>
                 <div><dt>@Strings["AnnualCapReductionRate"]</dt><dd>@Display.Percent2(view.System.AnnualCapReductionRate)</dd></div>
                 <div><dt>@Strings["FreeAllocationShare"]</dt><dd>@Display.Percent(view.System.FreeAllocationShare)</dd></div>
+                <div><dt>@Strings["AllocationMethod"]</dt><dd id="system-allocation-method">@Strings["AllocationMethodFixed"]</dd></div>
                 <div><dt>@Strings["OffsetUsageLimit"]</dt><dd>@Display.Percent(view.System.OffsetUsageLimit)</dd></div>
                 <div><dt>@Strings["BankingLimit"]</dt><dd>@Display.Percent(view.System.BankingLimit)</dd></div>
                 <div><dt>@Strings["PenaltyPerTonne"]</dt><dd>@Display.Money(view.System.PenaltyPerTonne)</dd></div>
@@ -29,8 +30,17 @@ else
                 <div><dt>@Strings["AuctionDuration"]</dt><dd>@Display.Duration(view.System.AuctionDuration)</dd></div>
                 <div><dt>@Strings["VolatilityBand"]</dt><dd>@Display.Percent(view.System.VolatilityBand)</dd></div>
                 <div><dt>@Strings["InterestRate"]</dt><dd>@Display.Percent(view.System.OverdraftInterestRate)</dd></div>
+                <div><dt>@Strings["CurrencyCode"]</dt><dd id="system-currency">@CurrencyName(view.System)</dd></div>
                 <div><dt>@Strings["GovernmentReserveToAuctionPercent"]</dt><dd>@Display.Percent(view.System.GovernmentReserveToAuctionPercent)</dd></div>
                 <div><dt>@Strings["ForwardVintageShare"]</dt><dd>@Display.Percent(view.System.ForwardVintageShare)</dd></div>
+                @if (view.System.OffsetCarryOverLimit is { } carryOver)
+                {
+                    <div><dt>@Strings["OffsetCarryOverLimit"]</dt><dd>@Display.Tonnes(carryOver)</dd></div>
+                }
+                @if (view.System.GovernmentReservePercent > 0m)
+                {
+                    <div><dt>@Strings["GovernmentReservePercent"]</dt><dd>@Display.Percent(view.System.GovernmentReservePercent)</dd></div>
+                }
                 @if (view.System.CarbonPenaltyMultiplier > 0m)
                 {
                     <div><dt>@Strings["CarbonPenaltyMultiplier"]</dt><dd>@Display.Number(view.System.CarbonPenaltyMultiplier)</dd></div>
@@ -53,12 +63,16 @@ else
                 <TemplateColumn Title="@Strings["Share"]" Context="row">@Display.Percent(row.EmissionShare)</TemplateColumn>
                 <TemplateColumn Title="@Strings["Units"]" Context="row">@row.Units</TemplateColumn>
                 <TemplateColumn Title="@Strings["FreeAllowancesThisYear"]" Context="row">@Display.Tonnes(row.FreeAllocationThisYear)</TemplateColumn>
+                @if (view.System.Sectors.Any(sector => sector.IntensityBenchmark is not null))
+                {
+                    <TemplateColumn Title="@Strings["IntensityBenchmark"]" Context="row">@(row.IntensityBenchmark?.ToString("N2", CultureInfo.CurrentCulture) ?? "-")</TemplateColumn>
+                }
             </QuickGrid>
         </section>
 
         <section class="card wide" tabindex="0">
             <h2>@Strings["SystemReport"]</h2>
-            <QuickGrid Items="@SystemReportRows.For(Strings, view.System.ThisYear, view.System.ToDate, view.System.TotalOffsetsAvailable).AsQueryable()" Class="grid">
+            <QuickGrid Items="@SystemReportRows.For(Strings, view.System.ThisYear, view.System.ToDate, view.System.TotalOffsetsAvailable, view.System.ReserveWithheldThisYear, view.System.ReserveWithheldToDate).AsQueryable()" Class="grid">
                 <TemplateColumn Title="@Strings["Product"]" Context="row">@row.Label</TemplateColumn>
                 <TemplateColumn Title="@Strings["ThisYear"]" Context="row">@row.ThisYear</TemplateColumn>
                 <TemplateColumn Title="@Strings["ToDate"]" Context="row">@row.ToDate</TemplateColumn>
@@ -83,4 +97,10 @@ else
     [Parameter] public Guid SimulationId { get; set; }
 
     private PlayerView? View => Screen?.View;
+
+    /// <summary>How the exercise money reads: the code, with the sign where one is set.</summary>
+    private static string CurrencyName(SystemInfoView view) =>
+        string.IsNullOrWhiteSpace(view.CurrencySymbol)
+            ? view.CurrencyCode
+            : view.CurrencyCode + " (" + view.CurrencySymbol + ")";
 }

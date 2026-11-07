@@ -88,7 +88,7 @@ public sealed class ExchangeActivityTests
                     schedule.ForSection(closed.Year, closed.Auction).Clear();
                 }
 
-                foreach (BotAction action in bots.Act(simulation, clock, markets))
+                foreach (BotAction action in bots.Act(simulation, clock, _ => markets))
                 {
                     activity.Record(action);
                 }
