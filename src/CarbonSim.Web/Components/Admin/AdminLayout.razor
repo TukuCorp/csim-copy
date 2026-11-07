@@ -65,7 +65,17 @@ else
                         <p class="notice notice-status">@status</p>
                     }
 
-                    @Body
+                    @if (Context.Snapshot.Run is { } exercise)
+                    {
+                        @* Money on a run page reads in the exercise own currency, not the host one. *@
+                        <RunCurrency Code="@exercise.Parameters.CurrencyCode" Symbol="@exercise.Parameters.CurrencySymbol">
+                            @Body
+                        </RunCurrency>
+                    }
+                    else
+                    {
+                        @Body
+                    }
                 </main>
             </div>
             <BuildStamp SimulationId="AdminRoute.SimulationId(Navigation.Uri)" />

@@ -111,6 +111,12 @@ internal sealed class ParametersFile
     /// <summary>Whether no credit limit binds and borrowing is free; absent means no.</summary>
     public bool? UnlimitedBudget { get; set; }
 
+    /// <summary>The ISO code of the money the exercise is played in; absent means dollars.</summary>
+    public string? CurrencyCode { get; set; }
+
+    /// <summary>The sign the screens put beside the code; absent means the dollar sign.</summary>
+    public string? CurrencySymbol { get; set; }
+
     public List<BausGrowthFile>? BausGrowthBySector { get; set; }
 }
 
@@ -134,6 +140,15 @@ internal sealed class SectorFile
 
     /// <summary>How far this sector's emissions may land from the forecast each year; absent takes the system's range.</summary>
     public decimal? EmissionVariationRange { get; set; }
+
+    /// <summary>An optional intensity target in tCO2e per unit of output; absent allocates by emission share.</summary>
+    public decimal? IntensityBenchmark { get; set; }
+
+    /// <summary>The share of the sector's companies run by bots; absent leaves owners as arranged.</summary>
+    public decimal? AiShare { get; set; }
+
+    /// <summary>Easy, Normal or Hard for the sector's bots, in any case; absent plays at the exercise difficulty.</summary>
+    public string? AiDifficulty { get; set; }
 
     public List<AbatementOptionFile>? AbatementOptions { get; set; }
 }
@@ -198,6 +213,9 @@ internal sealed class UnitFile
 
     /// <summary>Whether a project that has run its life may be bought again (absent means no).</summary>
     public bool? AllowReimplement { get; set; }
+
+    /// <summary>What the unit produces in a year, in the units the sector benchmark is quoted in.</summary>
+    public decimal? AnnualOutput { get; set; }
 
     /// <summary>Projects of the unit's own, beside its sector's menu, written the way a sector's are.</summary>
     public List<AbatementOptionFile>? AbatementOptions { get; set; }

@@ -172,6 +172,10 @@ public sealed class StubAdminSession : IAdminSession
 
     public Task<string?> CsvAsync(Guid simulationId, string report, CancellationToken cancellationToken = default) =>
         Task.FromResult<string?>("metric,value\r\n");
+    public ServerStatusView? ServerStatus { get; set; }
+
+    public Task<ServerStatusView?> ServerStatusAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult(Administrator ? ServerStatus : null);
 }
 
 /// <summary>

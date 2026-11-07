@@ -596,4 +596,23 @@
   <data name="AuctionLowest" xml:space="preserve"><value>Lowest price</value></data>
   <data name="AuctionLastCleared" xml:space="preserve"><value>Latest price</value></data>
   <data name="AuctionHighest" xml:space="preserve"><value>Highest price</value></data>
+  <data name="AdminServer" xml:space="preserve"><value>Server</value></data>
+  <data name="ServerHealth" xml:space="preserve"><value>Server health</value></data>
+  <data name="ServerStatus" xml:space="preserve"><value>Status</value></data>
+  <data name="ServerHealthy" xml:space="preserve"><value>Healthy</value></data>
+  <data name="ServerUnhealthy" xml:space="preserve"><value>Unreachable</value></data>
+  <data name="ServerVersion" xml:space="preserve"><value>Build</value></data>
+  <data name="DatabaseProvider" xml:space="preserve"><value>Database</value></data>
+  <data name="DatabaseSize" xml:space="preserve"><value>Database size</value></data>
+  <data name="RecentLogs" xml:space="preserve"><value>Recent log lines</value></data>
+  <data name="ServerCheckedAt" xml:space="preserve"><value>Checked at</value></data>
+  <data name="CurrencyCode" xml:space="preserve"><value>Currency code</value></data>
+  <data name="CurrencySymbol" xml:space="preserve"><value>Currency sign</value></data>
+  <data name="IntensityBenchmark" xml:space="preserve"><value>Intensity target (tCO2e per unit of output)</value></data>
+  <data name="AnnualOutput" xml:space="preserve"><value>Yearly output</value></data>
+  <data name="AiShare" xml:space="preserve"><value>Share run by bots</value></data>
+  <data name="ApplyAiDistribution" xml:space="preserve"><value>Apply to draft</value></data>
+  <data name="ExerciseDefault" xml:space="preserve"><value>Exercise default</value></data>
+  <data name="CarbonIntensity" xml:space="preserve"><value>Carbon intensity</value></data>
+  <data name="CarbonIntensityTarget" xml:space="preserve"><value>Intensity target</value></data>
 </root>

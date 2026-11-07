@@ -223,6 +223,17 @@ else
                         <span class="muted small hint">@Strings["SetupPercentHint"]</span>
                     </dd>
                 </div>
+                @* One exercise, one money: the code and sign travel with the run, so a later
+                   exercise may play in dong while this one stays in dollars. Empty boxes take
+                   the host display currency the page opened with. *@
+                <div>
+                    <dt><label for="setup-currency-code">@Strings["CurrencyCode"]</label></dt>
+                    <dd><input id="setup-currency-code" type="text" placeholder="@Display.Currency.Code" @bind="Draft.Parameters.CurrencyCode" /></dd>
+                </div>
+                <div>
+                    <dt><label for="setup-currency-symbol">@Strings["CurrencySymbol"]</label></dt>
+                    <dd><input id="setup-currency-symbol" type="text" placeholder="@Display.Currency.Symbol" @bind="Draft.Parameters.CurrencySymbol" /></dd>
+                </div>
             </dl>
         </section>
 
@@ -296,6 +307,7 @@ else
                         <th>@Strings["UnitName"]</th>
                         <th>@Strings["BaselineEmissions"]</th>
                         <th>@Strings["NormalOperatingProfit"]</th>
+                        <th>@Strings["AnnualOutput"]</th>
                         <th>@Strings["MaximumQuantityOfAbatement"]</th>
                         <th>@Strings["AllowReimplement"]</th>
                         <th></th>
@@ -317,6 +329,7 @@ else
                                 <td><label class="sr-only" for="@(unitId + "-name")">@Strings["UnitName"]</label><input id="@(unitId + "-name")" type="text" @bind="unit.Name" /></td>
                                 <td><label class="sr-only" for="@(unitId + "-baseline")">@Strings["BaselineEmissions"]</label><input id="@(unitId + "-baseline")" type="text" inputmode="decimal" @bind="unit.BaselineEmissions" @bind:culture="CultureInfo.CurrentCulture" /></td>
                                 <td><label class="sr-only" for="@(unitId + "-profit")">@Strings["NormalOperatingProfit"]</label><input id="@(unitId + "-profit")" type="text" inputmode="decimal" @bind="unit.NormalOperatingProfit" @bind:culture="CultureInfo.CurrentCulture" /></td>
+                                <td><label class="sr-only" for="@(unitId + "-output")">@Strings["AnnualOutput"]</label><input id="@(unitId + "-output")" type="text" inputmode="decimal" @bind="unit.AnnualOutput" @bind:culture="CultureInfo.CurrentCulture" /></td>
                                 <td><label class="sr-only" for="@(unitId + "-max-abatement")">@Strings["MaximumQuantityOfAbatement"]</label><input id="@(unitId + "-max-abatement")" type="text" inputmode="decimal" placeholder="100%" value="@Percent(unit.MaximumAbatementShare)" @onchange="e => SetOptionalPercent(e.Value?.ToString(), v => unit.MaximumAbatementShare = v)" /></td>
                                 <td><label class="sr-only" for="@(unitId + "-reimplement")">@Strings["AllowReimplement"]</label><input id="@(unitId + "-reimplement")" type="checkbox" checked="@(unit.AllowReimplement ?? false)" @onchange="e => unit.AllowReimplement = e.Value is true" /></td>
                                 <td><button class="button ghost small-button" id="@(unitId + "-abatement")" @onclick="() => ToggleUnitAbatement(unit)">@Strings["UnitAbatementConfiguration"] (@(unit.AbatementOptions?.Count ?? 0))</button></td>
@@ -328,7 +341,7 @@ else
                                 List<DraftAbatementOption> own = unit.AbatementOptions ?? [];
 
                                 <tr>
-                                    <td colspan="8">
+                                    <td colspan="9">
                                         <h3>@Strings["UnitAbatementConfigurationFor_X", unit.Name ?? string.Empty]</h3>
                                         <p class="muted small">@Strings["UnitAbatementHint"]</p>
                                         <table class="grid">
@@ -401,6 +414,21 @@ else
                     <label for="@sectorShareId">@Strings["AdminEmissionShare"]<input id="@sectorShareId" type="text" inputmode="decimal" step="0.01" @bind="sector.EmissionShare" @bind:culture="CultureInfo.CurrentCulture" /></label>
                     <label for="@sectorFreeShareId">@Strings["FreeAllowanceSectorAllocation"]<input id="@sectorFreeShareId" type="text" inputmode="decimal" placeholder="@Percent(Draft.Parameters.FreeAllocationShare)" value="@Percent(sector.FreeAllocationShare)" @onchange="e => SetOptionalPercent(e.Value?.ToString(), v => sector.FreeAllocationShare = v)" /></label>
                     <label for="@sectorVariationId">@Strings["EmissionVariationRange"]<input id="@sectorVariationId" type="text" inputmode="decimal" placeholder="@Percent(Draft.Parameters.EmissionVariationRange ?? 0m)" value="@Percent(sector.EmissionVariationRange)" @onchange="e => SetOptionalPercent(e.Value?.ToString(), v => sector.EmissionVariationRange = v)" /></label>
+                    @* An intensity target replaces the sector cake: benchmark tonnes per unit of
+                       output times each unit output below. The AI share is deterministic: Apply
+                       hands the first companies in draft order to the bots. *@
+                    <label for="@($"setup-sector-{s}-benchmark")">@Strings["IntensityBenchmark"]<input id="@($"setup-sector-{s}-benchmark")" type="text" inputmode="decimal" @bind="sector.IntensityBenchmark" @bind:culture="CultureInfo.CurrentCulture" /></label>
+                    <label for="@($"setup-sector-{s}-ai-share")">@Strings["AiShare"]<input id="@($"setup-sector-{s}-ai-share")" type="text" inputmode="decimal" placeholder="@Percent(0m)" value="@Percent(sector.AiShare)" @onchange="e => SetOptionalPercent(e.Value?.ToString(), v => sector.AiShare = v)" /></label>
+                    <label for="@($"setup-sector-{s}-ai-difficulty")">@Strings["AIDifficulty"]
+                        <select id="@($"setup-sector-{s}-ai-difficulty")" value="@sector.AiDifficulty" @onchange="e => sector.AiDifficulty = string.IsNullOrWhiteSpace(e.Value?.ToString()) ? null : e.Value?.ToString()">
+                            <option value="">@Strings["ExerciseDefault"]</option>
+                            @foreach (BotDifficulty level in Enum.GetValues<BotDifficulty>())
+                            {
+                                <option value="@level">@Strings["AiDifficulty" + level]</option>
+                            }
+                        </select>
+                    </label>
+                    <button class="button ghost small-button" id="@($"setup-sector-{s}-apply-ai")" @onclick="() => ApplyAiDistribution(sector)">@Strings["ApplyAiDistribution"]</button>
 
                     <table class="grid">
                         <thead>
@@ -509,6 +537,13 @@ else
         _registrationOpen = Context.Snapshot.Registration.Open;
         _pin = Context.Snapshot.Registration.Pin;
         _draft = await Session.SetupDraftAsync();
+        // A draft that says nothing about money plays in the host display currency: the code
+        // and sign travel with the run from here, so the setup boxes always show what applies.
+        if (_draft?.Parameters is { CurrencyCode: null } parameters)
+        {
+            parameters.CurrencyCode = Display.Currency.Code;
+            parameters.CurrencySymbol = Display.Currency.Symbol;
+        }
         _auctionShare = AuctionShareOf(_draft);
     }
 
@@ -633,6 +668,41 @@ else
         foreach (DraftCompany company in Draft?.Companies ?? [])
         {
             company.OverdraftLimit = factor * company.Units.Sum(unit => unit.NormalOperatingProfit ?? 0m);
+        }
+    }
+
+    /// <summary>
+    /// Hands the sector AI share to the draft: the first companies in draft order go to the
+    /// bots, the rest stay with people. Deterministic by construction, because the loader hands
+    /// out ids in file order: the lowest ids go first. Assumption: a share of a count that does
+    /// not divide rounds to the nearest whole company.
+    /// </summary>
+    private void ApplyAiDistribution(DraftSector sector)
+    {
+        if (Draft is null || string.IsNullOrWhiteSpace(sector.Name) || sector.AiShare is not { } share)
+        {
+            return;
+        }
+
+        List<DraftCompany> inSector = [.. Draft.Companies.Where(company => company.Sector == sector.Name)];
+        int bots = Math.Clamp((int)Math.Round(share * inSector.Count, MidpointRounding.AwayFromZero), 0, inSector.Count);
+
+        for (int index = 0; index < inSector.Count; index++)
+        {
+            inSector[index].OwnerKind = index < bots ? "ai" : "human";
+        }
+    }
+
+    private void ApplyAllAiDistributions()
+    {
+        if (Draft is null)
+        {
+            return;
+        }
+
+        foreach (DraftSector sector in Draft.Sectors)
+        {
+            ApplyAiDistribution(sector);
         }
     }
 
@@ -787,6 +857,9 @@ else
         }
 
         _errors = [];
+
+        // A share the trainer set but never applied still counts: creating applies every one.
+        ApplyAllAiDistributions();
 
         try
         {

@@ -127,6 +127,12 @@ public sealed class ParametersRecord
     /// <summary>Whether no credit limit binds and borrowing is free.</summary>
     public bool UnlimitedBudget { get; set; }
 
+    /// <summary>The ISO code of the money the exercise is played in; dollars for a save from before it was kept.</summary>
+    public string CurrencyCode { get; set; } = "USD";
+
+    /// <summary>The sign the screens put beside the code; empty means the code stands on its own.</summary>
+    public string CurrencySymbol { get; set; } = "$";
+
     public decimal OverdraftInterestRate { get; set; }
 }
 

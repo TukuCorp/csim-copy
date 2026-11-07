@@ -281,6 +281,41 @@ public sealed class RoundTripTests
         rules.ForwardVintageShares.Should().BeNullOrEmpty();
         rules.AutomaticBanking.Should().BeTrue();
         rules.UnlimitedBudget.Should().BeFalse();
+        rules.CurrencyCode.Should().Be("USD");
+        rules.CurrencySymbol.Should().Be("$");
+        loaded.Sectors.Should().OnlyContain(sector =>
+            sector.IntensityBenchmark == null && sector.AiShare == null && sector.AiDifficulty == null);
+        loaded.Units.Should().OnlyContain(unit => unit.AnnualOutput == null);
+    }
+
+    [Fact]
+    public async Task The_console_batch_g_settings_survive_the_trip()
+    {
+        using SqliteTestDatabase database = new();
+        TrainingRun run = TrainingRun.Start(Scenario);
+        SimulationSnapshot captured = SimulationSnapshots.Capture(
+            run.Simulation, run.Clock, run.Exchange, run.Otc, run.Auctions, run.Bots);
+        SimulationSnapshot saved = captured with
+        {
+            TradingSystem = captured.TradingSystem with
+            {
+                Parameters = captured.TradingSystem.Parameters with { CurrencyCode = "EUR", CurrencySymbol = "E" },
+            },
+            Sectors = [captured.Sectors[0] with { IntensityBenchmark = 0.5m, AiShare = 0.25m, AiDifficulty = BotDifficulty.Easy }, .. captured.Sectors.Skip(1)],
+            Units = [captured.Units[0] with { AnnualOutput = 1_000_000m }, .. captured.Units.Skip(1)],
+        };
+
+        SimulationSnapshot loaded = await SaveAndLoad(database, saved);
+        ParametersSnapshot rules = loaded.TradingSystem.Parameters;
+
+        rules.CurrencyCode.Should().Be("EUR");
+        rules.CurrencySymbol.Should().Be("E");
+        SectorSnapshot sector = loaded.Sectors.Single(entry => entry.Name == captured.Sectors[0].Name);
+        sector.IntensityBenchmark.Should().Be(0.5m);
+        sector.AiShare.Should().Be(0.25m);
+        sector.AiDifficulty.Should().Be(BotDifficulty.Easy);
+        loaded.Units[0].AnnualOutput.Should().Be(1_000_000m);
+        loaded.Units.Skip(1).Should().OnlyContain(unit => unit.AnnualOutput == null);
     }
 
     [Fact]

@@ -26,6 +26,9 @@ public sealed class UnitRecord
 
     /// <summary>Whether a project that has run its life may be bought again.</summary>
     public bool AllowReimplement { get; set; }
+
+    /// <summary>What the unit produces in a year, or null where no benchmark reads it.</summary>
+    public decimal? AnnualOutput { get; set; }
 }
 
 /// <summary>One project on a unit's own menu, as it was when the run was saved.</summary>

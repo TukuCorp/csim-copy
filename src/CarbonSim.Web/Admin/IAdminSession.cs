@@ -83,4 +83,6 @@ public interface IAdminSession
 
     /// <summary>One report as CSV, or null for a caller who may not read it or a report that does not exist.</summary>
     Task<string?> CsvAsync(Guid simulationId, string report, CancellationToken cancellationToken = default);
+    /// <summary>The host health, version, database size, recent logs and run counts, or null for a caller who is not an administrator.</summary>
+    Task<ServerStatusView?> ServerStatusAsync(CancellationToken cancellationToken = default);
 }

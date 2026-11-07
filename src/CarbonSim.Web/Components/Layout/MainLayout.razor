@@ -42,7 +42,17 @@ else
             <div class="shell">
                 <NavMenu />
                 <main class="content">
-                    @Body
+                    @if (Context.Snapshot.View?.System is { } system)
+                    {
+                        @* Money on a run page reads in the exercise own currency, not the host one. *@
+                        <RunCurrency Code="@system.CurrencyCode" Symbol="@system.CurrencySymbol">
+                            @Body
+                        </RunCurrency>
+                    }
+                    else
+                    {
+                        @Body
+                    }
                 </main>
             </div>
             <BuildStamp SimulationId="Context.Snapshot.SimulationId" Seed="Context.Snapshot.View?.Seed" />

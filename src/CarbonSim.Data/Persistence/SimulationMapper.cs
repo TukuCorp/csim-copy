@@ -81,6 +81,8 @@ public static class SimulationMapper
             ForwardVintageShares = parameters.ForwardVintageShares is { Count: > 0 } forward ? [.. forward] : null,
             AutomaticBanking = parameters.AutomaticBanking,
             UnlimitedBudget = parameters.UnlimitedBudget,
+            CurrencyCode = parameters.CurrencyCode,
+            CurrencySymbol = parameters.CurrencySymbol,
                     OverdraftInterestRate = parameters.OverdraftInterestRate,
                 },
             ],
@@ -107,6 +109,9 @@ public static class SimulationMapper
                         EmissionShare = sector.EmissionShare,
                         FreeAllocationShare = sector.FreeAllocationShare,
                         EmissionVariationRange = sector.EmissionVariationRange,
+                        IntensityBenchmark = sector.IntensityBenchmark,
+                        AiShare = sector.AiShare,
+                        AiDifficulty = sector.AiDifficulty,
                     }),
             ],
             AbatementMenu =
@@ -167,6 +172,7 @@ public static class SimulationMapper
                         AutoTrade = unit.AutoTrade,
                         MaximumAbatementShare = unit.MaximumAbatementShare,
                         AllowReimplement = unit.AllowReimplement,
+                        AnnualOutput = unit.AnnualOutput,
                     }),
             ],
             AbatementOptions =
@@ -747,7 +753,9 @@ public static class SimulationMapper
                     parameters.LinearCapReduction,
                     parameters.ForwardVintageShares ?? [],
                     parameters.AutomaticBanking,
-                    parameters.UnlimitedBudget)),
+                    parameters.UnlimitedBudget,
+                    parameters.CurrencyCode ?? "USD",
+                    parameters.CurrencySymbol ?? "$")),
             [
                 .. run.Sectors
                     .OrderBy(sector => sector.Name, StringComparer.Ordinal)
@@ -767,7 +775,10 @@ public static class SimulationMapper
                                     entry.LifetimeYears)),
                         ],
                         sector.FreeAllocationShare,
-                        sector.EmissionVariationRange)),
+                        sector.EmissionVariationRange,
+                        sector.IntensityBenchmark,
+                        sector.AiShare,
+                        sector.AiDifficulty)),
             ],
             [
                 .. run.Players
@@ -811,6 +822,7 @@ public static class SimulationMapper
                     {
                         MaximumAbatementShare = unit.MaximumAbatementShare,
                         AllowReimplement = unit.AllowReimplement,
+                        AnnualOutput = unit.AnnualOutput,
                     }),
             ],
             new AllocationPlanSnapshot(

@@ -1,0 +1,71 @@
+@page "/admin/server"
+@layout AdminLayout
+@inject IStringLocalizer<SharedStrings> Strings
+@inject IAdminSession Session
+
+<PageTitle>@Strings["AdminServer"]</PageTitle>
+<h1>@Strings["AdminServer"]</h1>
+
+@if (Snapshot is not { IsAdministrator: true } || Status is null)
+{
+    <p class="muted">@Strings["AdminAccessDenied"]</p>
+    <p><a class="button" href="/sign-in">@Strings["SignIn"]</a></p>
+}
+else
+{
+    <div class="cards">
+        <section class="card" tabindex="0">
+            <h2>@Strings["ServerHealth"]</h2>
+            <dl class="metrics">
+                <div><dt>@Strings["ServerStatus"]</dt><dd id="server-health">@Strings[Status.Healthy ? "ServerHealthy" : "ServerUnhealthy"]</dd></div>
+                <div><dt>@Strings["ServerVersion"]</dt><dd id="server-version">@Status.Version</dd></div>
+                <div><dt>@Strings["DatabaseProvider"]</dt><dd>@Status.DatabaseProvider</dd></div>
+                <div><dt>@Strings["DatabaseSize"]</dt><dd id="server-database-size">@FormatSize(Status.DatabaseSizeBytes)</dd></div>
+                <div><dt>@Strings["AdminRuns"]</dt><dd id="server-live-runs">@Status.LiveRuns</dd></div>
+                <div><dt>@Strings["AdminSavedRuns"]</dt><dd id="server-saved-runs">@Status.SavedRuns</dd></div>
+                <div><dt>@Strings["ServerCheckedAt"]</dt><dd>@Status.CheckedAt.ToString("yyyy-MM-dd HH:mm")</dd></div>
+            </dl>
+        </section>
+
+        <section class="card wide" tabindex="0">
+            <h2>@Strings["RecentLogs"]</h2>
+            @if (Status.RecentLogs.Count == 0)
+            {
+                <p class="muted">@Strings["NoRows"]</p>
+            }
+            else
+            {
+                <ul>
+                    @foreach (string line in Status.RecentLogs)
+                    {
+                        <li>@line</li>
+                    }
+                </ul>
+            }
+        </section>
+    </div>
+}
+
+@code {
+    [CascadingParameter] private AdminSnapshot? Snapshot { get; set; }
+
+    private ServerStatusView? Status;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Status = await Session.ServerStatusAsync();
+    }
+
+    /// <summary>How big the database file is, in the units a trainer reads; a dash where there is no file to weigh.</summary>
+    private static string FormatSize(long? bytes)
+    {
+        if (bytes is not { } size)
+        {
+            return "-";
+        }
+
+        return size >= 1_048_576
+            ? (size / 1_048_576.0).ToString("F1") + " MB"
+            : (size / 1024.0).ToString("F1") + " KB";
+    }
+}

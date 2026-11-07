@@ -78,7 +78,10 @@ public static class SimulationSnapshots
                     menu.ImplementationYears,
                     menu.LifetimeYears))],
                 sector.FreeAllocationShare,
-                sector.EmissionVariationRange))],
+                sector.EmissionVariationRange,
+                sector.IntensityBenchmark,
+                sector.AiShare,
+                sector.AiDifficulty))],
             [.. simulation.Players.Select(player => new PlayerSnapshot(player.Id, player.Name, player.Kind))],
             [.. simulation.Companies.Select(company => new CompanySnapshot(
                 company.Id,
@@ -106,6 +109,7 @@ public static class SimulationSnapshots
             {
                 MaximumAbatementShare = unit.MaximumAbatementShare,
                 AllowReimplement = unit.AllowReimplement,
+                AnnualOutput = unit.AnnualOutput,
             })],
             CaptureAllocation(simulation.Allocation, simulation.Units),
             CaptureAbatements(simulation.Abatements, simulation.Units, simulation.Allocation.Years),
@@ -166,7 +170,10 @@ public static class SimulationSnapshots
                     menu.ImplementationYears,
                     menu.LifetimeYears))],
                 sector.FreeAllocationShare,
-                sector.EmissionVariationRange);
+                sector.EmissionVariationRange,
+                sector.IntensityBenchmark,
+                sector.AiShare,
+                sector.AiDifficulty);
 
             sectorList.Add(rebuilt);
             sectors[sector.Name] = rebuilt;
@@ -217,7 +224,8 @@ public static class SimulationSnapshots
                 options,
                 unit.NormalOperatingProfit,
                 maximumAbatementShare: unit.MaximumAbatementShare,
-                allowReimplement: unit.AllowReimplement)
+                allowReimplement: unit.AllowReimplement,
+                annualOutput: unit.AnnualOutput)
             {
                 AutoTrade = unit.AutoTrade,
             };
@@ -324,7 +332,9 @@ public static class SimulationSnapshots
             parameters.LinearCapReduction,
             [.. parameters.ForwardVintageShares],
             parameters.AutomaticBanking,
-            parameters.UnlimitedBudget);
+            parameters.UnlimitedBudget,
+            parameters.CurrencyCode,
+            parameters.CurrencySymbol);
     }
 
     private static Parameters Rebuild(ParametersSnapshot snapshot)
@@ -370,6 +380,8 @@ public static class SimulationSnapshots
             ForwardVintageShares = [.. snapshot.ForwardVintageShares ?? []],
             AutomaticBanking = snapshot.AutomaticBanking,
             UnlimitedBudget = snapshot.UnlimitedBudget,
+            CurrencyCode = snapshot.CurrencyCode,
+            CurrencySymbol = snapshot.CurrencySymbol,
         };
     }
 

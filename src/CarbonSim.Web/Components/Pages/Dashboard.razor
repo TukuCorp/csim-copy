@@ -52,6 +52,19 @@ else
             }
         </section>
 
+        @* Carbon intensity where the sector sets a benchmark: what the company emits per
+           unit of output, beside the target it must stay under. *@
+        @if (Intensity() is { } intensity)
+            {
+                <section class="card" id="carbon-intensity-card">
+                    <h2>@Strings["CarbonIntensity"]</h2>
+                    <EChart Option="@Charts.IntensityGauge(intensity.Actual, intensity.Target, Strings["CarbonIntensity"], Strings["CarbonIntensityTarget"])" Height="140px" Label="@Strings["CarbonIntensity"]" />
+                    <dl class="metrics">
+                        <div><dt>@Strings["CarbonIntensity"]</dt><dd id="carbon-intensity">@intensity.Actual.ToString("N2", CultureInfo.CurrentCulture)</dd></div>
+                        <div><dt>@Strings["CarbonIntensityTarget"]</dt><dd>@intensity.Target.ToString("N2", CultureInfo.CurrentCulture)</dd></div>
+                    </dl>
+                </section>
+            }
         <section class="card">
             <h2>@Strings["MyLongShortPosition"]</h2>
             <EChart Option="@Charts.LongShort(view.Position, view.CompanyName, Strings["AllowancesHeld"], Strings["Short"])" Height="140px" Label="@Strings["MyLongShortPosition"]" />
@@ -182,6 +195,30 @@ else
     };
 
     /// <summary>Every bid the company placed, oldest auction first, each with the auction it was in.</summary>
+    /// <summary>
+    /// The company carbon intensity (forecast emissions per unit of output) beside the sector
+    /// benchmark, or null where the sector sets no benchmark or a unit output is missing.
+    /// </summary>
+    private (decimal Actual, decimal Target)? Intensity()
+    {
+        if (View is not { } view)
+        {
+            return null;
+        }
+
+        decimal? benchmark = view.System.Sectors
+            .FirstOrDefault(sector => sector.Name == view.SectorName)?.IntensityBenchmark;
+
+        if (benchmark is null || view.Units.Count == 0 || view.Units.Any(unit => unit.AnnualOutput is null))
+        {
+            return null;
+        }
+
+        decimal output = view.Units.Sum(unit => unit.AnnualOutput!.Value);
+
+        return output <= 0m ? null : (view.Position.ForecastEmissions / output, benchmark.Value);
+    }
+
     private static List<(AuctionView Auction, MyBidView Bid)> MyBids(PlayerView view) =>
         [.. view.Auctions.SelectMany(auction => auction.MyBids.Select(bid => (auction, bid)))];
 

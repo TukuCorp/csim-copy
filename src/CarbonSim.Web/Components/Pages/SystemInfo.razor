@@ -29,6 +29,7 @@ else
                 <div><dt>@Strings["AuctionDuration"]</dt><dd>@Display.Duration(view.System.AuctionDuration)</dd></div>
                 <div><dt>@Strings["VolatilityBand"]</dt><dd>@Display.Percent(view.System.VolatilityBand)</dd></div>
                 <div><dt>@Strings["InterestRate"]</dt><dd>@Display.Percent(view.System.OverdraftInterestRate)</dd></div>
+                <div><dt>@Strings["CurrencyCode"]</dt><dd id="system-currency">@CurrencyName(view.System)</dd></div>
                 <div><dt>@Strings["GovernmentReserveToAuctionPercent"]</dt><dd>@Display.Percent(view.System.GovernmentReserveToAuctionPercent)</dd></div>
                 <div><dt>@Strings["ForwardVintageShare"]</dt><dd>@Display.Percent(view.System.ForwardVintageShare)</dd></div>
                 @if (view.System.CarbonPenaltyMultiplier > 0m)
@@ -53,6 +54,10 @@ else
                 <TemplateColumn Title="@Strings["Share"]" Context="row">@Display.Percent(row.EmissionShare)</TemplateColumn>
                 <TemplateColumn Title="@Strings["Units"]" Context="row">@row.Units</TemplateColumn>
                 <TemplateColumn Title="@Strings["FreeAllowancesThisYear"]" Context="row">@Display.Tonnes(row.FreeAllocationThisYear)</TemplateColumn>
+                @if (view.System.Sectors.Any(sector => sector.IntensityBenchmark is not null))
+                {
+                    <TemplateColumn Title="@Strings["IntensityBenchmark"]" Context="row">@(row.IntensityBenchmark?.ToString("N2", CultureInfo.CurrentCulture) ?? "-")</TemplateColumn>
+                }
             </QuickGrid>
         </section>
 
@@ -83,4 +88,10 @@ else
     [Parameter] public Guid SimulationId { get; set; }
 
     private PlayerView? View => Screen?.View;
+
+    /// <summary>How the exercise money reads: the code, with the sign where one is set.</summary>
+    private static string CurrencyName(SystemInfoView view) =>
+        string.IsNullOrWhiteSpace(view.CurrencySymbol)
+            ? view.CurrencyCode
+            : view.CurrencyCode + " (" + view.CurrencySymbol + ")";
 }
