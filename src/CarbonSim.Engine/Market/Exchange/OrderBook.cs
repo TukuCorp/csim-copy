@@ -254,9 +254,21 @@ public sealed class OrderBook
                 break;
 
             case OrderKind.Market:
-                if (request.FillPolicy == FillPolicy.FillOrKill && Fillable(order) < order.Volume)
+                if (request.FillPolicy is FillPolicy.FillOrKill or FillPolicy.AllOrNone)
                 {
-                    Reject(order);
+                    // A market order never rests, so an all-or-none one that no single counterparty
+                    // can take now is killed like a fill-or-kill (assumption: the original's stop
+                    // and market orders are not documented beyond "all or nothing").
+                    if (FillWhole(order, SpendCap(order)) is { } whole)
+                    {
+                        Execute(order, whole, whole.Price!.Value, order.Remaining);
+                    }
+                    else
+                    {
+                        Reject(order);
+                    }
+
+                    ReleaseUnusedCash(order);
                     break;
                 }
 
@@ -267,9 +279,34 @@ public sealed class OrderBook
                 break;
 
             default:
-                if (request.FillPolicy == FillPolicy.FillOrKill && Fillable(order) < order.Volume)
+                if (request.FillPolicy == FillPolicy.FillOrKill)
                 {
-                    Reject(order);
+                    if (FillWhole(order, order.Price) is { } whole)
+                    {
+                        Execute(order, whole, whole.Price!.Value, order.Remaining);
+                    }
+                    else
+                    {
+                        Reject(order);
+                    }
+
+                    ReleaseUnusedCash(order);
+                    break;
+                }
+
+                if (request.FillPolicy == FillPolicy.AllOrNone)
+                {
+                    if (FillWhole(order, order.Price) is { } whole)
+                    {
+                        Execute(order, whole, whole.Price!.Value, order.Remaining);
+                        ReleaseUnusedCash(order);
+                    }
+                    else if (order.Remaining > 0m)
+                    {
+                        // Nothing can take the lot yet, so it waits for somebody who can.
+                        _resting.Add(order);
+                    }
+
                     break;
                 }
 
@@ -368,6 +405,37 @@ public sealed class OrderBook
         .Sum(leg => leg.Volume);
 
     /// <summary>
+    /// The one resting order that could serve this order in full, if the book holds one: a
+    /// non-partial order matches a single counterparty, never two together (deck s16).
+    /// </summary>
+    private Order? FillWhole(Order incoming, decimal? limit)
+    {
+        foreach (Order resting in OppositeSide(incoming))
+        {
+            if (resting.Remaining < incoming.Remaining)
+            {
+                break;
+            }
+
+            decimal price = resting.Price!.Value;
+
+            if (limit is { } ceiling && (incoming.Side == OrderSide.Buy ? price > ceiling : price < ceiling))
+            {
+                break;
+            }
+
+            if (!IsWithinBand(LastTradePrice, price, incoming.Price is null ? _simulation.Rules.MarketOrderBand : VolatilityBand))
+            {
+                break;
+            }
+
+            return resting;
+        }
+
+        return null;
+    }
+
+    /// <summary>
     /// Works out what an order would take from the book before anything is settled, walking the
     /// opposite side on price and then arrival and following the volatility band as each leg
     /// moves the last price. Nothing can change between planning and executing, so an all-or-
@@ -388,6 +456,13 @@ public sealed class OrderBook
             }
 
             if (resting.Remaining <= 0m)
+            {
+                continue;
+            }
+
+            // An all-or-none order is served whole or not at all, so an order that cannot take all
+            // of it leaves it alone rather than part-filling it.
+            if (resting.FillPolicy == FillPolicy.AllOrNone && resting.Remaining > remaining)
             {
                 continue;
             }
@@ -489,6 +564,23 @@ public sealed class OrderBook
             }
 
             _resting.Remove(triggered);
+
+            if (triggered.FillPolicy == FillPolicy.AllOrNone)
+            {
+                // Assumption: an all-or-none stop is killed when it triggers into a book that no
+                // single counterparty can take whole, rather than waiting on as a limit order.
+                if (FillWhole(triggered, SpendCap(triggered)) is { } whole)
+                {
+                    Execute(triggered, whole, whole.Price!.Value, triggered.Remaining);
+                    ReleaseUnusedCash(triggered);
+                }
+                else
+                {
+                    Reject(triggered);
+                }
+
+                continue;
+            }
 
             if (triggered.FillPolicy == FillPolicy.FillOrKill && Fillable(triggered) < triggered.Remaining)
             {

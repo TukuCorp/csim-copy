@@ -1,9 +1,0 @@
-E12: the government can withhold a share of each year's auctions
-
-governmentReservePercent is new on the scenario, setup and System info. When it is above zero the
-schedule offers that year's auctionable volume less the withheld share, which stays in the
-government reserve; the existing re-offer share still decides whether any of it returns at the
-next auction. The system report gains an "allowances withheld for the reserve" row (year and to
-date); with the default of zero the report is unchanged.
-
-Co-Authored-By: Codex swarm lane rules
