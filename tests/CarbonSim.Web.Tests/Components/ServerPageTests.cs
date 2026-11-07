@@ -54,7 +54,7 @@ public sealed class ServerPageTests : AdminScreenTestContext
     }
 
     [Fact]
-    public void The_page_offers_the_database_download_and_says_what_it_leaves_out()
+    public void The_page_offers_the_database_download_and_the_guarded_reset_and_restart()
     {
         IRenderedComponent<AdminServer> page = RenderComponent<AdminServer>(parameters => parameters
             .AddCascadingValue(Snapshot));
@@ -62,6 +62,8 @@ public sealed class ServerPageTests : AdminScreenTestContext
         page.Find("#server-download-database").GetAttribute("href").Should().Be("/api/admin/database");
         page.Markup.Should().Contain(
             Services.GetRequiredService<IStringLocalizer<SharedStrings>>()["DownloadDatabaseHint"].Value,
-            "the one line saying why restart and reset are not on the page");
+            "the one line saying restart and reset below are guarded");
+        page.Find("#server-reset-button").Should().NotBeNull();
+        page.Find("#server-restart-button").Should().NotBeNull();
     }
 }

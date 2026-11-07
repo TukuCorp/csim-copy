@@ -5,6 +5,7 @@ using CarbonSim.Engine.Run;
 using CarbonSim.Web.Admin;
 using CarbonSim.Web.Player;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace CarbonSim.Web.Tests.Components;
 
@@ -221,6 +222,52 @@ public sealed class StubAdminSession : IAdminSession
         Currencies = [.. (Currencies ?? []).Where(candidate => candidate.Code != code)];
         return Task.CompletedTask;
     }
+
+    /// <summary>The reset result the stub hands back, or the failure it throws instead.</summary>
+    public ResetDatabaseResult ResetResult { get; set; } = new("carbonsim-backup-test.sqlite", "/tmp/carbonsim-backup-test.sqlite", 0);
+
+    public Exception? ResetFailure { get; set; }
+
+    public Exception? RestartFailure { get; set; }
+
+    public Task<ResetDatabaseResult> ResetDatabaseAsync(string confirmWord, CancellationToken cancellationToken = default)
+    {
+        Actions.Add($"reset:{confirmWord}");
+
+        if (ResetFailure is not null)
+        {
+            throw ResetFailure;
+        }
+
+        return Task.FromResult(ResetResult);
+    }
+
+    public Task RequestRestartAsync(string confirmWord, IHostApplicationLifetime lifetime, CancellationToken cancellationToken = default)
+    {
+        _ = lifetime;
+        Actions.Add($"restart:{confirmWord}");
+
+        if (RestartFailure is not null)
+        {
+            throw RestartFailure;
+        }
+
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>A host lifetime a page test stops without stopping anything.</summary>
+internal sealed class StubHostLifetime : IHostApplicationLifetime
+{
+    public int StopCalls { get; private set; }
+
+    public CancellationToken ApplicationStarted => CancellationToken.None;
+
+    public CancellationToken ApplicationStopping => CancellationToken.None;
+
+    public CancellationToken ApplicationStopped => CancellationToken.None;
+
+    public void StopApplication() => StopCalls++;
 }
 
 /// <summary>
@@ -235,6 +282,7 @@ public abstract class AdminScreenTestContext : TestContext
 
         Services.AddLocalization();
         Services.AddSingleton<IAdminSession>(Session);
+        Services.AddSingleton<IHostApplicationLifetime>(new StubHostLifetime());
         // The setup screen offers the console's currencies, and the translations page reads and
         // writes the glossary, so a console screen test has both, each on its own scratch file.
         Services.AddSingleton(new CarbonSim.Web.Currency.ExerciseCurrencyCatalog(

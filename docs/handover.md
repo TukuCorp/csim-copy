@@ -166,8 +166,17 @@ bid only on the current vintage).
 Setup also covers an intensity target per sector (benchmark tonnes per unit of output times each
 unit's yearly output, replacing the sector cake share), an AI share per sector applied to the draft
 deterministically (first companies in draft order go to the bots) with a per-sector difficulty,
-and the exercise currency. The **Server** page (/admin/server) is read-only: health, build,
-database size, recent log lines and run counts; a player is turned away.
+and the exercise currency. The **Server** page (/admin/server) shows health, build,
+database size, recent log lines and run counts, with the database download and the guarded
+database reset (word RESET, backup first, refused while a live exercise is on the shelf) and
+server restart (word RESTART, the host stops and is started again from outside); a player is
+turned away.
+
+**The allocation method is fixed.** Each unit carries an allocation factor as scenario fiction,
+like its baseline emissions: the factor weights the unit's share of its sector's free allocation
+(mean-preserving within the sector) and the console offers no control that edits it, so the method
+of allocation cannot be adjusted mid-exercise. System info states this as fixed text, and the
+scenario file's notes say the same.
 
 **Manual surrender covers the surrender and the bank.** In a manual exercise a human company sets
 how many allowances and offsets it surrenders and, optionally, the most it banks of what is left

@@ -1,5 +1,6 @@
 using CarbonSim.Engine.Domain;
 using CarbonSim.Engine.Run;
+using Microsoft.Extensions.Hosting;
 
 namespace CarbonSim.Web.Admin;
 
@@ -100,4 +101,17 @@ public interface IAdminSession
 
     /// <summary>Takes a currency off the list; refused while a saved or live run plays in it.</summary>
     Task RemoveCurrencyAsync(string code, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Deletes every saved exercise from the database (admin #25). The word must be RESET,
+    /// case-sensitive; a backup is taken first and its file name comes back in the result.
+    /// Refused while any live exercise is on the shelf, so a run in memory never outlives its save.
+    /// </summary>
+    Task<ResetDatabaseResult> ResetDatabaseAsync(string confirmWord, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Stops the host (admin #25). The word must be RESTART, case-sensitive; the caller defers
+    /// the stop until after its response is sent. Refused for anyone but an administrator.
+    /// </summary>
+    Task RequestRestartAsync(string confirmWord, IHostApplicationLifetime lifetime, CancellationToken cancellationToken = default);
 }

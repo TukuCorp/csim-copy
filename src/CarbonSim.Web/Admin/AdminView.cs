@@ -363,6 +363,18 @@ public sealed record ServerStatusView(
     IReadOnlyList<string> RecentLogs,
     DateTimeOffset CheckedAt);
 
+/// <summary>What a database reset kept: the backup file and how many saved exercises went.</summary>
+public sealed record ResetDatabaseResult(string BackupFileName, string BackupPath, int DeletedRuns);
+
+/// <summary>
+/// A control refused because live exercises are on the shelf. The count is what the page reports
+/// instead of offering the control (lesson 2): the trainer unloads or finishes those runs first.
+/// </summary>
+public sealed class AdminBusyException(int liveRuns, string message) : InvalidOperationException(message)
+{
+    public int LiveRuns { get; } = liveRuns;
+}
+
 /// <summary>One report the console can export as CSV.</summary>
 public static class AdminReport
 {
