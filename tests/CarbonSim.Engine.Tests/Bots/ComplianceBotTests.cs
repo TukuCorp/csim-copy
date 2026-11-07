@@ -439,4 +439,61 @@ public sealed class ComplianceBotTests
         run.Simulation.FindUnit(1).AutoTrade.Should().BeFalse();
         run.Bots.Bots.Select(bot => bot.Company.Name).Should().NotContain("Cong ty Dien luc Binh Minh");
     }
+
+    /// <summary>
+    /// A shock re-opens the bot's quoting pass, and the second offset buy has to count the
+    /// first one still resting on the book: the bot bids for no more offsets than it can
+    /// surrender (rule L6). The allowance side is out of scope here.
+    /// </summary>
+    [Fact]
+    public void A_second_offset_buy_counts_the_one_already_resting()
+    {
+        Run run = Build();
+        Company bot = run.Simulation.FindCompany(3);
+        decimal usable = run.Simulation.Allocation.BausEmissionsFor(bot, 1) * run.Simulation.Rules.OffsetUsageLimit;
+
+        // By minute four every bot has had its quoting pass (12-20% of the year), and nobody
+        // sells offsets, so the first offset bid rests.
+        Advance(run, TimeSpan.FromMinutes(4));
+
+        decimal RestingOffsetBuys() => run.Markets.Exchange.Book(Product.Offset).OpenOrders
+            .Where(order => ReferenceEquals(order.Company, bot) && order.Side == OrderSide.Buy)
+            .Sum(order => order.Remaining);
+
+        RestingOffsetBuys().Should().BeApproximately(usable, 1m, "the first offset bid rests on the book");
+
+        // The regulator moves the collar, which re-opens the quoting pass in the same year.
+        run.Module.ChangeCollar(140m, null);
+        Advance(run, TimeSpan.FromMinutes(2));
+
+        RestingOffsetBuys().Should().BeLessThanOrEqualTo(
+            usable, "a bot bids for no more offsets than it can surrender");
+    }
+
+    /// <summary>
+    /// The exchange can sit below the auction floor (rule L8): what the bot thinks a tonne is
+    /// worth follows the last trade even there, instead of being clamped back up to the floor.
+    /// The auction itself still refuses bids outside the collar.
+    /// </summary>
+    [Fact]
+    public void The_price_estimate_follows_the_exchange_below_the_floor()
+    {
+        Run run = Build();
+        ComplianceBot bot = run.Bots.Bots.Single();
+        Product vintage1 = Product.Allowance(1);
+
+        // A human sale and a human buy cross inside the band but below the floor, printing a
+        // trade at the resting price of 91.
+        run.Simulation.Ledger.Grant(run.Simulation.FindCompany(1), vintage1, 1_000_000m);
+        Exchange exchange = run.Markets.Exchange;
+        exchange.Place(new OrderRequest(
+            run.Simulation.FindUnit(1), vintage1, OrderSide.Sell, OrderKind.Limit, 10_000m, Price: 91m));
+        exchange.Place(new OrderRequest(
+            run.Simulation.FindUnit(4), vintage1, OrderSide.Buy, OrderKind.Limit, 10_000m, Price: 95m));
+
+        Advance(run, TimeSpan.FromSeconds(30));
+
+        bot.ExpectedAllowancePrice.Should().Be(
+            91m, "the bot values a tonne at what the market just paid, even below the auction floor");
+    }
 }
