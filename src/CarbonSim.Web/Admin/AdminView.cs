@@ -46,7 +46,9 @@ public sealed record AdminParametersView(
     decimal OverdraftInterestRate,
     decimal GovernmentReserveToAuctionPercent,
     decimal ForwardVintageShare,
-    IReadOnlyList<AdminGrowthView> BausGrowth);
+    IReadOnlyList<AdminGrowthView> BausGrowth,
+    string CurrencyCode = "USD",
+    string CurrencySymbol = "$");
 
 /// <summary>A year whose free allocation has not been granted yet, as the plan now stands for it.</summary>
 public sealed record AdminFutureYearView(
@@ -76,6 +78,12 @@ public sealed record AdminSectorView(
 {
     /// <summary>The sector's projects as they stand, which Edit Abatement starts from.</summary>
     public IReadOnlyList<AbatementMenu> AbatementMenu { get; init; } = [];
+    /// <summary>An intensity target in tCO2e per unit of output, or null where the sector allocates by share.</summary>
+    public decimal? IntensityBenchmark { get; init; }
+    /// <summary>The share of the sector companies run by bots, or null where the draft was arranged by hand.</summary>
+    public decimal? AiShare { get; init; }
+    /// <summary>How sharp the sector bots are, or null for the exercise-wide difficulty.</summary>
+    public string? AiDifficulty { get; init; }
 }
 
 public sealed record AdminCompanyView(
@@ -111,6 +119,8 @@ public sealed record AdminUnitView(
     int CompanyId,
     IReadOnlyList<AdminAbatementOptionView> Opportunities)
 {
+    /// <summary>What the unit produces in a year, or null where no benchmark reads it.</summary>
+    public decimal? AnnualOutput { get; init; }
     /// <summary>
     /// How a picker names this unit: the company it belongs to first, and the unit only where its
     /// own name says something the company's does not. A scenario usually names a one-unit company
@@ -310,6 +320,17 @@ public sealed record AdminSnapshot(
         null,
         new AdminRegistrationView(false, string.Empty));
 }
+
+/// <summary>What the server page shows: health, version, database, logs and run counts.</summary>
+public sealed record ServerStatusView(
+    bool Healthy,
+    string Version,
+    string DatabaseProvider,
+    long? DatabaseSizeBytes,
+    int LiveRuns,
+    int SavedRuns,
+    IReadOnlyList<string> RecentLogs,
+    DateTimeOffset CheckedAt);
 
 /// <summary>One report the console can export as CSV.</summary>
 public static class AdminReport

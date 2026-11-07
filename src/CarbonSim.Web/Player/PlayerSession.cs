@@ -509,7 +509,10 @@ public sealed class PlayerSession : IPlayerSession
                 started && simulation.Abatements.IsShutDown(unit, year),
                 unit.AutoTrade,
                 simulation.Abatements.For(unit).Count,
-                opportunities));
+                opportunities)
+            {
+                AnnualOutput = unit.AnnualOutput,
+            });
         }
 
         return units;
@@ -945,7 +948,10 @@ public sealed class PlayerSession : IPlayerSession
                     ? simulation.Units
                         .Where(unit => string.Equals(unit.Sector.Name, sector.Name, StringComparison.Ordinal))
                         .Sum(unit => simulation.Allocation.FreeAllocationFor(unit, year))
-                    : 0m)),
+                    : 0m)
+            {
+                IntensityBenchmark = sector.IntensityBenchmark,
+            }),
         ];
 
         List<HoldingView> reserve = RunViews.Reserve(simulation);
@@ -986,6 +992,8 @@ public sealed class PlayerSession : IPlayerSession
             AiTradeAssistance = parameters.AiTradeAssistance,
             UnlimitedBudget = parameters.UnlimitedBudget,
             AutomaticBanking = parameters.AutomaticBanking,
+            CurrencyCode = parameters.CurrencyCode,
+            CurrencySymbol = parameters.CurrencySymbol,
         };
     }
 

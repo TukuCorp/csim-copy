@@ -108,6 +108,12 @@ if (hostOptions.StartDemoSimulation)
 
 builder.Services.AddSignalR();
 
+// The recent log lines the server page shows: one bounded ring shared by the logging
+// pipeline and the console session.
+ServerLogStore serverLogs = new();
+builder.Services.AddSingleton(serverLogs);
+builder.Logging.AddProvider(serverLogs);
+
 // The player screens. They read the run on the server through PlayerSession and refresh from the
 // registry, rather than opening a browser SignalR connection of their own.
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();

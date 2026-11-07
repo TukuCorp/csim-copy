@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using CarbonSim.Data;
 using CarbonSim.Data.Accounts;
 using CarbonSim.Data.Persistence;
 using CarbonSim.Engine.Allocation;
@@ -34,6 +35,8 @@ public sealed class AdminSession : IAdminSession
     private readonly IHostEnvironment _environment;
     private readonly IHttpContextAccessor? _httpContextAccessor;
 
+    private readonly ServerLogStore? _logs;
+
     public AdminSession(
         SimulationRegistry runs,
         SimulationClockService driver,
@@ -42,7 +45,8 @@ public sealed class AdminSession : IAdminSession
         RegistrationPolicy registration,
         CarbonSimHostOptions options,
         IHostEnvironment environment,
-        IHttpContextAccessor? httpContextAccessor = null)
+        IHttpContextAccessor? httpContextAccessor = null,
+        ServerLogStore? logs = null)
     {
         _runs = runs ?? throw new ArgumentNullException(nameof(runs));
         _driver = driver ?? throw new ArgumentNullException(nameof(driver));
@@ -52,6 +56,7 @@ public sealed class AdminSession : IAdminSession
         _options = options ?? throw new ArgumentNullException(nameof(options));
         _environment = environment ?? throw new ArgumentNullException(nameof(environment));
         _httpContextAccessor = httpContextAccessor;
+        _logs = logs;
     }
 
     public async Task<bool> IsAdministratorAsync(CancellationToken cancellationToken = default)
@@ -368,6 +373,67 @@ public sealed class AdminSession : IAdminSession
         return AdminCsv.For(report, detail);
     }
 
+    /// <summary>
+    /// The host own health for the server page: the build, the database file where there is
+    /// one, the runs on the shelf and in the store, and the recent log lines. Listing the store
+    /// proves the database answers, so a database the host cannot reach reads as unhealthy.
+    /// </summary>
+    public async Task<ServerStatusView?> ServerStatusAsync(CancellationToken cancellationToken = default)
+    {
+        if (!await IsAdministratorAsync(cancellationToken).ConfigureAwait(false))
+        {
+            return null;
+        }
+
+        int saved = 0;
+        bool healthy = true;
+
+        try
+        {
+            using IServiceScope scope = _scopes.CreateScope();
+
+            saved = (await scope.ServiceProvider
+                .GetRequiredService<ISimulationRepository>()
+                .ListAsync(cancellationToken)
+                .ConfigureAwait(false)).Count;
+        }
+        catch (Exception)
+        {
+            healthy = false;
+        }
+
+        return new ServerStatusView(
+            healthy,
+            BuildInfo.Version,
+            _options.Provider,
+            DatabaseSizeBytes(_options),
+            _runs.Ids.Count,
+            saved,
+            _logs?.Recent() ?? [],
+            DateTimeOffset.UtcNow);
+    }
+
+    private static long? DatabaseSizeBytes(CarbonSimHostOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+
+        if (!DatabaseProviders.IsKnown(options.Provider) || !string.Equals(options.Provider, DatabaseProviders.Sqlite, StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        string path = options.ConnectionString.Trim();
+
+        const string prefix = "Data Source=";
+
+        if (path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+        {
+            path = path.Trim()[prefix.Length..].Trim();
+        }
+
+        return File.Exists(path) ? new FileInfo(path).Length : null;
+    }
+
     /// <summary>The run's detail with each human company's player named as their account is shown.</summary>
     private async Task<AdminRunDetail> DetailAsync(Guid simulationId, CancellationToken cancellationToken)
     {
@@ -457,6 +523,9 @@ public sealed class AdminSession : IAdminSession
                     .Sum(unit => simulation.Allocation.FreeAllocationFor(unit, year)))
             {
                 AbatementMenu = [.. sector.AbatementMenu],
+                IntensityBenchmark = sector.IntensityBenchmark,
+                AiShare = sector.AiShare,
+                AiDifficulty = sector.AiDifficulty?.ToString(),
             }),
         ];
 
@@ -523,7 +592,10 @@ public sealed class AdminSession : IAdminSession
                 simulation.Abatements.IsShutDown(unit, year),
                 simulation.Abatements.For(unit).Count,
                 unit.Company.Id,
-                opportunities));
+                opportunities)
+            {
+                AnnualOutput = unit.AnnualOutput,
+            });
         }
 
         List<AdminLeaderView> leaderboard = LeaderRows(Leaderboard.Rank(simulation));
@@ -726,6 +798,8 @@ public sealed class AdminSession : IAdminSession
         parameters.OverdraftInterestRate,
         parameters.GovernmentReserveToAuctionPercent,
         parameters.ForwardVintageShare,
-        [.. parameters.BausGrowthBySector.Select(growth => new AdminGrowthView(growth.Sector, growth.MinAnnualRate, growth.MaxAnnualRate))]);
+        [.. parameters.BausGrowthBySector.Select(growth => new AdminGrowthView(growth.Sector, growth.MinAnnualRate, growth.MaxAnnualRate))],
+        parameters.CurrencyCode,
+        parameters.CurrencySymbol);
 
 }

@@ -596,4 +596,23 @@
   <data name="AuctionLowest" xml:space="preserve"><value>Giá thấp nhất</value></data>
   <data name="AuctionLastCleared" xml:space="preserve"><value>Giá gần nhất</value></data>
   <data name="AuctionHighest" xml:space="preserve"><value>Giá cao nhất</value></data>
+  <data name="AdminServer" xml:space="preserve"><value>Máy chủ</value></data>
+  <data name="ServerHealth" xml:space="preserve"><value>Tình trạng máy chủ</value></data>
+  <data name="ServerStatus" xml:space="preserve"><value>Trạng thái</value></data>
+  <data name="ServerHealthy" xml:space="preserve"><value>Bình thường</value></data>
+  <data name="ServerUnhealthy" xml:space="preserve"><value>Không liên lạc được</value></data>
+  <data name="ServerVersion" xml:space="preserve"><value>Bản dựng</value></data>
+  <data name="DatabaseProvider" xml:space="preserve"><value>Cơ sở dữ liệu</value></data>
+  <data name="DatabaseSize" xml:space="preserve"><value>Dung lượng Cơ sở dữ liệu</value></data>
+  <data name="RecentLogs" xml:space="preserve"><value>Nhật ký gần đây</value></data>
+  <data name="ServerCheckedAt" xml:space="preserve"><value>Kiểm tra lúc</value></data>
+  <data name="CurrencyCode" xml:space="preserve"><value>Mã tiền tệ</value></data>
+  <data name="CurrencySymbol" xml:space="preserve"><value>Ký hiệu tiền tệ</value></data>
+  <data name="IntensityBenchmark" xml:space="preserve"><value>Mục tiêu cường Độ</value></data>
+  <data name="AnnualOutput" xml:space="preserve"><value>Sản lượng năm</value></data>
+  <data name="AiShare" xml:space="preserve"><value>Tỷ lệ bot</value></data>
+  <data name="ApplyAiDistribution" xml:space="preserve"><value>Áp dụng</value></data>
+  <data name="ExerciseDefault" xml:space="preserve"><value>Mặc định</value></data>
+  <data name="CarbonIntensity" xml:space="preserve"><value>Cường độ carbon</value></data>
+  <data name="CarbonIntensityTarget" xml:space="preserve"><value>Mục tiêu cường độ</value></data>
 </root>

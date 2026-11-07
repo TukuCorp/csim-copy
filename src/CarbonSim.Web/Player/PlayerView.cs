@@ -235,7 +235,11 @@ public sealed record UnitView(
     bool ShutDownThisYear,
     bool AutoTrade,
     int ImplementedCount,
-    IReadOnlyList<AbatementOpportunityView> Opportunities);
+    IReadOnlyList<AbatementOpportunityView> Opportunities)
+{
+    /// <summary>What the unit produces in a year, or null where no benchmark reads it.</summary>
+    public decimal? AnnualOutput { get; init; }
+}
 
 public sealed record AbatementOpportunityView(
     int UnitId,
@@ -439,7 +443,11 @@ public sealed record LeaderboardYearView(int Year, IReadOnlyList<LeaderboardRow>
 
 public sealed record ChatLine(int Year, string From, string Text);
 
-public sealed record SectorView(string Name, decimal EmissionShare, int Units, decimal FreeAllocationThisYear);
+public sealed record SectorView(string Name, decimal EmissionShare, int Units, decimal FreeAllocationThisYear)
+{
+    /// <summary>An intensity target in tCO2e per unit of output, or null where the sector allocates by share.</summary>
+    public decimal? IntensityBenchmark { get; init; }
+}
 
 public sealed record SystemInfoView(
     string Name,
@@ -495,4 +503,8 @@ public sealed record SystemInfoView(
 
     /// <summary>Whether the year end banks what a company surrendering by hand has left, when it sets no bank amount.</summary>
     public bool AutomaticBanking { get; init; } = true;
+    /// <summary>The ISO code of the money the exercise is played in.</summary>
+    public string CurrencyCode { get; init; } = "USD";
+    /// <summary>The sign shown beside the code; empty means the code stands on its own.</summary>
+    public string CurrencySymbol { get; init; } = "$";
 }
