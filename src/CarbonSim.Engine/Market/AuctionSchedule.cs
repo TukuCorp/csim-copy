@@ -1,4 +1,4 @@
-using CarbonSim.Engine.Domain;
+﻿using CarbonSim.Engine.Domain;
 
 namespace CarbonSim.Engine.Market;
 
@@ -14,11 +14,11 @@ public sealed record AuctionPriceSummary(decimal Low, decimal Cleared, decimal H
 /// </summary>
 public sealed class AuctionSchedule
 {
-    private readonly Simulation _simulation;
+    private readonly ISystemScope _simulation;
     private readonly List<Auction> _order;
     private readonly Dictionary<(int Year, int Sequence), Auction> _bySection;
 
-    private AuctionSchedule(Simulation simulation, List<Auction> auctions)
+    private AuctionSchedule(ISystemScope simulation, List<Auction> auctions)
     {
         _simulation = simulation;
         _order = auctions;
@@ -37,7 +37,7 @@ public sealed class AuctionSchedule
     /// they are rather than rebuilt through <see cref="Build"/>: building offers lots out of the
     /// government's reserve, and a restore puts the reserve back exactly as it was.
     /// </summary>
-    internal static AuctionSchedule Restore(Simulation simulation, IReadOnlyList<Auction> auctions)
+    internal static AuctionSchedule Restore(ISystemScope simulation, IReadOnlyList<Auction> auctions)
     {
         ArgumentNullException.ThrowIfNull(simulation);
         ArgumentNullException.ThrowIfNull(auctions);
@@ -52,7 +52,7 @@ public sealed class AuctionSchedule
     /// (0 = no forward sales). It is read rather than passed in so the host, the bots and every
     /// harness build the same schedule.
     /// </summary>
-    public static AuctionSchedule Build(Simulation simulation)
+    public static AuctionSchedule Build(ISystemScope simulation)
     {
         ArgumentNullException.ThrowIfNull(simulation);
 
@@ -84,7 +84,7 @@ public sealed class AuctionSchedule
     /// schedule of sales. Refused when a year would be left with less than nothing of its own vintage.
     /// </summary>
     private static List<PlannedAuction> LayOut(
-        Simulation simulation,
+        ISystemScope simulation,
         int fromYear,
         Func<int, decimal> auctionable,
         Dictionary<int, decimal> soldForward)

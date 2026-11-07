@@ -1,4 +1,4 @@
-using CarbonSim.Engine.Domain;
+﻿using CarbonSim.Engine.Domain;
 using CarbonSim.Engine.Snapshot;
 
 namespace CarbonSim.Engine.Market;
@@ -10,12 +10,12 @@ namespace CarbonSim.Engine.Market;
 /// </summary>
 public sealed class AllowanceLedger
 {
-    private readonly Simulation _simulation;
+    private readonly ISystemScope _simulation;
     private readonly Dictionary<(int CompanyId, Product Product), decimal> _available = [];
     private readonly Dictionary<(int CompanyId, Product Product), decimal> _escrowed = [];
     private readonly HashSet<int> _grantedYears = [];
 
-    internal AllowanceLedger(Simulation simulation)
+    internal AllowanceLedger(ISystemScope simulation)
     {
         _simulation = simulation;
     }

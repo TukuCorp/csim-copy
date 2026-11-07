@@ -322,7 +322,7 @@ public sealed class ComplianceBotTests
         time.Advance(TimeSpan.FromMinutes(2) + TimeSpan.FromSeconds(1));
         clock.Advance();
 
-        bots.Act(simulation, clock, markets);
+bots.Act(simulation, clock, _ => markets);
 
         Auction auction = markets.Schedule.ForSection(1, 1);
         auction.Bids.Should().ContainSingle();
@@ -385,7 +385,7 @@ public sealed class ComplianceBotTests
 
         run.Time.Advance(TimeSpan.FromMinutes(12));
         run.Clock.Advance();
-        bots.Act(run.Simulation, run.Clock, markets);
+bots.Act(run.Simulation, run.Clock, _ => markets);
 
         MarketTrade? offsetTrade = run.Simulation.Journal.Trades.FirstOrDefault(trade => trade.Product.IsOffset);
         offsetTrade.Should().NotBeNull("one bot had spare offsets and another wanted them");
@@ -426,7 +426,7 @@ public sealed class ComplianceBotTests
         Run run = Build();
         run.Clock.Pause();
 
-        run.Bots.Act(run.Simulation, run.Clock, run.Markets).Should().BeEmpty();
+        run.Bots.Act(run.Simulation, run.Clock, _ => run.Markets).Should().BeEmpty();
     }
 
     [Fact]

@@ -1,4 +1,4 @@
-using CarbonSim.Engine.Domain;
+﻿using CarbonSim.Engine.Domain;
 using CarbonSim.Engine.Reporting;
 using CarbonSim.Engine.Snapshot;
 
@@ -12,11 +12,11 @@ namespace CarbonSim.Engine.Market.Exchange;
 /// </summary>
 public sealed class Exchange
 {
-    private readonly Simulation _simulation;
+    private readonly ISystemScope _simulation;
     private readonly Dictionary<Product, OrderBook> _books = [];
     private readonly OrderIds _ids = new();
 
-    public Exchange(Simulation simulation)
+    public Exchange(ISystemScope simulation)
     {
         ArgumentNullException.ThrowIfNull(simulation);
 

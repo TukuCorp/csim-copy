@@ -1,4 +1,4 @@
-using CarbonSim.Engine.Allocation;
+﻿using CarbonSim.Engine.Allocation;
 using CarbonSim.Engine.Domain;
 using CarbonSim.Engine.Finance;
 using CarbonSim.Engine.Market;
@@ -19,14 +19,14 @@ namespace CarbonSim.Engine.Compliance;
 /// </remarks>
 public sealed class ComplianceRegister
 {
-    private readonly Simulation _simulation;
+    private readonly ISystemScope _simulation;
     private readonly List<CompanyCompliance> _results = [];
     private readonly Dictionary<(Company Company, int Year), CompanyCompliance> _byCompanyYear = [];
     private readonly List<Fine> _fines = [];
     private readonly HashSet<(int CompanyId, int Year)> _reconciled = [];
     private readonly Dictionary<(int CompanyId, int Year), SurrenderInstruction> _instructions = [];
 
-    internal ComplianceRegister(Simulation simulation)
+    internal ComplianceRegister(ISystemScope simulation)
     {
         _simulation = simulation;
     }

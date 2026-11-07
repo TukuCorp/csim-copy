@@ -1,4 +1,4 @@
-using CarbonSim.Engine.Domain;
+﻿using CarbonSim.Engine.Domain;
 using CarbonSim.Engine.Finance;
 using CarbonSim.Engine.Reporting;
 using CarbonSim.Engine.Snapshot;
@@ -13,10 +13,10 @@ namespace CarbonSim.Engine.Market.Otc;
 /// </summary>
 public sealed class OtcMarket
 {
-    private readonly Simulation _simulation;
+    private readonly ISystemScope _simulation;
     private readonly List<OtcOffer> _offers = [];
 
-    public OtcMarket(Simulation simulation)
+    public OtcMarket(ISystemScope simulation)
     {
         ArgumentNullException.ThrowIfNull(simulation);
 
@@ -111,6 +111,15 @@ public sealed class OtcMarket
             if (ReferenceEquals(seller, buyer))
             {
                 throw new ArgumentException($"Unit '{seller.Name}' cannot make an offer to itself.", nameof(buyers));
+            }
+
+            // Each system has its own OTC desk and its own instruments, so an offer to a company in
+            // another system would promise a tonne that side cannot hold.
+            if (!ReferenceEquals(buyer.Company.System, seller.Company.System))
+            {
+                throw new ArgumentException(
+                    $"Unit '{buyer.Name}' complies in trading system '{buyer.Company.System.Name}', so it cannot take an offer from '{seller.Name}' in '{seller.Company.System.Name}'.",
+                    nameof(buyers));
             }
 
             // OTC is between people (overview video; glossary, OTC): a bot never answers an offer, so one

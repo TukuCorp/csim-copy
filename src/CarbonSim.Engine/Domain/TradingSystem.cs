@@ -37,6 +37,13 @@ public sealed class TradingSystem
         Sectors = sectors;
         Companies = companies;
         Units = [.. companies.SelectMany(company => company.Units)];
+
+        // A company belongs to exactly one system; placing it here is what lets every per-system
+        // object be reached from the company, and refuses a roster that shares it with another system.
+        foreach (Company company in companies)
+        {
+            company.AttachSystem(this);
+        }
     }
 
     public int Id { get; }

@@ -1,4 +1,4 @@
-using CarbonSim.Engine.Allocation;
+﻿using CarbonSim.Engine.Allocation;
 using CarbonSim.Engine.Clock;
 using CarbonSim.Engine.Domain;
 using CarbonSim.Engine.Market;
@@ -194,7 +194,7 @@ public sealed class ComplianceBot
     /// once; anything the markets refuse is reported and skipped rather than thrown, so one
     /// bot's failed order cannot stop the run.
     /// </summary>
-    public IReadOnlyList<BotAction> Act(Simulation simulation, SimulationClock clock, BotMarkets markets)
+    public IReadOnlyList<BotAction> Act(ISystemScope simulation, SimulationClock clock, BotMarkets markets)
     {
         ArgumentNullException.ThrowIfNull(simulation);
         ArgumentNullException.ThrowIfNull(clock);
@@ -264,7 +264,7 @@ public sealed class ComplianceBot
     }
 
     /// <summary>Learns from whatever the market has most recently shown.</summary>
-    private void LearnPrices(Simulation simulation, int year)
+    private void LearnPrices(ISystemScope simulation, int year)
     {
         MarketTrade? lastAuction = simulation.Journal
             .Between(1, year, TradeChannel.Auction, ProductKind.Allowance)
@@ -294,7 +294,7 @@ public sealed class ComplianceBot
         _expectedPrice = Math.Clamp(_expectedPrice, parameters.AuctionFloorPrice, parameters.AuctionCeilingPrice);
     }
 
-    private void Abate(Simulation simulation, int year, List<BotAction> actions)
+    private void Abate(ISystemScope simulation, int year, List<BotAction> actions)
     {
         decimal reservation = _expectedPrice * _settings.AbatementMargin;
         int remainingYears = simulation.Allocation.Years.Count - year + 1;
@@ -346,7 +346,7 @@ public sealed class ComplianceBot
         }
     }
 
-    private void Bid(Simulation simulation, int year, int section, BotMarkets markets, List<BotAction> actions)
+    private void Bid(ISystemScope simulation, int year, int section, BotMarkets markets, List<BotAction> actions)
     {
         Parameters parameters = simulation.Rules;
         Auction auction = markets.Schedule.ForSection(year, section);
@@ -391,7 +391,7 @@ public sealed class ComplianceBot
 
     /// <summary>Places one bid if it is worth placing and the company can afford it.</summary>
     private void PlaceBid(
-        Simulation simulation,
+        ISystemScope simulation,
         Auction auction,
         AuctionLot lot,
         decimal price,
@@ -436,7 +436,7 @@ public sealed class ComplianceBot
     /// it, so the book carries both sides, and it offers any offset it cannot use at what an
     /// offset is worth to it. Nothing here has to trade today: the late pass re-quotes.
     /// </summary>
-    private void Quote(Simulation simulation, int year, BotMarkets markets, List<BotAction> actions)
+    private void Quote(ISystemScope simulation, int year, BotMarkets markets, List<BotAction> actions)
     {
         Parameters parameters = simulation.Rules;
         decimal shortfall = Shortfall(simulation, year);
@@ -498,7 +498,7 @@ public sealed class ComplianceBot
     /// it, a long one at the best bid it can see. This is what turns a book of two-sided quotes
     /// into trades; without it every buyer waits for every seller and nothing ever changes hands.
     /// </summary>
-    private void Settle(Simulation simulation, int year, BotMarkets markets, List<BotAction> actions, bool lastChance)
+    private void Settle(ISystemScope simulation, int year, BotMarkets markets, List<BotAction> actions, bool lastChance)
     {
         Parameters parameters = simulation.Rules;
         Product allowance = Product.Allowance(year);
@@ -670,7 +670,7 @@ public sealed class ComplianceBot
     }
 
     /// <summary>What the company still has to find this year, after what it already holds.</summary>
-    public decimal Shortfall(Simulation simulation, int year)
+    public decimal Shortfall(ISystemScope simulation, int year)
     {
         return new Standing(simulation).Shortfall(_company, year);
     }
@@ -680,7 +680,7 @@ public sealed class ComplianceBot
     /// worth, the banking it can still use; in the last year a banked tonne is never used (FAQ #14),
     /// so it keeps only what its obligation needs, offsets counted, and offers the rest.
     /// </summary>
-    private decimal Surplus(Simulation simulation, int year)
+    private decimal Surplus(ISystemScope simulation, int year)
     {
         decimal held = HeldAllowances(simulation, year);
 
@@ -697,9 +697,9 @@ public sealed class ComplianceBot
             MidpointRounding.AwayFromZero);
     }
 
-    private static bool LastYear(Simulation simulation, int year) => year >= simulation.Allocation.Years.Count;
+    private static bool LastYear(ISystemScope simulation, int year) => year >= simulation.Allocation.Years.Count;
 
-    private decimal HeldAllowances(Simulation simulation, int year)
+    private decimal HeldAllowances(ISystemScope simulation, int year)
     {
         return new Standing(simulation).HeldAllowances(_company, year);
     }
@@ -712,7 +712,7 @@ public sealed class ComplianceBot
     /// competes up the marginal abatement cost curve as the cap tightens, rather than sitting at
     /// the floor.
     /// </summary>
-    private decimal WillingnessToPay(Simulation simulation, Parameters parameters, decimal shortfall)
+    private decimal WillingnessToPay(ISystemScope simulation, Parameters parameters, decimal shortfall)
     {
         decimal covered = 0m;
 
@@ -730,7 +730,7 @@ public sealed class ComplianceBot
     }
 
     /// <summary>The abatement this bot could still build, cheapest net cost per tonne first.</summary>
-    private IEnumerable<AbatementOption> RemainingAbatement(Simulation simulation)
+    private IEnumerable<AbatementOption> RemainingAbatement(ISystemScope simulation)
     {
         return _units
             .SelectMany(unit => unit.AbatementOptions.Where(option => !simulation.Abatements.HasImplemented(unit, option)))

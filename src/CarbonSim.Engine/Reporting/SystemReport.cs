@@ -1,4 +1,4 @@
-using CarbonSim.Engine.Abatement;
+﻿using CarbonSim.Engine.Abatement;
 using CarbonSim.Engine.Allocation;
 using CarbonSim.Engine.Compliance;
 using CarbonSim.Engine.Domain;
@@ -39,7 +39,7 @@ public sealed class SystemReport
     /// <summary>Allowances withheld from the auction schedule over the years up to and including this one.</summary>
     public decimal ReserveWithheldToDate { get; init; }
 
-    public static SystemReport For(Simulation simulation, int year)
+    public static SystemReport For(ISystemScope simulation, int year)
     {
         ArgumentNullException.ThrowIfNull(simulation);
         RequireYear(simulation, year);
@@ -59,13 +59,13 @@ public sealed class SystemReport
     /// What the administrator's reserve share takes out of one year's schedule (catalog
     /// `GovernmentReservePercent`), in whole tonnes as the auctions offer them.
     /// </summary>
-    private static decimal Withheld(Simulation simulation, int year) =>
+    private static decimal Withheld(ISystemScope simulation, int year) =>
         Math.Round(
             simulation.Rules.GovernmentReservePercent * simulation.Allocation.AuctionableVolumeForYear(year),
             0,
             MidpointRounding.AwayFromZero);
 
-    private static SystemTotals Totals(Simulation simulation, int from, int to)
+    private static SystemTotals Totals(ISystemScope simulation, int from, int to)
     {
         Standing standing = new(simulation);
         MarketJournal journal = simulation.Journal;
@@ -159,7 +159,7 @@ public sealed class SystemReport
         };
     }
 
-    private static void RequireYear(Simulation simulation, int year)
+    private static void RequireYear(ISystemScope simulation, int year)
     {
         if (year < 1 || year > simulation.Allocation.Years.Count)
         {

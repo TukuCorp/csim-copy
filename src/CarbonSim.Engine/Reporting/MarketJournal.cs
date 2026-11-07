@@ -1,4 +1,4 @@
-using CarbonSim.Engine.Domain;
+﻿using CarbonSim.Engine.Domain;
 using CarbonSim.Engine.Market;
 using CarbonSim.Engine.Snapshot;
 
@@ -38,10 +38,10 @@ public sealed record MarketTrade(
 /// </summary>
 public sealed class MarketJournal
 {
-    private readonly Simulation _simulation;
+    private readonly ISystemScope _simulation;
     private readonly List<MarketTrade> _trades = [];
 
-    internal MarketJournal(Simulation simulation)
+    internal MarketJournal(ISystemScope simulation)
     {
         _simulation = simulation;
     }

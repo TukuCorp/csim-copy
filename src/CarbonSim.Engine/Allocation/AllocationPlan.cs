@@ -1,4 +1,4 @@
-using CarbonSim.Engine.Domain;
+﻿using CarbonSim.Engine.Domain;
 using CarbonSim.Engine.Randomness;
 using CarbonSim.Engine.Snapshot;
 
@@ -26,7 +26,7 @@ public sealed class AllocationPlan
     private readonly Dictionary<int, decimal[]> _offsetsByUnit;
     private readonly Dictionary<int, decimal> _growthByUnit;
 
-    internal AllocationPlan(Simulation simulation)
+    internal AllocationPlan(ISystemScope simulation)
     {
         ArgumentNullException.ThrowIfNull(simulation);
 
@@ -85,7 +85,7 @@ public sealed class AllocationPlan
     /// The free cake of a year with the given cap, under the run's rules as they stand: one share for
     /// every sector, or each sector's own share of its own slice.
     /// </summary>
-    internal static decimal FreeCakeFor(Simulation simulation, Parameters rules, int year, decimal cap)
+    internal static decimal FreeCakeFor(ISystemScope simulation, Parameters rules, int year, decimal cap)
     {
         ArgumentNullException.ThrowIfNull(simulation);
         ArgumentNullException.ThrowIfNull(rules);
@@ -116,7 +116,7 @@ public sealed class AllocationPlan
     /// every year after, from the rules as they now stand. The plan is built this way, and a trainer's
     /// change to the years not yet granted lays them out again the same way; earlier years are left alone.
     /// </summary>
-    internal void LayOutYears(Simulation simulation, int fromYear, decimal fromCap)
+    internal void LayOutYears(ISystemScope simulation, int fromYear, decimal fromCap)
     {
         ArgumentNullException.ThrowIfNull(simulation);
 
@@ -226,7 +226,7 @@ public sealed class AllocationPlan
     /// sectors take nothing from the share-based cake (their units are entitled by benchmark),
     /// and the sectors left in the cake share the share-based part of <see cref=\"FreeCakeFor\"/>.
     /// </summary>
-    private static decimal[] CakesForLayout(Simulation simulation, Parameters rules, int year, decimal cap, Sector[] sectors)
+    private static decimal[] CakesForLayout(ISystemScope simulation, Parameters rules, int year, decimal cap, Sector[] sectors)
     {
         ArgumentNullException.ThrowIfNull(simulation);
         ArgumentNullException.ThrowIfNull(rules);

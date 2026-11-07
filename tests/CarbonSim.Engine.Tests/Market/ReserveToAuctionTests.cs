@@ -171,7 +171,7 @@ public sealed class ReserveToAuctionTests
         // Run into year two's first auction window and let the bots bid.
         time.Advance(TimeSpan.FromMinutes(2) + TimeSpan.FromSeconds(1));
         clock.Advance();
-        bots.Act(simulation, clock, markets);
+bots.Act(simulation, clock, _ => markets);
 
         second.Bids.Should().NotBeEmpty("a bot bids for the volume offered again");
         second.Bids.Select(bid => bid.Vintage).Should().Contain(1, "the carried vintage is bid for");

@@ -1,4 +1,4 @@
-using CarbonSim.Engine.Abatement;
+﻿using CarbonSim.Engine.Abatement;
 using CarbonSim.Engine.Compliance;
 using CarbonSim.Engine.Domain;
 using CarbonSim.Engine.Market;
@@ -14,9 +14,9 @@ namespace CarbonSim.Engine.Allocation;
 /// </summary>
 public sealed class Standing
 {
-    private readonly Simulation _simulation;
+    private readonly ISystemScope _simulation;
 
-    public Standing(Simulation simulation)
+    public Standing(ISystemScope simulation)
     {
         ArgumentNullException.ThrowIfNull(simulation);
 

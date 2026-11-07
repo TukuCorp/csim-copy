@@ -1,4 +1,4 @@
-using CarbonSim.Engine.Allocation;
+﻿using CarbonSim.Engine.Allocation;
 using CarbonSim.Engine.Compliance;
 using CarbonSim.Engine.Domain;
 using CarbonSim.Engine.Finance;
@@ -28,7 +28,7 @@ public static class Scoring
     ];
 
     /// <summary>One company's year: emissions, what it spent, and what that costs per tonne.</summary>
-    public static CompanyScore ForYear(Simulation simulation, Company company, int year)
+    public static CompanyScore ForYear(ISystemScope simulation, Company company, int year)
     {
         ArgumentNullException.ThrowIfNull(simulation);
         ArgumentNullException.ThrowIfNull(company);
@@ -53,14 +53,14 @@ public static class Scoring
     }
 
     /// <summary>The year's share of the capital of every project the company has bought.</summary>
-    private static decimal CapitalCharge(Simulation simulation, Company company, int year) =>
+    private static decimal CapitalCharge(ISystemScope simulation, Company company, int year) =>
         company.Units
             .SelectMany(simulation.Abatements.For)
             .Where(project => year >= project.ImplementedIn && year < project.ImplementedIn + project.Option.LifetimeYears)
             .Sum(project => project.Option.UpfrontCost / project.Option.LifetimeYears);
 
     /// <summary>The whole run for a company.</summary>
-    public static CompanyScore Overall(Simulation simulation, Company company)
+    public static CompanyScore Overall(ISystemScope simulation, Company company)
     {
         ArgumentNullException.ThrowIfNull(simulation);
         ArgumentNullException.ThrowIfNull(company);
@@ -99,7 +99,7 @@ public static class Scoring
     /// What a company is left holding: its instruments, less anything it never managed to cover.
     /// Positive means it finished long, negative means short.
     /// </summary>
-    public static decimal Holdings(Simulation simulation, Company company)
+    public static decimal Holdings(ISystemScope simulation, Company company)
     {
         ArgumentNullException.ThrowIfNull(simulation);
         ArgumentNullException.ThrowIfNull(company);
@@ -125,7 +125,7 @@ public static class Scoring
     /// company was left holding, less anything it could not cover, is the position it finished in.
     /// Signed the way every other position is: positive is short, negative is long.
     /// </summary>
-    public static decimal FinalLongShortPosition(Simulation simulation, Company company)
+    public static decimal FinalLongShortPosition(ISystemScope simulation, Company company)
     {
         ArgumentNullException.ThrowIfNull(simulation);
         ArgumentNullException.ThrowIfNull(company);
@@ -187,7 +187,7 @@ public sealed record LeaderboardEntry(
 public static class Leaderboard
 {
     /// <summary>The board for the whole run.</summary>
-    public static IReadOnlyList<LeaderboardEntry> Rank(Simulation simulation)
+    public static IReadOnlyList<LeaderboardEntry> Rank(ISystemScope simulation)
     {
         ArgumentNullException.ThrowIfNull(simulation);
 
@@ -207,7 +207,7 @@ public static class Leaderboard
     /// The board for one year (catalog `LeaderboardYear_X`): that year's cost per tonne, and compliance
     /// as that year settled, or as it stands while it is live.
     /// </summary>
-    public static IReadOnlyList<LeaderboardEntry> RankYear(Simulation simulation, int year)
+    public static IReadOnlyList<LeaderboardEntry> RankYear(ISystemScope simulation, int year)
     {
         ArgumentNullException.ThrowIfNull(simulation);
 
@@ -221,7 +221,7 @@ public static class Leaderboard
     }
 
     private static List<LeaderboardEntry> Ranked(
-        Simulation simulation,
+        ISystemScope simulation,
         Func<Company, CompanyScore> score,
         Func<Company, CompanyScore, bool> inCompliance,
         Func<Company, decimal> penalties)

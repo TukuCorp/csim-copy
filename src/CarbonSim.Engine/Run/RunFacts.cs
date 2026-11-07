@@ -19,10 +19,21 @@ public sealed record RunNotice(
     int Sequence,
     decimal OfferedVolume = 0m,
     TimeSpan TimeLeft = default,
-    Auction? Cleared = null);
+    Auction? Cleared = null)
+{
+    /// <summary>
+    /// Which trading system the auction belongs to; zero for a run's only system when the notice did
+    /// not name one, which keeps a single-system feed reading as it always did.
+    /// </summary>
+    public int SystemId { get; init; }
+}
 
 /// <summary>One order book as it stands now, so the feed can say what moved since it last spoke.</summary>
-public sealed record BookChange(Product Product, decimal? BestBid, decimal? BestOffer, decimal LastTrade);
+public sealed record BookChange(Product Product, decimal? BestBid, decimal? BestOffer, decimal LastTrade)
+{
+    /// <summary>Which trading system's book this is, so two systems' books for one product cannot be confused.</summary>
+    public int SystemId { get; init; }
+}
 
 /// <summary>What an administrator's change of the collar did, for whoever has to announce it.</summary>
 public sealed record CollarChange(

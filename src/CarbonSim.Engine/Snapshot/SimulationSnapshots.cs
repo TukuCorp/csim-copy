@@ -6,22 +6,35 @@ using CarbonSim.Engine.Domain;
 using CarbonSim.Engine.Market;
 using CarbonSim.Engine.Market.Exchange;
 using CarbonSim.Engine.Market.Otc;
+using CarbonSim.Engine.Run;
 
 namespace CarbonSim.Engine.Snapshot;
 
 /// <summary>
 /// A snapshot put back into a live object graph: the simulation and the things a host holds
-/// beside it. The pieces are returned together because they only mean anything together — a
+/// beside it. The pieces are returned together because they only mean anything together - a
 /// clock restored against a different simulation, or an exchange holding orders for units that
 /// are not in the graph, would each be a different run.
 /// </summary>
 public sealed record RestoredSimulation(
     Simulation Simulation,
     SimulationClock Clock,
-    Exchange Exchange,
-    OtcMarket Otc,
-    AuctionSchedule Auctions,
-    SimulationBots? Bots);
+    IReadOnlyList<SystemMarkets> Markets,
+    SimulationBots? Bots)
+{
+    /// <summary>The one system's exchange, for a host that restored a single-system run.</summary>
+    public Exchange Exchange => One().Exchange;
+
+    /// <summary>The one system's OTC desk, for a host that restored a single-system run.</summary>
+    public OtcMarket Otc => One().Otc;
+
+    /// <summary>The one system's auctions, for a host that restored a single-system run.</summary>
+    public AuctionSchedule Auctions => One().Auctions;
+
+    private SystemMarkets One() => Markets.Count == 1
+        ? Markets[0]
+        : throw new InvalidOperationException("This run restored " + Markets.Count + " trading systems; read them from Markets.");
+}
 
 /// <summary>
 /// The snapshot boundary. <see cref="Capture"/> takes a run as it stands and
@@ -31,7 +44,7 @@ public sealed record RestoredSimulation(
 /// <remarks>
 /// Restoring does not replay the run. Balances, sequences and results are put back as they
 /// were, and everything the run ever drew from the simulation's random stream is carried in the
-/// snapshot rather than drawn again, including the stream's position — so the first draw after
+/// snapshot rather than drawn again, including the stream's position - so the first draw after
 /// a restore is the draw the original would have made. Restoring into a running simulation is
 /// therefore the same run, not a run that happens to have reached the same numbers.
 /// </remarks>
@@ -40,7 +53,35 @@ public static class SimulationSnapshots
     /// <summary>
     /// Takes everything a run needs to be rebuilt, exactly as it stands. The markets and the
     /// clock are captured alongside the simulation because a host holds them together: an
-    /// order book with escrowed cash is state, not a view.
+    /// order book with escrowed cash is state, not a view. Every system is captured as its own
+    /// bundle, in the order the systems are listed.
+    /// </summary>
+    public static SimulationSnapshot Capture(
+        Simulation simulation,
+        SimulationClock clock,
+        IReadOnlyList<SystemMarkets> markets,
+        SimulationBots? bots = null)
+    {
+        ArgumentNullException.ThrowIfNull(simulation);
+        ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(markets);
+
+        return new SimulationSnapshot(
+            simulation.Id,
+            simulation.Name,
+            simulation.Seed,
+            simulation.Random.State,
+            simulation.State,
+            simulation.CurrentYear,
+            [.. simulation.Players.Select(player => new PlayerSnapshot(player.Id, player.Name, player.Kind))],
+            [.. markets.Select(market => CaptureSystem(market.Scope, market))],
+            clock.ToSnapshot(),
+            bots is null ? null : new BotsSnapshot([.. bots.Bots.Select(bot => bot.ToSnapshot())]));
+    }
+
+    /// <summary>
+    /// Captures a run whose markets the caller holds one at a time, which is every single-system
+    /// host; a run with several systems is captured through <see cref="Capture(Simulation, SimulationClock, IReadOnlyList{SystemMarkets}, SimulationBots?)"/>.
     /// </summary>
     public static SimulationSnapshot Capture(
         Simulation simulation,
@@ -51,22 +92,26 @@ public static class SimulationSnapshots
         SimulationBots? bots = null)
     {
         ArgumentNullException.ThrowIfNull(simulation);
-        ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(exchange);
         ArgumentNullException.ThrowIfNull(otc);
         ArgumentNullException.ThrowIfNull(auctions);
 
-        TradingSystem system = simulation.TradingSystem;
+        if (simulation.Scopes.Count != 1)
+        {
+            throw new InvalidOperationException("This simulation runs " + simulation.Scopes.Count + " trading systems; capture it from its markets.");
+        }
 
-        return new SimulationSnapshot(
-            simulation.Id,
-            simulation.Name,
-            simulation.Seed,
-            simulation.Random.State,
-            simulation.State,
-            simulation.CurrentYear,
+        return Capture(simulation, clock, [new SystemMarkets(simulation.Scopes[0], exchange, otc, auctions)], bots);
+    }
+
+    /// <summary>One system's rules, roster, books and markets, as a plain record.</summary>
+    private static SystemSnapshot CaptureSystem(ISystemScope scope, SystemMarkets markets)
+    {
+        TradingSystem system = scope.TradingSystem;
+
+        return new SystemSnapshot(
             new TradingSystemSnapshot(system.Id, system.Name, Snapshot(system.Parameters)),
-            [.. simulation.Sectors.Select(sector => new SectorSnapshot(
+            [.. scope.Sectors.Select(sector => new SectorSnapshot(
                 sector.Name,
                 sector.EmissionShare,
                 [.. sector.AbatementMenu.Select(menu => new AbatementMenuSnapshot(
@@ -82,8 +127,7 @@ public static class SimulationSnapshots
                 sector.IntensityBenchmark,
                 sector.AiShare,
                 sector.AiDifficulty))],
-            [.. simulation.Players.Select(player => new PlayerSnapshot(player.Id, player.Name, player.Kind))],
-            [.. simulation.Companies.Select(company => new CompanySnapshot(
+            [.. scope.Companies.Select(company => new CompanySnapshot(
                 company.Id,
                 company.Name,
                 company.Sector.Name,
@@ -91,7 +135,7 @@ public static class SimulationSnapshots
                 company.Capital,
                 company.EscrowedCash,
                 company.OverdraftLimit))],
-            [.. simulation.Units.Select(unit => new UnitSnapshot(
+            [.. scope.Units.Select(unit => new UnitSnapshot(
                 unit.Id,
                 unit.Name,
                 unit.Company.Id,
@@ -111,21 +155,21 @@ public static class SimulationSnapshots
                 AllowReimplement = unit.AllowReimplement,
                 AnnualOutput = unit.AnnualOutput,
             })],
-            CaptureAllocation(simulation.Allocation, simulation.Units),
-            CaptureAbatements(simulation.Abatements, simulation.Units, simulation.Allocation.Years),
-            simulation.Ledger.ToSnapshot(),
-            simulation.Government.ToSnapshot(),
+            CaptureAllocation(scope.Allocation, scope.Units),
+            CaptureAbatements(scope.Abatements, scope.Units, scope.Allocation.Years),
+            scope.Ledger.ToSnapshot(),
+            scope.Government.ToSnapshot(),
             new CashLedgerSnapshot(
-                [.. simulation.Cash.Movements.Select(movement => new CashMovementSnapshot(
+                [.. scope.Cash.Movements.Select(movement => new CashMovementSnapshot(
                     movement.Sequence,
                     movement.Year,
                     movement.Company.Id,
                     movement.Category,
                     movement.Amount,
                     movement.Description))]),
-            simulation.Compliance.ToSnapshot(),
+            scope.Compliance.ToSnapshot(),
             new MarketJournalSnapshot(
-                [.. simulation.Journal.Trades.Select(trade => new MarketTradeSnapshot(
+                [.. scope.Journal.Trades.Select(trade => new MarketTradeSnapshot(
                     trade.Sequence,
                     trade.Year,
                     trade.Channel,
@@ -135,11 +179,9 @@ public static class SimulationSnapshots
                     trade.Buyer.Id,
                     trade.Seller?.Id,
                     trade.AtYearOffset))]),
-            CaptureExchange(exchange),
-            CaptureOtc(otc),
-            new AuctionScheduleSnapshot([.. auctions.Auctions.Select(CaptureAuction)]),
-            clock.ToSnapshot(),
-            bots is null ? null : new BotsSnapshot([.. bots.Bots.Select(bot => bot.ToSnapshot())]));
+            CaptureExchange(markets.Exchange),
+            CaptureOtc(markets.Otc),
+            new AuctionScheduleSnapshot([.. markets.Auctions.Auctions.Select(CaptureAuction)]));
     }
 
     /// <summary>
@@ -153,32 +195,6 @@ public static class SimulationSnapshots
         ArgumentNullException.ThrowIfNull(snapshot);
         ArgumentNullException.ThrowIfNull(timeProvider);
 
-        List<Sector> sectorList = [];
-        Dictionary<string, Sector> sectors = [];
-
-        foreach (SectorSnapshot sector in snapshot.Sectors)
-        {
-            Sector rebuilt = new(
-                sector.Name,
-                sector.EmissionShare,
-                [.. sector.AbatementMenu.Select(menu => new AbatementMenu(
-                    menu.Code,
-                    menu.Name,
-                    menu.AnnualReductionShare,
-                    menu.UpfrontCostPerTonne,
-                    menu.AnnualNetRevenuePerTonne,
-                    menu.ImplementationYears,
-                    menu.LifetimeYears))],
-                sector.FreeAllocationShare,
-                sector.EmissionVariationRange,
-                sector.IntensityBenchmark,
-                sector.AiShare,
-                sector.AiDifficulty);
-
-            sectorList.Add(rebuilt);
-            sectors[sector.Name] = rebuilt;
-        }
-
         List<Player> playerList = [];
         Dictionary<int, Player> players = [];
 
@@ -189,92 +205,144 @@ public static class SimulationSnapshots
             players[player.Id] = rebuilt;
         }
 
-        List<Company> companyList = [];
-        Dictionary<int, Company> companies = [];
+        // Each system is rebuilt with its own sectors and companies first, then all of them are
+        // handed to the simulation at once, in the snapshot's order: that order is what the
+        // allocation draws and the restore follows.
+        List<TradingSystem> systems = [];
+        List<(SystemSnapshot Snapshot, Dictionary<int, Company> Companies, Dictionary<int, Unit> Units)> rosters = [];
 
-        foreach (CompanySnapshot company in snapshot.Companies)
+        foreach (SystemSnapshot saved in snapshot.Systems)
         {
-            Company rebuilt = Company.Restore(company, sectors[company.SectorName], players[company.OwnerPlayerId]);
-            companyList.Add(rebuilt);
-            companies[company.Id] = rebuilt;
-        }
+            List<Sector> sectorList = [];
+            Dictionary<string, Sector> sectors = [];
 
-        Dictionary<int, Unit> units = [];
-
-        foreach (UnitSnapshot unit in snapshot.Units)
-        {
-            Company company = companies[unit.CompanyId];
-            List<AbatementOption> options =
-            [
-                .. unit.AbatementOptions.Select(option => new AbatementOption(
-                    option.Code,
-                    option.Name,
-                    option.UpfrontCost,
-                    option.AnnualReduction,
-                    option.ImplementationYears,
-                    option.LifetimeYears,
-                    option.AnnualNetRevenue)),
-            ];
-
-            Unit rebuilt = new(
-                unit.Id,
-                unit.Name,
-                company,
-                unit.BaselineEmissions,
-                options,
-                unit.NormalOperatingProfit,
-                maximumAbatementShare: unit.MaximumAbatementShare,
-                allowReimplement: unit.AllowReimplement,
-                annualOutput: unit.AnnualOutput)
+            foreach (SectorSnapshot sector in saved.Sectors)
             {
-                AutoTrade = unit.AutoTrade,
-            };
+                Sector rebuilt = new(
+                    sector.Name,
+                    sector.EmissionShare,
+                    [.. sector.AbatementMenu.Select(menu => new AbatementMenu(
+                        menu.Code,
+                        menu.Name,
+                        menu.AnnualReductionShare,
+                        menu.UpfrontCostPerTonne,
+                        menu.AnnualNetRevenuePerTonne,
+                        menu.ImplementationYears,
+                        menu.LifetimeYears))],
+                    sector.FreeAllocationShare,
+                    sector.EmissionVariationRange,
+                    sector.IntensityBenchmark,
+                    sector.AiShare,
+                    sector.AiDifficulty);
 
-            company.AddUnit(rebuilt);
-            units[unit.Id] = rebuilt;
+                sectorList.Add(rebuilt);
+                sectors[sector.Name] = rebuilt;
+            }
+
+            List<Company> companyList = [];
+            Dictionary<int, Company> companies = [];
+
+            foreach (CompanySnapshot company in saved.Companies)
+            {
+                Company rebuilt = Company.Restore(company, sectors[company.SectorName], players[company.OwnerPlayerId]);
+                companyList.Add(rebuilt);
+                companies[company.Id] = rebuilt;
+            }
+
+            Dictionary<int, Unit> units = [];
+
+            foreach (UnitSnapshot unit in saved.Units)
+            {
+                Company company = companies[unit.CompanyId];
+                List<AbatementOption> options =
+                [
+                    .. unit.AbatementOptions.Select(option => new AbatementOption(
+                        option.Code,
+                        option.Name,
+                        option.UpfrontCost,
+                        option.AnnualReduction,
+                        option.ImplementationYears,
+                        option.LifetimeYears,
+                        option.AnnualNetRevenue)),
+                ];
+
+                Unit rebuilt = new(
+                    unit.Id,
+                    unit.Name,
+                    company,
+                    unit.BaselineEmissions,
+                    options,
+                    unit.NormalOperatingProfit,
+                    maximumAbatementShare: unit.MaximumAbatementShare,
+                    allowReimplement: unit.AllowReimplement,
+                    annualOutput: unit.AnnualOutput)
+                {
+                    AutoTrade = unit.AutoTrade,
+                };
+
+                company.AddUnit(rebuilt);
+                units[unit.Id] = rebuilt;
+            }
+
+            // Lists, not the lookup dictionaries, feed the graph: the order the companies, units and
+            // players come back in decides the allocation split, the reconciliation order and the
+            // leaderboard, so it is the order the snapshot recorded and not whatever order a
+            // dictionary happens to enumerate in.
+            systems.Add(new TradingSystem(
+                saved.TradingSystem.Id,
+                saved.TradingSystem.Name,
+                Rebuild(saved.TradingSystem.Parameters),
+                sectorList,
+                companyList));
+            rosters.Add((saved, companies, units));
         }
 
-        // Lists, not the lookup dictionaries, feed the graph: the order the companies, units and
-        // players come back in decides the allocation split, the reconciliation order and the
-        // leaderboard, so it is the order the snapshot recorded and not whatever order a
-        // dictionary happens to enumerate in.
-        TradingSystem system = new(
-            snapshot.TradingSystem.Id,
-            snapshot.TradingSystem.Name,
-            Rebuild(snapshot.TradingSystem.Parameters),
-            sectorList,
-            companyList);
-
-        Simulation simulation = Simulation.Create(snapshot.Name, snapshot.Seed, [system], playerList);
+        Simulation simulation = Simulation.Create(snapshot.Name, snapshot.Seed, systems, playerList);
+        List<SystemMarkets> markets = [];
+        Dictionary<int, Unit> allUnits = [];
 
         // The graph exists, so the components can be put back onto it. The stream is set last of
         // the simulation's own state: building the graph draws the business-as-usual growth, and
         // that draw must not survive the restore.
+        for (int index = 0; index < simulation.Scopes.Count; index++)
+        {
+            SystemSnapshot saved = rosters[index].Snapshot;
+            TradingSystemScope scope = simulation.Scopes[index];
+
+            scope.Allocation.Restore(saved.Allocation);
+            scope.Abatements.Restore(saved.Abatements);
+            scope.Ledger.Restore(saved.Ledger);
+            scope.Government.Restore(saved.Government);
+            scope.Compliance.Restore(saved.Compliance);
+            scope.Journal.Restore(saved.Journal);
+            scope.Cash.Restore(saved.Cash);
+
+            foreach ((int unitId, Unit unit) in rosters[index].Units)
+            {
+                allUnits[unitId] = unit;
+            }
+
+            Exchange exchange = new(scope);
+            exchange.Restore(saved.Exchange);
+
+            OtcMarket otc = new(scope);
+            otc.Restore(saved.Otc);
+
+            AuctionSchedule auctions = AuctionSchedule.Restore(
+                scope,
+                [.. saved.Auctions.Auctions.Select(auction => Auction.Restore(scope, auction))]);
+
+            markets.Add(new SystemMarkets(scope, exchange, otc, auctions));
+        }
+
         simulation.Restore(snapshot);
-        simulation.Allocation.Restore(snapshot.Allocation);
-        simulation.Abatements.Restore(snapshot.Abatements);
-        simulation.Ledger.Restore(snapshot.Ledger);
-        simulation.Government.Restore(snapshot.Government);
-        simulation.Compliance.Restore(snapshot.Compliance);
-        simulation.Journal.Restore(snapshot.Journal);
-        simulation.Cash.Restore(snapshot.Cash);
         simulation.Random.RestoreState(snapshot.RandomState);
-
-        Exchange exchange = new(simulation);
-        exchange.Restore(snapshot.Exchange);
-
-        OtcMarket otc = new(simulation);
-        otc.Restore(snapshot.Otc);
-
-        AuctionSchedule auctions = AuctionSchedule.Restore(
-            simulation,
-            [.. snapshot.Auctions.Auctions.Select(auction => Auction.Restore(simulation, auction))]);
 
         SimulationBots? bots = snapshot.Bots is { } fleet
             ? SimulationBots.Restore(
                 [.. fleet.Bots.Select(bot => ComplianceBot.Restore(
-                    companies[bot.CompanyId],
-                    [.. bot.UnitIds.Select(id => units[id])],
+                    simulation.FindCompany(bot.CompanyId),
+                    [.. bot.UnitIds.Select(id => allUnits[id])],
                     simulation.Random,
                     bot))])
             : null;
@@ -291,7 +359,7 @@ public static class SimulationSnapshots
 
         clock.Restore(snapshot.Clock);
 
-        return new RestoredSimulation(simulation, clock, exchange, otc, auctions, bots);
+        return new RestoredSimulation(simulation, clock, markets, bots);
     }
 
     private static ParametersSnapshot Snapshot(Parameters parameters)

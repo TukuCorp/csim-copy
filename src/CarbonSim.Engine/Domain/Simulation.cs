@@ -14,7 +14,12 @@ namespace CarbonSim.Engine.Domain;
 /// and the clock state. Everything the engine later mutates (the clock, markets, allocation)
 /// hangs off this object, so it is the single place a hosted service holds.
 /// </summary>
-public sealed class Simulation
+/// <remarks>
+/// A simulation with one trading system is also that system's scope, so the engine's modules read
+/// the run exactly as they always did. A run with several systems reads the books through
+/// <see cref="ScopeFor"/>; the shorthand members here refuse rather than answer for the first system.
+/// </remarks>
+public sealed class Simulation : ISystemScope
 {
     private readonly Dictionary<int, Unit> _unitsById;
     private readonly Dictionary<int, Company> _companiesById;
@@ -43,6 +48,12 @@ public sealed class Simulation
             throw new ArgumentException("A simulation needs at least one trading system.", nameof(tradingSystems));
         }
 
+        // One clock, one exercise: every system runs the same years on the same sections, so the
+        // clock can name an auction by year and section for all of them. Assumption: the original's
+        // clock is the exercise's, not a system's, so a scenario that gave two systems different
+        // year lengths or auction counts would have no single clock to drive.
+        RequireOneClockShape(tradingSystems);
+
         Id = id;
         Name = name.Trim();
         Seed = seed;
@@ -56,18 +67,18 @@ public sealed class Simulation
         _unitsById = Index(Units, unit => unit.Id, "unit");
         _companiesById = Index(Companies, company => company.Id, "company");
         _playersById = Index(Players, player => player.Id, "player");
-        _sectorsByName = Sectors.ToDictionary(sector => sector.Name, StringComparer.Ordinal);
+        _sectorsByName = new Dictionary<string, Sector>(StringComparer.Ordinal);
+
+        foreach (Sector sector in Sectors)
+        {
+            _sectorsByName.TryAdd(sector.Name, sector);
+        }
 
         AttachPlayersToCompanies();
 
-        Allocation = new AllocationPlan(this);
-        Abatements = new AbatementPortfolio(this);
-        Compliance = new ComplianceRegister(this);
-        Ledger = new AllowanceLedger(this);
-        Government = new GovernmentAccount(Allocation);
-        Cash = new CashLedger(this);
-        Finance = new CompanyFinance(this);
-        Journal = new MarketJournal(this);
+        // Scopes are built in the order the systems are listed, because each one draws its growth
+        // from the run's single stream: that order is what makes a run reproducible.
+        Scopes = [.. tradingSystems.Select(system => new TradingSystemScope(this, system))];
     }
 
     /// <summary>
@@ -97,41 +108,81 @@ public sealed class Simulation
     /// <summary>The single random stream of the simulation; every draw in the engine comes from here.</summary>
     public SimulationRandom Random { get; }
 
-    /// <summary>Caps, free allocation and business-as-usual emissions for every year, fixed at creation.</summary>
-    public AllocationPlan Allocation { get; }
+    /// <summary>
+    /// The per-system objects of every trading system, in the order the systems are listed. A company's
+    /// books are its own system's scope; the single-system properties below are the shorthand a run with
+    /// one system may keep using.
+    /// </summary>
+    public IReadOnlyList<TradingSystemScope> Scopes { get; }
+
+    /// <summary>The scope one system's books and markets hang off.</summary>
+    public TradingSystemScope ScopeFor(TradingSystem system)
+    {
+        ArgumentNullException.ThrowIfNull(system);
+
+        return Scopes.FirstOrDefault(scope => ReferenceEquals(scope.TradingSystem, system))
+            ?? throw new KeyNotFoundException($"Trading system '{system.Name}' is not part of this simulation.");
+    }
+
+    /// <summary>The scope whose system the company belongs to: every per-system object is reached through it.</summary>
+    public TradingSystemScope ScopeOf(Company company)
+    {
+        ArgumentNullException.ThrowIfNull(company);
+
+        return ScopeFor(company.System);
+    }
+
+    /// <summary>The rules the clock runs on; it is the exercise's clock, so the first system's timeline stands for all.</summary>
+    public Parameters ClockRules => TradingSystems[0].Parameters;
+
+    /// <summary>Caps, free allocation and business-as-usual emissions for every year of the run's one system.</summary>
+    public AllocationPlan Allocation => One().Allocation;
 
     /// <summary>What each unit has committed to: implemented projects and temporary shutdowns.</summary>
-    public AbatementPortfolio Abatements { get; }
+    public AbatementPortfolio Abatements => One().Abatements;
 
     /// <summary>Year-end reconciliation: what each company owed, surrendered, banked and lost.</summary>
-    public ComplianceRegister Compliance { get; }
+    public ComplianceRegister Compliance => One().Compliance;
 
     /// <summary>What each company holds, per vintage and for offsets.</summary>
-    public AllowanceLedger Ledger { get; }
+    public AllowanceLedger Ledger => One().Ledger;
 
     /// <summary>The allowances the government keeps from the cap, and the money it raises.</summary>
-    public GovernmentAccount Government { get; }
+    public GovernmentAccount Government => One().Government;
 
     /// <summary>Every movement of money, and the rules about what may be spent.</summary>
-    public CashLedger Cash { get; }
+    public CashLedger Cash => One().Cash;
 
     /// <summary>The company books: operating profit, abatement result, interest.</summary>
-    public CompanyFinance Finance { get; }
+    public CompanyFinance Finance => One().Finance;
 
     /// <summary>Every trade that has happened, for the reports and the price charts.</summary>
-    public MarketJournal Journal { get; }
+    public MarketJournal Journal => One().Journal;
+
+    /// <summary>
+    /// The single system's scope. A run with several systems has no one answer to "this run's books",
+    /// so reading them here is refused rather than quietly answering for the first system: a caller
+    /// holding a company asks <see cref="ScopeOf"/> instead.
+    /// </summary>
+    private TradingSystemScope One() => Scopes.Count == 1
+        ? Scopes[0]
+        : throw new InvalidOperationException(
+            $"This simulation runs {Scopes.Count} trading systems; read the books through the company's system (ScopeOf) or ScopeFor.");
 
     public string Name { get; }
 
     public IReadOnlyList<TradingSystem> TradingSystems { get; }
 
     /// <summary>
-    /// The rules the run is played under, as they stand now. A simulation runs one trading system
-    /// today, and everything that reads a rule reads it from here: the clock, the auctions, the books,
-    /// the bots, the screens. The collar is the one part of it a live run may change, and that goes
-    /// through the run module rather than through a setter.
+    /// The one trading system of a single-system run, for the callers that still read the run rather
+    /// than a company's scope. A run with several systems refuses this rather than picking one: the
+    /// collar is changed per system through the run module, and every other reader goes through
+    /// <see cref="ScopeFor"/>.
     /// </summary>
-    public TradingSystem TradingSystem => TradingSystems.Single();
+    public TradingSystem TradingSystem => TradingSystems.Count == 1
+        ? TradingSystems[0]
+        : throw new InvalidOperationException(
+            $"This simulation runs {TradingSystems.Count} trading systems; read the rules through ScopeFor.");
 
     public Parameters Rules => TradingSystem.Parameters;
 
@@ -213,6 +264,35 @@ public sealed class Simulation
         }
 
         return index;
+    }
+
+    /// <summary>
+    /// One clock drives every system, so the systems have to agree about the shape of a year: how many
+    /// years it has, how many auctions each holds, how long the year is and how long a window stays
+    /// open. Their caps, shares, collars and markets may all differ; only the timeline may not.
+    /// </summary>
+    private static void RequireOneClockShape(IReadOnlyList<TradingSystem> systems)
+    {
+        TradingSystem first = systems[0];
+
+        foreach (TradingSystem system in systems.Skip(1))
+        {
+            Parameters mine = system.Parameters;
+            Parameters reference = first.Parameters;
+
+            if (mine.Years != reference.Years
+                || mine.AuctionsPerYear != reference.AuctionsPerYear
+                || mine.YearLength != reference.YearLength
+                || mine.AuctionDuration != reference.AuctionDuration)
+            {
+                throw new ArgumentException(
+                    $"Trading systems '{first.Name}' and '{system.Name}' must share the clock's shape "
+                    + $"({reference.Years} years of {reference.YearLength} in {reference.AuctionsPerYear} auctions, "
+                    + $"{reference.AuctionDuration} each); '{system.Name}' runs {mine.Years} years of {mine.YearLength} "
+                    + $"in {mine.AuctionsPerYear} auctions, {mine.AuctionDuration} each.",
+                    nameof(systems));
+            }
+        }
     }
 
     private static T Find<T>(Dictionary<int, T> index, int id, string kind)
