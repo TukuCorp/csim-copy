@@ -188,7 +188,8 @@ public sealed record ParametersSnapshot(
     string CurrencyCode = "USD",
     string CurrencySymbol = "$",
     decimal? OffsetCarryOverLimit = null,
-    decimal GovernmentReservePercent = 0m);
+    decimal GovernmentReservePercent = 0m,
+    decimal OffsetsFromOtherSystemsLimit = 0m);
 
 /// <summary>The growth band a sector's business-as-usual emissions were drawn from.</summary>
 public sealed record SectorBausGrowthSnapshot(string Sector, decimal MinAnnualRate, decimal MaxAnnualRate);

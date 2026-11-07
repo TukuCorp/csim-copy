@@ -1,4 +1,4 @@
-﻿using CarbonSim.Engine.Abatement;
+using CarbonSim.Engine.Abatement;
 using CarbonSim.Engine.Domain;
 
 namespace CarbonSim.Engine.Finance;

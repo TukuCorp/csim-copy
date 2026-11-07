@@ -1,4 +1,4 @@
-﻿using CarbonSim.Engine.Abatement;
+using CarbonSim.Engine.Abatement;
 using CarbonSim.Engine.Compliance;
 using CarbonSim.Engine.Domain;
 using CarbonSim.Engine.Market;

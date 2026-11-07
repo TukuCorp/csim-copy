@@ -21,6 +21,9 @@ public sealed class CompanyRecord
 {
     public Guid SimulationId { get; set; }
 
+    /// <summary>The trading system the company complies in; a company belongs to exactly one.</summary>
+    public int TradingSystemId { get; set; }
+
     public int CompanyId { get; set; }
 
     public string Name { get; set; } = string.Empty;
@@ -79,10 +82,8 @@ internal sealed class CompanyRecordConfiguration : IEntityTypeConfiguration<Comp
             .HasForeignKey(company => new { company.SimulationId, company.OwnerPlayerId })
             .OnDelete(DeleteBehavior.Cascade);
 
-        builder
-            .HasOne<SectorRecord>()
-            .WithMany()
-            .HasForeignKey(company => new { company.SimulationId, company.Sector })
-            .OnDelete(DeleteBehavior.Cascade);
+        // A company names its sector and its system as plain columns: the sector key carries the
+        // system now, and SQLite cannot rebuild the sector table under a dependent foreign key. The
+        // mapper always writes the two together, and the company still cascades from the run.
     }
 }

@@ -45,6 +45,10 @@ public static class AdminCsv
         Row(csv, "Offsets issued", Number(now.OffsetsIssued), Number(all.OffsetsIssued));
         Row(csv, "Total offsets available", string.Empty, Number(run.TotalOffsetsAvailable));
         Row(csv, "Offsets surrendered", Number(now.OffsetsSurrendered), Number(all.OffsetsSurrendered));
+        Row(csv, "Offsets from this system", Number(now.OffsetsFromThisSystem), Number(all.OffsetsFromThisSystem));
+        Row(csv, "Offsets from other systems", Number(now.OffsetsFromOtherSystems), Number(all.OffsetsFromOtherSystems));
+        Row(csv, "Average offsets price (this system)", Number(now.AverageOffsetPriceThisSystem), Number(all.AverageOffsetPriceThisSystem));
+        Row(csv, "Average offsets price (other systems)", Number(now.AverageOffsetPriceOtherSystems), Number(all.AverageOffsetPriceOtherSystems));
         Row(csv, "Banked", Number(now.Banked), Number(all.Banked));
         Row(csv, "Forfeited", Number(now.Forfeited), Number(all.Forfeited));
         Row(csv, "Auction volume", Number(now.AuctionVolume), Number(all.AuctionVolume));

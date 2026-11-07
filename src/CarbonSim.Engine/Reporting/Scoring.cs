@@ -1,4 +1,4 @@
-﻿using CarbonSim.Engine.Allocation;
+using CarbonSim.Engine.Allocation;
 using CarbonSim.Engine.Compliance;
 using CarbonSim.Engine.Domain;
 using CarbonSim.Engine.Finance;

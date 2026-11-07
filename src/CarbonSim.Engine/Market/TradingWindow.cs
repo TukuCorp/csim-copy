@@ -1,4 +1,4 @@
-﻿using CarbonSim.Engine.Clock;
+using CarbonSim.Engine.Clock;
 using CarbonSim.Engine.Domain;
 
 namespace CarbonSim.Engine.Market;

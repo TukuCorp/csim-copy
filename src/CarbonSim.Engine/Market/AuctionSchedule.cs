@@ -1,4 +1,4 @@
-﻿using CarbonSim.Engine.Domain;
+using CarbonSim.Engine.Domain;
 
 namespace CarbonSim.Engine.Market;
 

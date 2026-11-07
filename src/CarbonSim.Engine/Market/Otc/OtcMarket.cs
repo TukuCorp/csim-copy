@@ -1,4 +1,4 @@
-﻿using CarbonSim.Engine.Domain;
+using CarbonSim.Engine.Domain;
 using CarbonSim.Engine.Finance;
 using CarbonSim.Engine.Reporting;
 using CarbonSim.Engine.Snapshot;

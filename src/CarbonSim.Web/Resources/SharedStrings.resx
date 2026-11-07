@@ -623,4 +623,17 @@
   <data name="ExerciseDefault" xml:space="preserve"><value>Exercise default</value></data>
   <data name="CarbonIntensity" xml:space="preserve"><value>Carbon intensity</value></data>
   <data name="CarbonIntensityTarget" xml:space="preserve"><value>Intensity target</value></data>
+  <data name="ChooseSystem" xml:space="preserve"><value>Choose system</value></data>
+  <data name="TradingSystems" xml:space="preserve"><value>Trading systems</value></data>
+  <data name="TradingSystemsHint" xml:space="preserve"><value>Each system has its own rules, sectors and companies. A run with one system uses the fields above; add a second to turn this exercise into a multi-system one.</value></data>
+  <data name="SystemName" xml:space="preserve"><value>System name</value></data>
+  <data name="AddSystem" xml:space="preserve"><value>Add system</value></data>
+  <data name="DuplicateSystem" xml:space="preserve"><value>Duplicate</value></data>
+  <data name="DeleteSystem" xml:space="preserve"><value>Remove</value></data>
+  <data name="RenameSystem" xml:space="preserve"><value>Rename</value></data>
+  <data name="AssignCompanyToSystem" xml:space="preserve"><value>Company&apos;s system</value></data>
+  <data name="OffsetsFromThisSystem" xml:space="preserve"><value>Offsets from this system</value></data>
+  <data name="OffsetsFromOtherSystems" xml:space="preserve"><value>Offsets from other systems</value></data>
+  <data name="AverageOffsetPriceThisSystem" xml:space="preserve"><value>Average offsets sale price (this system)</value></data>
+  <data name="AverageOffsetPriceOtherSystems" xml:space="preserve"><value>Average offsets sale price (other systems)</value></data>
 </root>

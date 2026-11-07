@@ -1,4 +1,4 @@
-@page "/admin/setup"
+﻿@page "/admin/setup"
 @layout AdminLayout
 @using CarbonSim.Engine.Bots
 @using CarbonSim.Engine.Domain
@@ -313,8 +313,77 @@ else
             </div>
         </section>
 
+        @* A run with several trading systems is designed here: each system keeps its own rules,
+           sectors and companies, and a company is moved between systems rather than shared. *@
+        <section class="card wide" tabindex="0" id="setup-systems">
+            <h2>@Strings["TradingSystems"]</h2>
+            <p class="muted small">@Strings["TradingSystemsHint"]</p>
+            <table class="grid">
+                <thead>
+                    <tr>
+                        <th>@Strings["SystemName"]</th>
+                        <th>@Strings["Companies"]</th>
+                        <th></th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (DraftSystem system in Draft.AllSystems)
+                    {
+                        int systemId = system.Id ?? 1;
+                        int systemCompanies = systemId == 1 ? Draft.Companies.Count : system.Companies.Count;
+
+                        <tr>
+                            <td><label class="sr-only" for="@($"setup-system-{systemId}-name")">@Strings["SystemName"]</label><input id="@($"setup-system-{systemId}-name")" type="text" value="@system.Name" @onchange="e => RenameSystem(systemId, e.Value?.ToString())" /></td>
+                            <td>@systemCompanies</td>
+                            <td><button class="button ghost small-button" id="@($"setup-system-{systemId}-duplicate")" @onclick="() => DuplicateSystem(systemId)">@Strings["DuplicateSystem"]</button></td>
+                            <td><button class="button ghost small-button" id="@($"setup-system-{systemId}-delete")" disabled="@(systemId == 1)" @onclick="() => RemoveSystem(systemId)">@Strings["DeleteSystem"]</button></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <div class="segments">
+                <label for="setup-new-system-name">@Strings["SystemName"]<input id="setup-new-system-name" type="text" @bind="_newSystemName" /></label>
+                <button class="button ghost small-button" id="setup-add-system" disabled="@string.IsNullOrWhiteSpace(_newSystemName)" @onclick="AddSystem">@Strings["AddSystem"]</button>
+            </div>
+            @if (Draft.Systems.Count > 0)
+            {
+                <table class="grid">
+                    <thead>
+                        <tr>
+                            <th>@Strings["AdminCompanyName"]</th>
+                            <th>@Strings["AssignCompanyToSystem"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (DraftSystem listed in Draft.AllSystems)
+                        {
+                            int listedId = listed.Id ?? 1;
+
+                            @foreach (DraftCompany listedCompany in listed.Companies)
+                            {
+                                <tr>
+                                    <td>@listedCompany.Name</td>
+                                    <td>
+                                        <label class="sr-only" for="@($"setup-company-system-{listedCompany.Name}")">@Strings["AssignCompanyToSystem"]</label>
+                                        <select id="@($"setup-company-system-{listedCompany.Name}")" value="@listedId" @onchange="e => AssignCompany(listedCompany, e.Value?.ToString())">
+                                            @foreach (DraftSystem target in Draft.AllSystems)
+                                            {
+                                                <option value="@(target.Id ?? 1)">@target.Name</option>
+                                            }
+                                        </select>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            }
+        </section>
+
         <section class="card wide" tabindex="0">
             <h2>@Strings["Units"]</h2>
+
             <table class="grid">
                 <thead>
                     <tr>
@@ -530,6 +599,7 @@ else
     private List<string> _errors = [];
     private bool _registrationOpen;
     private string _pin = string.Empty;
+    private string _newSystemName = string.Empty;
     private decimal? _allCapital;
     private decimal? _allCredit;
     private decimal? _auctionShare;
@@ -736,7 +806,67 @@ else
         _newSectorName = string.Empty;
     }
 
-    /// <summary>Adds a company in the first sector, run by a person, with the first company's finances.</summary>
+    /// <summary>
+    /// Runs one of the systems-card edits, showing a refusal rather than throwing at the screen. A
+    /// system that still has companies, or the last system of the exercise, is refused by the draft.
+    /// </summary>
+    private void SystemEdit(Action edit)
+    {
+        if (Draft is null)
+        {
+            return;
+        }
+
+        try
+        {
+            _errors = [];
+            edit();
+        }
+        catch (InvalidOperationException exception)
+        {
+            _errors = [exception.Message];
+        }
+    }
+
+    private void AddSystem()
+    {
+        string name = _newSystemName.Trim();
+
+        if (name.Length == 0)
+        {
+            return;
+        }
+
+        SystemEdit(() =>
+        {
+            Draft!.AddSystem(name);
+            _newSystemName = string.Empty;
+        });
+    }
+
+    private void RenameSystem(int systemId, string? name) =>
+        SystemEdit(() => Draft!.RenameSystem(systemId, string.IsNullOrWhiteSpace(name) ? $"System {systemId}" : name.Trim()));
+
+    private void DuplicateSystem(int systemId) =>
+        SystemEdit(() =>
+        {
+            DraftSystem source = Draft!.AllSystems.Single(system => (system.Id ?? 1) == systemId);
+            int number = Draft.AllSystems.Count + 1;
+
+            Draft.DuplicateSystem(systemId, $"{(string.IsNullOrWhiteSpace(source.Name) ? "System" : source.Name)} ({number})");
+        });
+
+    private void RemoveSystem(int systemId) => SystemEdit(() => Draft!.DeleteSystem(systemId));
+
+    private void AssignCompany(DraftCompany company, string? value)
+    {
+        if (int.TryParse(value, out int systemId))
+        {
+            SystemEdit(() => Draft!.AssignCompany(company, systemId));
+        }
+    }
+
+
     private void AddCompany()
     {
         string name = _newCompanyName.Trim();

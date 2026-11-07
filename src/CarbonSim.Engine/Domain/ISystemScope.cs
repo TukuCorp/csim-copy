@@ -38,6 +38,9 @@ public interface ISystemScope
 
     IReadOnlyList<Unit> Units { get; }
 
+    /// <summary>Every system of the run, this one included, so a report can compare them.</summary>
+    IReadOnlyList<ISystemScope> AllSystems { get; }
+
     AllocationPlan Allocation { get; }
 
     AbatementPortfolio Abatements { get; }

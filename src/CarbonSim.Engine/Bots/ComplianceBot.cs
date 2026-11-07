@@ -1,4 +1,4 @@
-﻿using CarbonSim.Engine.Allocation;
+using CarbonSim.Engine.Allocation;
 using CarbonSim.Engine.Clock;
 using CarbonSim.Engine.Domain;
 using CarbonSim.Engine.Market;

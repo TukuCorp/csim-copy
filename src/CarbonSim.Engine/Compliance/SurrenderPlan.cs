@@ -38,4 +38,7 @@ public sealed record SurrenderPlan(
 {
     /// <summary>Held for the year less what it emits: positive is long, as on every screen.</summary>
     public decimal ResultingPosition => OffsetsAvailable + AllowancesAvailable - Obligation;
+
+    /// <summary>How much of <see cref="Offsets"/> was issued by another trading system (C6).</summary>
+    public decimal OffsetsFromOtherSystems { get; init; }
 }

@@ -23,6 +23,13 @@ public sealed class ScenarioDraft
 
     public List<DraftCompany> Companies { get; set; } = [];
 
+    /// <summary>
+    /// The further trading systems of a multi-system exercise. The top-level parameters, sectors and
+    /// companies are the first system, so a single-system draft reads and writes exactly as it always
+    /// did and only a trainer who adds a system ever meets this list.
+    /// </summary>
+    public List<DraftSystem> Systems { get; set; } = [];
+
     private static readonly JsonSerializerOptions ReadOptions = new()
     {
         PropertyNameCaseInsensitive = true,
@@ -41,11 +48,179 @@ public sealed class ScenarioDraft
     {
         ArgumentNullException.ThrowIfNull(json);
 
-        return JsonSerializer.Deserialize<ScenarioDraft>(json, ReadOptions)
+        ScenarioDraft draft = JsonSerializer.Deserialize<ScenarioDraft>(json, ReadOptions)
             ?? throw new InvalidOperationException("That scenario document is empty.");
+
+        // A multi-system file is read with its first system in the draft's own fields, so the setup
+        // screen keeps editing one system the way it always did, and the rest sit beside it.
+        if (draft.Systems is { Count: > 0 })
+        {
+            DraftSystem first = draft.Systems[0];
+
+            draft.Name ??= first.Name;
+            draft.Parameters = first.Parameters ?? new DraftParameters();
+            draft.Sectors = first.Sectors ?? [];
+            draft.Companies = first.Companies ?? [];
+            draft.Systems.RemoveAt(0);
+        }
+
+        return draft;
     }
 
-    public string ToJson() => JsonSerializer.Serialize(this, WriteOptions);
+    /// <summary>
+    /// The draft as a scenario file. With one system it is the file it always was; with more, every
+    /// system is written into a systems array, in the order the console lists them.
+    /// </summary>
+    public string ToJson()
+    {
+        if (Systems.Count == 0)
+        {
+            return JsonSerializer.Serialize(this, WriteOptions);
+        }
+
+        DraftFile file = new()
+        {
+            Name = Name,
+            Seed = Seed,
+            Systems = [System(), .. Systems.Select(system => system.ToFile())],
+        };
+
+        return JsonSerializer.Serialize(file, WriteOptions);
+    }
+
+    /// <summary>The first system, the one the setup screen's own fields edit.</summary>
+    public DraftSystem System() => new()
+    {
+        Id = 1,
+        Name = Name,
+        Parameters = Parameters,
+        Sectors = Sectors,
+        Companies = Companies,
+    };
+
+    /// <summary>Every system, the first one first, as the console's picker and assignment table list them.</summary>
+    public IReadOnlyList<DraftSystem> AllSystems => [System(), .. Systems];
+
+    /// <summary>Adds a system from the first one's rules and sectors, with no companies of its own yet.</summary>
+    public DraftSystem AddSystem(string name)
+    {
+        DraftSystem system = new()
+        {
+            Id = NextSystemId(),
+            Name = name,
+            Parameters = Copy(Parameters),
+            Sectors = [.. Sectors.Select(Copy)],
+        };
+
+        Systems.Add(system);
+
+        return system;
+    }
+
+    /// <summary>Copies a system, its rules, sectors and companies, under a new name and number.</summary>
+    public DraftSystem DuplicateSystem(int systemId, string name)
+    {
+        DraftSystem source = FindSystem(systemId);
+        DraftSystem copy = JsonSerializer.Deserialize<DraftSystem>(JsonSerializer.Serialize(source.ToFile(), WriteOptions), ReadOptions)
+            ?? throw new InvalidOperationException("The system could not be copied.");
+
+        copy.Id = NextSystemId();
+        copy.Name = name;
+        Systems.Add(copy);
+
+        return copy;
+    }
+
+    /// <summary>Renames a system. The first system's name is the exercise name, so it renames that.</summary>
+    public void RenameSystem(int systemId, string name)
+    {
+        if (systemId == 1)
+        {
+            Name = name;
+
+            return;
+        }
+
+        FindSystem(systemId).Name = name;
+    }
+
+    /// <summary>Takes a system out, refusing the last one and one that still has companies.</summary>
+    public void DeleteSystem(int systemId)
+    {
+        if (systemId == 1 && Systems.Count == 0)
+        {
+            throw new InvalidOperationException("An exercise needs at least one trading system.");
+        }
+
+        if (systemId == 1)
+        {
+            throw new InvalidOperationException("The first system cannot be removed; rename it or move its companies first.");
+        }
+
+        DraftSystem system = FindSystem(systemId);
+
+        if (system.Companies.Count > 0)
+        {
+            throw new InvalidOperationException("Move this system's companies to another system before removing it.");
+        }
+
+        Systems.Remove(system);
+    }
+
+    /// <summary>Puts a company into another system, taking it out of the one it was in.</summary>
+    public void AssignCompany(DraftCompany company, int toSystemId)
+    {
+        ArgumentNullException.ThrowIfNull(company);
+
+        DraftSystem target = FindSystem(toSystemId);
+
+        if (Companies.Remove(company))
+        {
+            target.Companies.Add(company);
+
+            return;
+        }
+
+        foreach (DraftSystem system in Systems)
+        {
+            if (system.Companies.Remove(company))
+            {
+                target.Companies.Add(company);
+
+                return;
+            }
+        }
+
+        throw new InvalidOperationException($"Company '{company.Name}' is not part of this exercise.");
+    }
+
+    private DraftSystem FindSystem(int systemId)
+    {
+        if (systemId == 1)
+        {
+            return System();
+        }
+
+        return Systems.FirstOrDefault(system => system.Id == systemId)
+            ?? throw new InvalidOperationException($"This exercise has no trading system {systemId}.");
+    }
+
+    private int NextSystemId() => (Systems.Count == 0 ? 1 : Systems.Max(system => system.Id ?? 1)) + 1;
+
+    /// <summary>A deep copy of one part of the draft, so an edit of a copy never reaches the original.</summary>
+    private static T Copy<T>(T value) =>
+        JsonSerializer.Deserialize<T>(JsonSerializer.Serialize(value, WriteOptions), ReadOptions)
+        ?? throw new InvalidOperationException("That part of the draft could not be copied.");
+
+    /// <summary>A scenario file's shape for writing: the run's name and seed, and its systems.</summary>
+    private sealed class DraftFile
+    {
+        public string? Name { get; set; }
+
+        public ulong? Seed { get; set; }
+
+        public List<DraftSystem> Systems { get; set; } = [];
+    }
 
     /// <summary>
     /// A scenario file brought in from outside, as a draft. The file is untrusted, so the engine's own
@@ -64,6 +239,33 @@ public sealed class ScenarioDraft
     /// <summary>A copy, so an editor never mutates the draft the loader handed it.</summary>
     public ScenarioDraft Clone() => Parse(ToJson());
 }
+
+/// <summary>One trading system of a multi-system draft: its rules, sectors and companies.</summary>
+public sealed class DraftSystem
+{
+    public int? Id { get; set; }
+
+    public string? Name { get; set; }
+
+    public DraftParameters? Parameters { get; set; }
+
+    public List<DraftSector> Sectors { get; set; } = [];
+
+    public List<DraftCompany> Companies { get; set; } = [];
+
+    /// <summary>The system as a scenario file writes it, with every list present.</summary>
+    public DraftSystem ToFile() => new()
+    {
+        Id = Id,
+        Name = Name,
+        Parameters = Parameters,
+        Sectors = Sectors ?? [],
+        Companies = Companies ?? [],
+    };
+
+    public override string ToString() => Name ?? $"System {Id}";
+}
+
 
 public sealed class DraftParameters
 {

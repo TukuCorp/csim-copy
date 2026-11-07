@@ -57,6 +57,8 @@ public sealed class TradingSystemScope : ISystemScope
 
     public IReadOnlyList<Unit> Units => TradingSystem.Units;
 
+    public IReadOnlyList<ISystemScope> AllSystems => _simulation.Scopes;
+
     public AllocationPlan Allocation { get; }
 
     public AbatementPortfolio Abatements { get; }

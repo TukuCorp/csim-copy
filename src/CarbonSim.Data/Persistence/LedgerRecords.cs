@@ -23,6 +23,10 @@ public sealed class LedgerAvailableRecord
     /// <summary>Zero for offsets, which carry no vintage.</summary>
     public int Vintage { get; set; }
 
+
+    /// <summary>The system that issued an offset; zero for allowances and for saves from before it was kept.</summary>
+    public int OriginSystemId { get; set; }
+
     public decimal Volume { get; set; }
 }
 
@@ -37,6 +41,9 @@ public sealed class LedgerEscrowedRecord
 
     public int Vintage { get; set; }
 
+    /// <summary>The system that issued an offset; zero for allowances and for saves from before it was kept.</summary>
+    public int OriginSystemId { get; set; }
+
     public decimal Volume { get; set; }
 }
 
@@ -45,6 +52,9 @@ public sealed class LedgerGrantedYearRecord
 {
     public Guid SimulationId { get; set; }
 
+    /// <summary>The system whose free allocation was granted; each system grants its own years.</summary>
+    public int TradingSystemId { get; set; }
+
     public int Year { get; set; }
 }
 
@@ -52,6 +62,9 @@ public sealed class LedgerGrantedYearRecord
 public sealed class GovernmentRecord
 {
     public Guid SimulationId { get; set; }
+
+    /// <summary>The trading system's government: its own reserve, issue and revenue.</summary>
+    public int TradingSystemId { get; set; }
 
     public decimal Revenue { get; set; }
 
@@ -63,6 +76,8 @@ public sealed class GovernmentReserveRecord
 {
     public Guid SimulationId { get; set; }
 
+    public int TradingSystemId { get; set; }
+
     public int Vintage { get; set; }
 
     public decimal Volume { get; set; }
@@ -73,6 +88,8 @@ public sealed class GovernmentIssuedRecord
 {
     public Guid SimulationId { get; set; }
 
+    public int TradingSystemId { get; set; }
+
     public int Vintage { get; set; }
 
     public decimal Volume { get; set; }
@@ -82,6 +99,9 @@ public sealed class GovernmentIssuedRecord
 public sealed class CashMovementRecord
 {
     public Guid SimulationId { get; set; }
+
+    /// <summary>The system whose cash book numbered this movement.</summary>
+    public int TradingSystemId { get; set; }
 
     public long Sequence { get; set; }
 
@@ -103,7 +123,7 @@ internal sealed class LedgerAvailableRecordConfiguration : IEntityTypeConfigurat
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.ToTable("LedgerAvailable");
-        builder.HasKey(balance => new { balance.SimulationId, balance.CompanyId, balance.ProductKind, balance.Vintage });
+        builder.HasKey(balance => new { balance.SimulationId, balance.CompanyId, balance.ProductKind, balance.Vintage, balance.OriginSystemId });
         builder.Property(balance => balance.ProductKind).HasConversion<int>();
 
         builder
@@ -121,7 +141,7 @@ internal sealed class LedgerEscrowedRecordConfiguration : IEntityTypeConfigurati
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.ToTable("LedgerEscrowed");
-        builder.HasKey(balance => new { balance.SimulationId, balance.CompanyId, balance.ProductKind, balance.Vintage });
+        builder.HasKey(balance => new { balance.SimulationId, balance.CompanyId, balance.ProductKind, balance.Vintage, balance.OriginSystemId });
         builder.Property(balance => balance.ProductKind).HasConversion<int>();
 
         builder
@@ -139,7 +159,7 @@ internal sealed class LedgerGrantedYearRecordConfiguration : IEntityTypeConfigur
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.ToTable("LedgerGrantedYears");
-        builder.HasKey(year => new { year.SimulationId, year.Year });
+        builder.HasKey(year => new { year.SimulationId, year.TradingSystemId, year.Year });
 
         builder
             .HasOne<SimulationRecord>()
@@ -156,7 +176,7 @@ internal sealed class GovernmentRecordConfiguration : IEntityTypeConfiguration<G
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.ToTable("Government");
-        builder.HasKey(government => government.SimulationId);
+        builder.HasKey(government => new { government.SimulationId, government.TradingSystemId });
 
         builder
             .HasOne<SimulationRecord>()
@@ -173,10 +193,12 @@ internal sealed class GovernmentReserveRecordConfiguration : IEntityTypeConfigur
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.ToTable("GovernmentReserves");
-        builder.HasKey(reserve => new { reserve.SimulationId, reserve.Vintage });
+        builder.HasKey(reserve => new { reserve.SimulationId, reserve.TradingSystemId, reserve.Vintage });
 
+        // Cascades from the run: the government key carries the system, and SQLite cannot rebuild the
+        // government table under a dependent foreign key. The mapper writes both together.
         builder
-            .HasOne<GovernmentRecord>()
+            .HasOne<SimulationRecord>()
             .WithMany()
             .HasForeignKey(reserve => reserve.SimulationId)
             .OnDelete(DeleteBehavior.Cascade);
@@ -190,10 +212,10 @@ internal sealed class GovernmentIssuedRecordConfiguration : IEntityTypeConfigura
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.ToTable("GovernmentIssued");
-        builder.HasKey(issued => new { issued.SimulationId, issued.Vintage });
+        builder.HasKey(issued => new { issued.SimulationId, issued.TradingSystemId, issued.Vintage });
 
         builder
-            .HasOne<GovernmentRecord>()
+            .HasOne<SimulationRecord>()
             .WithMany()
             .HasForeignKey(issued => issued.SimulationId)
             .OnDelete(DeleteBehavior.Cascade);
@@ -207,7 +229,7 @@ internal sealed class CashMovementRecordConfiguration : IEntityTypeConfiguration
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.ToTable("CashMovements");
-        builder.HasKey(movement => new { movement.SimulationId, movement.Sequence });
+        builder.HasKey(movement => new { movement.SimulationId, movement.TradingSystemId, movement.Sequence });
         builder.Property(movement => movement.Category).HasConversion<int>();
         builder.Property(movement => movement.Description).IsRequired().HasMaxLength(400);
 

@@ -115,6 +115,9 @@ public sealed class Simulation : ISystemScope
     /// </summary>
     public IReadOnlyList<TradingSystemScope> Scopes { get; }
 
+    /// <inheritdoc />
+    public IReadOnlyList<ISystemScope> AllSystems => Scopes;
+
     /// <summary>The scope one system's books and markets hang off.</summary>
     public TradingSystemScope ScopeFor(TradingSystem system)
     {

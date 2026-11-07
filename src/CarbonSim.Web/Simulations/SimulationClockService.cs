@@ -134,7 +134,7 @@ public sealed class SimulationClockService : BackgroundService
                 return facts;
             },
             run => store.SaveAsync(
-                SimulationSnapshots.Capture(run.Simulation, run.Clock, run.Exchange, run.Otc, run.Auctions, run.Bots),
+                SimulationSnapshots.Capture(run.Simulation, run.Clock, run.Markets, run.Bots),
                 cancellationToken),
             cancellationToken).ConfigureAwait(false);
     }
@@ -147,17 +147,20 @@ public sealed class SimulationClockService : BackgroundService
     {
         int year = run.Simulation.CurrentYear;
 
-        foreach (CompanyCompliance result in run.Simulation.Compliance.Results.Where(result => result.Year == year && result.OffsetsForfeited > 0m))
+        foreach (TradingSystemScope system in run.Simulation.Scopes)
         {
-            run.Chat.Add(new ChatEntry(
-                year,
-                "Administrator",
-                Bilingual.Both(
-                    strings,
-                    "OffsetCarryOverCancelledLine",
-                    Display.Tonnes(result.OffsetsForfeited),
-                    result.Company.Name,
-                    Display.Tonnes(run.Simulation.Rules.OffsetCarryOverLimit ?? 0m))));
+            foreach (CompanyCompliance result in system.Compliance.Results.Where(result => result.Year == year && result.OffsetsForfeited > 0m))
+            {
+                run.Chat.Add(new ChatEntry(
+                    year,
+                    "Administrator",
+                    Bilingual.Both(
+                        strings,
+                        "OffsetCarryOverCancelledLine",
+                        Display.Tonnes(result.OffsetsForfeited),
+                        result.Company.Name,
+                        Display.Tonnes(system.Rules.OffsetCarryOverLimit ?? 0m))));
+            }
         }
     }
 
@@ -312,7 +315,8 @@ public sealed class SimulationClockService : BackgroundService
             simulationId,
             run =>
             {
-                run.Simulation.Compliance.IssueFine(run.Simulation.FindUnit(unitId), amount, description);
+                Unit fined = run.Simulation.FindUnit(unitId);
+                run.Simulation.ScopeOf(fined.Company).Compliance.IssueFine(fined, amount, description);
 
                 return run.Module.Inspect();
             },
@@ -323,12 +327,23 @@ public sealed class SimulationClockService : BackgroundService
         Guid simulationId,
         int companyId,
         decimal volume,
+        int? fromSystemId = null,
         CancellationToken cancellationToken = default) =>
         ApplyAsync(
             simulationId,
             run =>
             {
-                run.Simulation.Ledger.Grant(run.Simulation.FindCompany(companyId), Product.Offset, volume);
+                Company paid = run.Simulation.FindCompany(companyId);
+
+                if (fromSystemId is { } originId)
+                {
+                    TradingSystem origin = run.Simulation.TradingSystems.Single(system => system.Id == originId);
+                    run.Simulation.ScopeOf(paid).Ledger.GrantOffsetsFrom(paid, origin, volume);
+                }
+                else
+                {
+                    run.Simulation.ScopeOf(paid).Ledger.Grant(paid, Product.Offset, volume);
+                }
 
                 return run.Module.Inspect();
             },
@@ -352,7 +367,7 @@ public sealed class SimulationClockService : BackgroundService
                         nameof(optionIndex), optionIndex, $"That abatement project is not on the menu of '{unit.Name}'.");
                 }
 
-                run.Simulation.Abatements.Implement(unit, unit.AbatementOptions[optionIndex], run.Simulation.CurrentYear);
+                run.Simulation.ScopeOf(unit.Company).Abatements.Implement(unit, unit.AbatementOptions[optionIndex], run.Simulation.CurrentYear);
 
                 return run.Module.Inspect();
             },
@@ -394,7 +409,8 @@ public sealed class SimulationClockService : BackgroundService
             simulationId,
             run =>
             {
-                run.Simulation.Allocation.ApplyEmissionShock(run.Simulation.FindUnit(unitId), year, deltaTonnes);
+                Unit shocked = run.Simulation.FindUnit(unitId);
+                run.Simulation.ScopeOf(shocked.Company).Allocation.ApplyEmissionShock(shocked, year, deltaTonnes);
 
                 return run.Module.Inspect();
             },
@@ -442,7 +458,7 @@ public sealed class SimulationClockService : BackgroundService
             run =>
             {
                 RunResult facts = run.Module.ChangeComplianceRules(offsetUsageLimit, bankingLimit, penaltyPerTonne);
-                Parameters rules = run.Simulation.Rules;
+                Parameters rules = run.Simulation.ClockRules;
 
                 line = new ChatEntry(
                     run.Simulation.CurrentYear,
@@ -684,7 +700,7 @@ public sealed class SimulationClockService : BackgroundService
         try
         {
             await store.SaveAsync(
-                SimulationSnapshots.Capture(run.Simulation, run.Clock, run.Exchange, run.Otc, run.Auctions, run.Bots),
+                SimulationSnapshots.Capture(run.Simulation, run.Clock, run.Markets, run.Bots),
                 cancellationToken).ConfigureAwait(false);
         }
         finally

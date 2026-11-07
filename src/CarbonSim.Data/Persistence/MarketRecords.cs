@@ -11,6 +11,9 @@ public sealed class ExchangeRecord
 {
     public Guid SimulationId { get; set; }
 
+    /// <summary>The trading system whose exchange this is; each system numbers its own orders.</summary>
+    public int TradingSystemId { get; set; }
+
     /// <summary>Stored so a restored exchange does not re-issue an id a cancelled order used.</summary>
     public long LastOrderId { get; set; }
 }
@@ -22,6 +25,8 @@ public sealed class ExchangeRecord
 public sealed class OrderBookRecord
 {
     public Guid SimulationId { get; set; }
+
+    public int TradingSystemId { get; set; }
 
     public ProductKind ProductKind { get; set; }
 
@@ -37,6 +42,9 @@ public sealed class OrderBookRecord
 public sealed class OrderRecord
 {
     public Guid SimulationId { get; set; }
+
+    /// <summary>The exchange that numbered the order; order ids restart per system.</summary>
+    public int TradingSystemId { get; set; }
 
     public long OrderId { get; set; }
 
@@ -76,6 +84,8 @@ public sealed class BookTradeRecord
 {
     public Guid SimulationId { get; set; }
 
+    public int TradingSystemId { get; set; }
+
     public ProductKind ProductKind { get; set; }
 
     public int Vintage { get; set; }
@@ -95,6 +105,9 @@ public sealed class BookTradeRecord
 public sealed class OtcOfferRecord
 {
     public Guid SimulationId { get; set; }
+
+    /// <summary>The OTC desk that numbered the offer; offer ids restart per system.</summary>
+    public int TradingSystemId { get; set; }
 
     public long OfferId { get; set; }
 
@@ -124,6 +137,9 @@ public sealed class AuctionRecord
 {
     public Guid SimulationId { get; set; }
 
+    /// <summary>The trading system whose year this auction belongs to.</summary>
+    public int TradingSystemId { get; set; }
+
     public int Year { get; set; }
 
     /// <summary>The auction's position inside its year, counting from 1.</summary>
@@ -138,6 +154,8 @@ public sealed class AuctionRecord
 public sealed class AuctionLotRecord
 {
     public Guid SimulationId { get; set; }
+
+    public int TradingSystemId { get; set; }
 
     public int Year { get; set; }
 
@@ -154,6 +172,8 @@ public sealed class AuctionLotRecord
 public sealed class AuctionBidRecord
 {
     public Guid SimulationId { get; set; }
+
+    public int TradingSystemId { get; set; }
 
     public int Year { get; set; }
 
@@ -180,6 +200,8 @@ public sealed class AuctionResultRecord
 {
     public Guid SimulationId { get; set; }
 
+    public int TradingSystemId { get; set; }
+
     public int Year { get; set; }
 
     public int Sequence { get; set; }
@@ -196,6 +218,8 @@ public sealed class AuctionResultRecord
 public sealed class AuctionAwardRecord
 {
     public Guid SimulationId { get; set; }
+
+    public int TradingSystemId { get; set; }
 
     public int Year { get; set; }
 
@@ -215,6 +239,8 @@ public sealed class AuctionRejectedBidRecord
 {
     public Guid SimulationId { get; set; }
 
+    public int TradingSystemId { get; set; }
+
     public int Year { get; set; }
 
     public int Sequence { get; set; }
@@ -231,7 +257,7 @@ internal sealed class ExchangeRecordConfiguration : IEntityTypeConfiguration<Exc
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.ToTable("Exchanges");
-        builder.HasKey(exchange => exchange.SimulationId);
+        builder.HasKey(exchange => new { exchange.SimulationId, exchange.TradingSystemId });
 
         builder
             .HasOne<SimulationRecord>()
@@ -248,10 +274,13 @@ internal sealed class OrderBookRecordConfiguration : IEntityTypeConfiguration<Or
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.ToTable("OrderBooks");
-        builder.HasKey(book => new { book.SimulationId, book.ProductKind, book.Vintage });
+        builder.HasKey(book => new { book.SimulationId, book.TradingSystemId, book.ProductKind, book.Vintage });
 
+        // Every market row cascades from the run rather than from its parent row: the parent keys now
+        // carry the system, and SQLite's table rebuild for a key change cannot carry a dependent
+        // foreign key across it. The keys still join the rows; the mapper writes them together.
         builder
-            .HasOne<ExchangeRecord>()
+            .HasOne<SimulationRecord>()
             .WithMany()
             .HasForeignKey(book => book.SimulationId)
             .OnDelete(DeleteBehavior.Cascade);
@@ -265,7 +294,7 @@ internal sealed class OrderRecordConfiguration : IEntityTypeConfiguration<OrderR
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.ToTable("Orders");
-        builder.HasKey(order => new { order.SimulationId, order.OrderId });
+        builder.HasKey(order => new { order.SimulationId, order.TradingSystemId, order.OrderId });
 
         builder
             .HasOne<UnitRecord>()
@@ -288,12 +317,12 @@ internal sealed class BookTradeRecordConfiguration : IEntityTypeConfiguration<Bo
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.ToTable("BookTrades");
-        builder.HasKey(trade => new { trade.SimulationId, trade.ProductKind, trade.Vintage, trade.Sequence });
+        builder.HasKey(trade => new { trade.SimulationId, trade.TradingSystemId, trade.ProductKind, trade.Vintage, trade.Sequence });
 
         builder
-            .HasOne<OrderBookRecord>()
+            .HasOne<SimulationRecord>()
             .WithMany()
-            .HasForeignKey(trade => new { trade.SimulationId, trade.ProductKind, trade.Vintage })
+            .HasForeignKey(trade => trade.SimulationId)
             .OnDelete(DeleteBehavior.Cascade);
     }
 }
@@ -305,7 +334,7 @@ internal sealed class OtcOfferRecordConfiguration : IEntityTypeConfiguration<Otc
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.ToTable("OtcOffers");
-        builder.HasKey(offer => new { offer.SimulationId, offer.OfferId });
+        builder.HasKey(offer => new { offer.SimulationId, offer.TradingSystemId, offer.OfferId });
 
         builder
             .HasOne<SimulationRecord>()
@@ -322,7 +351,7 @@ internal sealed class AuctionRecordConfiguration : IEntityTypeConfiguration<Auct
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.ToTable("Auctions");
-        builder.HasKey(auction => new { auction.SimulationId, auction.Year, auction.Sequence });
+        builder.HasKey(auction => new { auction.SimulationId, auction.TradingSystemId, auction.Year, auction.Sequence });
 
         builder
             .HasOne<SimulationRecord>()
@@ -339,12 +368,12 @@ internal sealed class AuctionLotRecordConfiguration : IEntityTypeConfiguration<A
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.ToTable("AuctionLots");
-        builder.HasKey(lot => new { lot.SimulationId, lot.Year, lot.Sequence, lot.Vintage });
+        builder.HasKey(lot => new { lot.SimulationId, lot.TradingSystemId, lot.Year, lot.Sequence, lot.Vintage });
 
         builder
-            .HasOne<AuctionRecord>()
+            .HasOne<SimulationRecord>()
             .WithMany()
-            .HasForeignKey(lot => new { lot.SimulationId, lot.Year, lot.Sequence })
+            .HasForeignKey(lot => lot.SimulationId)
             .OnDelete(DeleteBehavior.Cascade);
     }
 }
@@ -356,12 +385,12 @@ internal sealed class AuctionBidRecordConfiguration : IEntityTypeConfiguration<A
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.ToTable("AuctionBids");
-        builder.HasKey(bid => new { bid.SimulationId, bid.Year, bid.Sequence, bid.BidId });
+        builder.HasKey(bid => new { bid.SimulationId, bid.TradingSystemId, bid.Year, bid.Sequence, bid.BidId });
 
         builder
-            .HasOne<AuctionRecord>()
+            .HasOne<SimulationRecord>()
             .WithMany()
-            .HasForeignKey(bid => new { bid.SimulationId, bid.Year, bid.Sequence })
+            .HasForeignKey(bid => bid.SimulationId)
             .OnDelete(DeleteBehavior.Cascade);
 
         builder
@@ -379,12 +408,12 @@ internal sealed class AuctionResultRecordConfiguration : IEntityTypeConfiguratio
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.ToTable("AuctionResults");
-        builder.HasKey(result => new { result.SimulationId, result.Year, result.Sequence, result.Vintage });
+        builder.HasKey(result => new { result.SimulationId, result.TradingSystemId, result.Year, result.Sequence, result.Vintage });
 
         builder
-            .HasOne<AuctionRecord>()
+            .HasOne<SimulationRecord>()
             .WithMany()
-            .HasForeignKey(result => new { result.SimulationId, result.Year, result.Sequence })
+            .HasForeignKey(result => result.SimulationId)
             .OnDelete(DeleteBehavior.Cascade);
     }
 }
@@ -396,12 +425,12 @@ internal sealed class AuctionAwardRecordConfiguration : IEntityTypeConfiguration
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.ToTable("AuctionAwards");
-        builder.HasKey(award => new { award.SimulationId, award.Year, award.Sequence, award.Vintage, award.BidId });
+        builder.HasKey(award => new { award.SimulationId, award.TradingSystemId, award.Year, award.Sequence, award.Vintage, award.BidId });
 
         builder
-            .HasOne<AuctionResultRecord>()
+            .HasOne<SimulationRecord>()
             .WithMany()
-            .HasForeignKey(award => new { award.SimulationId, award.Year, award.Sequence, award.Vintage })
+            .HasForeignKey(award => award.SimulationId)
             .OnDelete(DeleteBehavior.Cascade);
     }
 }
@@ -413,12 +442,12 @@ internal sealed class AuctionRejectedBidRecordConfiguration : IEntityTypeConfigu
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.ToTable("AuctionRejectedBids");
-        builder.HasKey(rejected => new { rejected.SimulationId, rejected.Year, rejected.Sequence, rejected.Vintage, rejected.BidId });
+        builder.HasKey(rejected => new { rejected.SimulationId, rejected.TradingSystemId, rejected.Year, rejected.Sequence, rejected.Vintage, rejected.BidId });
 
         builder
-            .HasOne<AuctionResultRecord>()
+            .HasOne<SimulationRecord>()
             .WithMany()
-            .HasForeignKey(rejected => new { rejected.SimulationId, rejected.Year, rejected.Sequence, rejected.Vintage })
+            .HasForeignKey(rejected => rejected.SimulationId)
             .OnDelete(DeleteBehavior.Cascade);
     }
 }

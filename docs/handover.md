@@ -191,6 +191,38 @@ into the first such auction goes back to the reserve when that year is laid out 
 
 ## 6. Prioritised next steps
 
+## Several trading systems in one exercise (2026-11-07)
+
+A simulation can now carry more than one trading system, each with its own parameters, cap path,
+sectors, companies, government reserve, auctions, exchange books and OTC desk. The clock is the
+exercise's: every system must share the same years, auctions per year, year length and auction
+window, or the run is refused when it is built (Simulation.RequireOneClockShape). A company belongs
+to exactly one system (Company.System), and every per-system object is read through that system's
+scope (Simulation.ScopeOf, Simulation.ScopeFor).
+
+Designing them: the setup screen has a *Trading systems* card that adds, duplicates, renames and
+removes a system, and a table that moves a company from one system into another. The scenario file
+carries a "systems" array; a file without one is still today's single-system scenario and loads
+exactly as before.
+
+On the console, a run with more than one system shows a *Choose system* picker in the header, and
+every report page, the live markets and the CSV scope to the chosen system. A player sees only their
+own company's system.
+
+Offsets may come from another system: the trainer's Disburse offsets form can name the issuing
+system, and a system counts such offsets only up to its offsetsFromOtherSystemsLimit share of the
+obligation (default 0, so today's runs are unchanged). The system report shows offsets from this
+system and from other systems apart, with the two average sale prices.
+
+Known limits. The trainer's mid-run controls that take a system-level rule (collar, compliance
+limits, the years not yet granted, market access) apply to every system at once from the console,
+although the engine also offers per-system overloads. A company cannot hold allowances that belong to
+another system; offsets travel with their origin through trades. Deleting the first system is
+refused, as is deleting one that still has companies. The SQLite migration rebuilds several run
+tables for their new keys and, to do so cleanly, drops some of the child-to-parent foreign keys
+(the rows still cascade from the run); nothing in a saved run is lost.
+
+
 1. Run the human dry run in docs/tester-guide.md section 9 on the demo box, then the internal
    session; file findings with the Demo feedback issue template.
 2. Push the branch so .github/workflows/ci.yml runs once and is proven on a hosted runner.

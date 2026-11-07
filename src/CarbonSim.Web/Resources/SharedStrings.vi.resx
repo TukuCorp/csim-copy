@@ -623,4 +623,17 @@
   <data name="ExerciseDefault" xml:space="preserve"><value>Mặc định</value></data>
   <data name="CarbonIntensity" xml:space="preserve"><value>Cường độ carbon</value></data>
   <data name="CarbonIntensityTarget" xml:space="preserve"><value>Mục tiêu cường độ</value></data>
+  <data name="ChooseSystem" xml:space="preserve"><value>Chọn hệ thống</value></data>
+  <data name="TradingSystems" xml:space="preserve"><value>Các hệ thống giao dịch</value></data>
+  <data name="TradingSystemsHint" xml:space="preserve"><value>Mỗi hệ thống có quy tắc, ngành và công ty riêng. Bài tập một hệ thống dùng các mục ở trên; thêm hệ thống thứ hai để chuyển thành bài tập nhiều hệ thống.</value></data>
+  <data name="SystemName" xml:space="preserve"><value>Tên hệ thống</value></data>
+  <data name="AddSystem" xml:space="preserve"><value>Thêm hệ thống</value></data>
+  <data name="DuplicateSystem" xml:space="preserve"><value>Nhân bản</value></data>
+  <data name="DeleteSystem" xml:space="preserve"><value>Xoá</value></data>
+  <data name="RenameSystem" xml:space="preserve"><value>Đổi tên</value></data>
+  <data name="AssignCompanyToSystem" xml:space="preserve"><value>Hệ thống của công ty</value></data>
+  <data name="OffsetsFromThisSystem" xml:space="preserve"><value>Tín chỉ bù trừ từ hệ thống này</value></data>
+  <data name="OffsetsFromOtherSystems" xml:space="preserve"><value>Tín chỉ bù trừ từ hệ thống khác</value></data>
+  <data name="AverageOffsetPriceThisSystem" xml:space="preserve"><value>Giá bán tín chỉ bù trừ trung bình (hệ thống này)</value></data>
+  <data name="AverageOffsetPriceOtherSystems" xml:space="preserve"><value>Giá bán tín chỉ bù trừ trung bình (hệ thống khác)</value></data>
 </root>

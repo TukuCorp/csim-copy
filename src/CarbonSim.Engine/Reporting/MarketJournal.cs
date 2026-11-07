@@ -1,4 +1,4 @@
-﻿using CarbonSim.Engine.Domain;
+using CarbonSim.Engine.Domain;
 using CarbonSim.Engine.Market;
 using CarbonSim.Engine.Snapshot;
 

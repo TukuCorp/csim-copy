@@ -404,7 +404,8 @@ public static class SimulationSnapshots
             parameters.CurrencyCode,
             parameters.CurrencySymbol,
             parameters.OffsetCarryOverLimit,
-            parameters.GovernmentReservePercent);
+            parameters.GovernmentReservePercent,
+            parameters.OffsetsFromOtherSystemsLimit);
     }
 
     private static Parameters Rebuild(ParametersSnapshot snapshot)
@@ -454,6 +455,7 @@ public static class SimulationSnapshots
             CurrencySymbol = snapshot.CurrencySymbol,
             OffsetCarryOverLimit = snapshot.OffsetCarryOverLimit,
             GovernmentReservePercent = snapshot.GovernmentReservePercent,
+            OffsetsFromOtherSystemsLimit = snapshot.OffsetsFromOtherSystemsLimit,
         };
     }
 

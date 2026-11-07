@@ -67,6 +67,10 @@ public sealed class AdminSession : IAdminSession
     }
 
     public async Task<AdminSnapshot> SnapshotAsync(Guid? runId, CancellationToken cancellationToken = default)
+        => await SnapshotAsync(runId, null, cancellationToken).ConfigureAwait(false);
+
+    /// <summary>The console picture, with one trading system chosen as the one the report pages scope to.</summary>
+    public async Task<AdminSnapshot> SnapshotAsync(Guid? runId, int? systemId, CancellationToken cancellationToken = default)
     {
         ClaimsPrincipal user = await CurrentUserAsync().ConfigureAwait(false);
 
@@ -104,7 +108,7 @@ public sealed class AdminSession : IAdminSession
 
         Guid? selected = runId is { } candidate && _runs.Contains(candidate) ? candidate : null;
         AdminRunDetail? detail = selected is { } selectedId
-            ? await DetailAsync(selectedId, cancellationToken).ConfigureAwait(false)
+            ? await DetailAsync(selectedId, systemId, cancellationToken).ConfigureAwait(false)
             : null;
 
         return new AdminSnapshot(
@@ -304,10 +308,11 @@ public sealed class AdminSession : IAdminSession
         Guid simulationId,
         int companyId,
         decimal volume,
+        int? fromSystemId = null,
         CancellationToken cancellationToken = default)
     {
         await RequireAdministratorAsync().ConfigureAwait(false);
-        await _driver.DisburseOffsetsAsync(simulationId, companyId, volume, cancellationToken).ConfigureAwait(false);
+        await _driver.DisburseOffsetsAsync(simulationId, companyId, volume, fromSystemId, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task AddAbatementAsync(
@@ -368,7 +373,7 @@ public sealed class AdminSession : IAdminSession
             return null;
         }
 
-        AdminRunDetail detail = await DetailAsync(simulationId, cancellationToken).ConfigureAwait(false);
+        AdminRunDetail detail = await DetailAsync(simulationId, null, cancellationToken).ConfigureAwait(false);
 
         return AdminCsv.For(report, detail);
     }
@@ -435,9 +440,13 @@ public sealed class AdminSession : IAdminSession
     }
 
     /// <summary>The run's detail with each human company's player named as their account is shown.</summary>
-    private async Task<AdminRunDetail> DetailAsync(Guid simulationId, CancellationToken cancellationToken)
+    private async Task<AdminRunDetail> DetailAsync(Guid simulationId, int? systemId, CancellationToken cancellationToken)
     {
-        AdminRunDetail detail = await _runs.ReadAsync(simulationId, BuildDetail).ConfigureAwait(false);
+        AdminRunDetail detail = await _runs
+            .ReadAsync(
+                simulationId,
+                run => BuildDetail(run, Choose(run, systemId)))
+            .ConfigureAwait(false);
         IReadOnlyDictionary<string, string> players = await PlayersAsync(cancellationToken).ConfigureAwait(false);
 
         return detail with
@@ -448,6 +457,10 @@ public sealed class AdminSession : IAdminSession
             ],
         };
     }
+
+    /// <summary>The chosen system, or the run's first when none is named or the name is not one of its own.</summary>
+    private static TradingSystemScope Choose(HostedRun run, int? systemId) =>
+        run.Simulation.Scopes.FirstOrDefault(scope => scope.TradingSystem.Id == systemId) ?? run.Simulation.Scopes[0];
 
     private async Task<IReadOnlyDictionary<string, string>> PlayersAsync(CancellationToken cancellationToken)
     {
@@ -491,7 +504,7 @@ public sealed class AdminSession : IAdminSession
     private static AdminRunSummary Summarise(HostedRun run)
     {
         Simulation simulation = run.Simulation;
-        Parameters parameters = simulation.Rules;
+        Parameters parameters = simulation.ClockRules;
 
         return new AdminRunSummary(
             simulation.Id,
@@ -505,22 +518,22 @@ public sealed class AdminSession : IAdminSession
             run.MessagingEnabled);
     }
 
-    private static AdminRunDetail BuildDetail(HostedRun run)
+    private static AdminRunDetail BuildDetail(HostedRun run, TradingSystemScope books)
     {
         Simulation simulation = run.Simulation;
-        Parameters parameters = simulation.Rules;
+        Parameters parameters = books.Rules;
         int year = RunViews.YearOf(simulation);
         Standing standing = new(simulation);
 
         List<AdminSectorView> sectors =
         [
-            .. simulation.Sectors.Select(sector => new AdminSectorView(
+            .. books.Sectors.Select(sector => new AdminSectorView(
                 sector.Name,
                 sector.EmissionShare,
-                simulation.Units.Count(unit => string.Equals(unit.Sector.Name, sector.Name, StringComparison.Ordinal)),
-                simulation.Units
+                books.Units.Count(unit => string.Equals(unit.Sector.Name, sector.Name, StringComparison.Ordinal)),
+                books.Units
                     .Where(unit => string.Equals(unit.Sector.Name, sector.Name, StringComparison.Ordinal))
-                    .Sum(unit => simulation.Allocation.FreeAllocationFor(unit, year)))
+                    .Sum(unit => books.Allocation.FreeAllocationFor(unit, year)))
             {
                 AbatementMenu = [.. sector.AbatementMenu],
                 IntensityBenchmark = sector.IntensityBenchmark,
@@ -531,12 +544,12 @@ public sealed class AdminSession : IAdminSession
 
         List<AdminCompanyView> companies = [];
 
-        foreach (Company company in simulation.Companies)
+        foreach (Company company in books.Companies)
         {
-            CompanyScore score = Scoring.ForYear(simulation, company, year);
-            CompanyCompliance? result = simulation.Compliance.For(company, year);
+            CompanyScore score = Scoring.ForYear(books, company, year);
+            CompanyCompliance? result = books.Compliance.For(company, year);
             decimal emissions = standing.Emissions(company, year);
-            decimal free = simulation.Allocation.FreeAllocationFor(company, year);
+            decimal free = books.Allocation.FreeAllocationFor(company, year);
 
             companies.Add(new AdminCompanyView(
                 company.Id,
@@ -551,14 +564,14 @@ public sealed class AdminSession : IAdminSession
                 result?.Shortfall ?? standing.Shortfall(company, year),
                 score.CostOfCompliance,
                 score.MarginalCostOfCompliance,
-                Scoring.FinalLongShortPosition(simulation, company),
+                Scoring.FinalLongShortPosition(books, company),
                 result is not null,
                 result?.PenaltyCash ?? 0m));
         }
 
         List<AdminUnitView> units = [];
 
-        foreach (Unit unit in simulation.Units)
+        foreach (Unit unit in books.Units)
         {
             List<AdminAbatementOptionView> opportunities = [];
 
@@ -575,7 +588,7 @@ public sealed class AdminSession : IAdminSession
                     option.ImplementationYears,
                     option.LifetimeYears,
                     option.AnnualNetRevenue,
-                    !simulation.Abatements.CanImplement(unit, option, simulation.CurrentYear)));
+                    !books.Abatements.CanImplement(unit, option, simulation.CurrentYear)));
             }
 
             units.Add(new AdminUnitView(
@@ -584,13 +597,13 @@ public sealed class AdminSession : IAdminSession
                 unit.Company.Name,
                 unit.Sector.Name,
                 unit.BaselineEmissions,
-                simulation.Allocation.FreeAllocationFor(unit, year),
+                books.Allocation.FreeAllocationFor(unit, year),
                 standing.Emissions(unit, year),
-                simulation.Abatements.ReductionsFor(unit, year),
+                books.Abatements.ReductionsFor(unit, year),
                 unit.Company.Owner.Kind == PlayerKind.Ai,
                 unit.AutoTrade,
-                simulation.Abatements.IsShutDown(unit, year),
-                simulation.Abatements.For(unit).Count,
+                books.Abatements.IsShutDown(unit, year),
+                books.Abatements.For(unit).Count,
                 unit.Company.Id,
                 opportunities)
             {
@@ -598,42 +611,42 @@ public sealed class AdminSession : IAdminSession
             });
         }
 
-        List<AdminLeaderView> leaderboard = LeaderRows(Leaderboard.Rank(simulation));
+        List<AdminLeaderView> leaderboard = LeaderRows(Leaderboard.Rank(books));
         List<AdminLeaderYearView> leaderboardYears = simulation.CurrentYear >= 1
-            ? [.. Enumerable.Range(1, year).Select(each => new AdminLeaderYearView(each, LeaderRows(Leaderboard.RankYear(simulation, each))))]
+            ? [.. Enumerable.Range(1, year).Select(each => new AdminLeaderYearView(each, LeaderRows(Leaderboard.RankYear(books, each))))]
             : [];
 
         List<AdminPriceView> prices = [];
 
-        foreach (int tradeYear in simulation.Allocation.Years)
+        foreach (int tradeYear in books.Allocation.Years)
         {
             List<MarketTrade> auctions =
             [
-                .. simulation.Journal.In(tradeYear, TradeChannel.Auction).Where(trade => trade.Price > 0m),
+                .. books.Journal.In(tradeYear, TradeChannel.Auction).Where(trade => trade.Price > 0m),
             ];
 
             prices.Add(new AdminPriceView(
                 tradeYear,
-                simulation.Journal.Volume(tradeYear, tradeYear, kind: ProductKind.Allowance),
-                simulation.Journal.AveragePrice(tradeYear, tradeYear, kind: ProductKind.Allowance),
-                simulation.Journal.Volume(tradeYear, tradeYear, kind: ProductKind.Offset),
-                simulation.Journal.AveragePrice(tradeYear, tradeYear, kind: ProductKind.Offset),
+                books.Journal.Volume(tradeYear, tradeYear, kind: ProductKind.Allowance),
+                books.Journal.AveragePrice(tradeYear, tradeYear, kind: ProductKind.Allowance),
+                books.Journal.Volume(tradeYear, tradeYear, kind: ProductKind.Offset),
+                books.Journal.AveragePrice(tradeYear, tradeYear, kind: ProductKind.Offset),
                 auctions.Count == 0 ? null : auctions.Sum(trade => trade.Consideration) / auctions.Sum(trade => trade.Volume),
                 auctions.Count == 0 ? null : auctions.Min(trade => trade.Price),
                 auctions.Count == 0 ? null : auctions.Max(trade => trade.Price),
-                simulation.Journal.In(tradeYear).Count()));
+                books.Journal.In(tradeYear).Count()));
         }
 
         List<AdminSurrenderView> surrender = [];
 
-        foreach (Company company in simulation.Companies)
+        foreach (Company company in books.Companies)
         {
-            CompanyCompliance? result = simulation.Compliance.For(company, year);
+            CompanyCompliance? result = books.Compliance.For(company, year);
             decimal emissions = standing.Emissions(company, year);
-            decimal free = simulation.Allocation.FreeAllocationFor(company, year);
+            decimal free = books.Allocation.FreeAllocationFor(company, year);
             // A live year reads the engine's surrender plan, so under manual surrender the trainer sees
             // what the company has actually set rather than everything it could surrender.
-            SurrenderPlan? plan = result is null ? simulation.Compliance.Plan(company, year) : null;
+            SurrenderPlan? plan = result is null ? books.Compliance.Plan(company, year) : null;
             decimal shortfall = result?.Shortfall ?? plan!.Shortfall;
             decimal covered = result?.Covered ?? plan!.Offsets + plan.Allowances;
 
@@ -652,20 +665,21 @@ public sealed class AdminSession : IAdminSession
                 result?.PenaltyCash ?? 0m,
                 result is not null)
             {
-                HasSetSurrender = simulation.Rules.AutomaticSurrender || company.Owner.Kind != PlayerKind.Human
+                HasSetSurrender = books.Rules.AutomaticSurrender || company.Owner.Kind != PlayerKind.Human
                     ? null
-                    : simulation.Compliance.InstructionFor(company, year) is not null,
+                    : books.Compliance.InstructionFor(company, year) is not null,
             });
         }
 
-        SystemReport report = SystemReport.For(simulation, year);
+        SystemReport report = SystemReport.For(books, year);
         // Nothing is left to count down once the year has been closed or the simulation has ended.
         bool yearOver = simulation.State is SimulationState.YearEnded or SimulationState.GameEnded;
 
-        List<HoldingView> reserve = RunViews.Reserve(simulation);
+        List<HoldingView> reserve = RunViews.Reserve(books);
 
         return new AdminRunDetail(
             simulation.Id,
+            books.TradingSystem.Id,
             simulation.Name,
             simulation.State.ToString(),
             year,
@@ -687,31 +701,45 @@ public sealed class AdminSession : IAdminSession
             surrender,
             report.ThisYear,
             report.ToDate,
-            simulation.Government.Revenue,
+            books.Government.Revenue,
             reserve,
             simulation.State == SimulationState.YearEnded && simulation.CurrentYear >= parameters.Years)
         {
             TotalOffsetsAvailable = report.TotalOffsetsAvailable,
+            SystemName = books.TradingSystem.Name,
+            Systems =
+            [
+                .. simulation.Scopes.Select(scope => new AdminSystemView(
+                    scope.TradingSystem.Id,
+                    scope.TradingSystem.Name,
+                    scope.Rules.Cap,
+                    scope.Companies.Count,
+                    scope.Units.Count)),
+            ],
+            OffsetsFromThisSystemThisYear = report.ThisYear.OffsetsFromThisSystem,
+            OffsetsFromOtherSystemsThisYear = report.ThisYear.OffsetsFromOtherSystems,
+            AverageOffsetPriceThisSystem = report.ThisYear.AverageOffsetPriceThisSystem,
+            AverageOffsetPriceOtherSystems = report.ThisYear.AverageOffsetPriceOtherSystems,
             ReserveWithheldThisYear = report.ReserveWithheldThisYear,
             ReserveWithheldToDate = report.ReserveWithheldToDate,
             RuleChanges = [.. run.RuleChanges],
             FutureYears =
             [
-                .. simulation.Allocation.Years.Where(each => each > simulation.CurrentYear).Select(each => new AdminFutureYearView(
+                .. books.Allocation.Years.Where(each => each > simulation.CurrentYear).Select(each => new AdminFutureYearView(
                     each,
-                    simulation.Allocation.CapForYear(each),
+                    books.Allocation.CapForYear(each),
                     parameters.FreeAllocationShareFor(each),
-                    simulation.Allocation.FreeAllocationForYear(each),
-                    simulation.Allocation.AuctionableVolumeForYear(each),
-                    simulation.Allocation.OffsetSupplyForYear(each))),
+                    books.Allocation.FreeAllocationForYear(each),
+                    books.Allocation.AuctionableVolumeForYear(each),
+                    books.Allocation.OffsetSupplyForYear(each))),
             ],
             LeaderboardYears = leaderboardYears,
-            LiveAuction = simulation.CurrentYear >= 1 ? LiveAuction(run.Auctions.ForSection(year, run.Clock.CurrentAuction), run.Clock.IsAuctionOpen) : null,
-            LiveBooks = LiveBooks(run, year),
+            LiveAuction = simulation.CurrentYear >= 1 ? LiveAuction(run.MarketsFor(books.TradingSystem).Auctions.ForSection(year, run.Clock.CurrentAuction), run.Clock.IsAuctionOpen) : null,
+            LiveBooks = LiveBooks(run, books, year),
             CompanyReports = simulation.CurrentYear >= 1
-                ? [.. simulation.Companies.Select(company => new AdminCompanyReportView(
+                ? [.. books.Companies.Select(company => new AdminCompanyReportView(
                     company.Name,
-                    [.. Enumerable.Range(1, year).Select(each => simulation.Finance.YearReport(company, each))]))]
+                    [.. Enumerable.Range(1, year).Select(each => books.Finance.YearReport(company, each))]))]
                 : [],
             TimeToAutoResume = run.Clock.TimeToAutoResume,
             ExchangeAccess = parameters.ExchangeAccess,
@@ -742,14 +770,14 @@ public sealed class AdminSession : IAdminSession
             }),
         ]);
 
-    private static List<AdminLiveBookView> LiveBooks(HostedRun run, int year) =>
+    private static List<AdminLiveBookView> LiveBooks(HostedRun run, TradingSystemScope books, int year) =>
     [
-        .. run.Exchange.Products.Select(product =>
+        .. run.MarketsFor(books.TradingSystem).Exchange.Products.Select(product =>
         {
-            OrderBook book = run.Exchange.Book(product);
+            OrderBook book = run.MarketsFor(books.TradingSystem).Exchange.Book(product);
             List<MarketTrade> trades =
             [
-                .. run.Simulation.Journal.In(year).Where(trade => trade.Channel == TradeChannel.Exchange && trade.Product == product),
+                .. books.Journal.In(year).Where(trade => trade.Channel == TradeChannel.Exchange && trade.Product == product),
             ];
 
             return new AdminLiveBookView(

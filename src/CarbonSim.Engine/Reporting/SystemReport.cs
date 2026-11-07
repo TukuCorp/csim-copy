@@ -1,4 +1,4 @@
-﻿using CarbonSim.Engine.Abatement;
+using CarbonSim.Engine.Abatement;
 using CarbonSim.Engine.Allocation;
 using CarbonSim.Engine.Compliance;
 using CarbonSim.Engine.Domain;
@@ -74,6 +74,7 @@ public sealed class SystemReport
         decimal businessAsUsual = 0m;
         decimal allowancesSurrendered = 0m;
         decimal offsetsSurrendered = 0m;
+        decimal offsetsFromOtherSystems = 0m;
         decimal banked = 0m;
         decimal forfeited = 0m;
         int penaltyCount = 0;
@@ -100,6 +101,7 @@ public sealed class SystemReport
             {
                 allowancesSurrendered += result.AllowancesSurrendered;
                 offsetsSurrendered += result.OffsetsSurrendered;
+                offsetsFromOtherSystems += result.OffsetsFromOtherSystems;
                 banked += result.Banked;
                 forfeited += result.Forfeited;
 
@@ -156,7 +158,31 @@ public sealed class SystemReport
         {
             BusinessAsUsualEmissions = businessAsUsual,
             OffsetsIssued = offsetsIssued,
+            OffsetsFromThisSystem = offsetsSurrendered - offsetsFromOtherSystems,
+            OffsetsFromOtherSystems = offsetsFromOtherSystems,
+            AverageOffsetPriceThisSystem = journal.AveragePrice(from, to, kind: ProductKind.Offset),
+            AverageOffsetPriceOtherSystems = OtherSystemsAverage(simulation, from, to),
         };
+    }
+
+    /// <summary>
+    /// What offsets sold for in the run's other systems over the same years, for the report's
+    /// "other systems" row. A system with no offset trade to average contributes nothing rather than a
+    /// zero, which would drag the figure down as though offsets had been given away.
+    /// </summary>
+    private static decimal OtherSystemsAverage(ISystemScope scope, int from, int to)
+    {
+        List<decimal> prices = [];
+
+        foreach (ISystemScope other in scope.AllSystems.Where(candidate => !ReferenceEquals(candidate.TradingSystem, scope.TradingSystem)))
+        {
+            if (other.Journal.Volume(from, to, kind: ProductKind.Offset) > 0m)
+            {
+                prices.Add(other.Journal.AveragePrice(from, to, kind: ProductKind.Offset));
+            }
+        }
+
+        return prices.Count == 0 ? 0m : prices.Average();
     }
 
     private static void RequireYear(ISystemScope simulation, int year)
@@ -204,6 +230,18 @@ public sealed record SystemTotals(
 
     /// <summary>Offsets the scenario's supply put into the players' hands with each year's allocation.</summary>
     public decimal OffsetsIssued { get; init; }
+
+    /// <summary>Offsets surrendered this side of the run that this system issued (catalog `Offsets from This System`).</summary>
+    public decimal OffsetsFromThisSystem { get; init; }
+
+    /// <summary>Offsets surrendered this side of the run that another system issued (catalog `OffsetsFromOtherSystems`).</summary>
+    public decimal OffsetsFromOtherSystems { get; init; }
+
+    /// <summary>What this system's offsets sold for over the report's window.</summary>
+    public decimal AverageOffsetPriceThisSystem { get; init; }
+
+    /// <summary>What the other systems' offsets sold for over the same window; zero when none traded.</summary>
+    public decimal AverageOffsetPriceOtherSystems { get; init; }
 
     /// <summary>What the cap leaves for the auctions, which is what the year's bidders can buy.</summary>
     public decimal AuctionableVolume => Cap - FreeAllocation;

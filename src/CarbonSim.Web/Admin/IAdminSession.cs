@@ -17,6 +17,9 @@ public interface IAdminSession
     /// <summary>The runs on offer, the saved ones on the shelf, and one run in detail if named.</summary>
     Task<AdminSnapshot> SnapshotAsync(Guid? runId, CancellationToken cancellationToken = default);
 
+    /// <summary>The same picture, with one trading system chosen for the report pages to scope to.</summary>
+    Task<AdminSnapshot> SnapshotAsync(Guid? runId, int? systemId, CancellationToken cancellationToken = default);
+
     /// <summary>The configured scenario as an editable draft, or null for a caller who is not an administrator.</summary>
     Task<ScenarioDraft?> SetupDraftAsync(CancellationToken cancellationToken = default);
 
@@ -67,7 +70,7 @@ public interface IAdminSession
 
     Task IssueFineAsync(Guid simulationId, int unitId, decimal amount, string description, CancellationToken cancellationToken = default);
 
-    Task DisburseOffsetsAsync(Guid simulationId, int companyId, decimal volume, CancellationToken cancellationToken = default);
+    Task DisburseOffsetsAsync(Guid simulationId, int companyId, decimal volume, int? fromSystemId = null, CancellationToken cancellationToken = default);
 
     Task AddAbatementAsync(Guid simulationId, int unitId, int optionIndex, CancellationToken cancellationToken = default);
 
