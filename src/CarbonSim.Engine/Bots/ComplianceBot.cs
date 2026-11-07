@@ -299,6 +299,12 @@ public sealed class ComplianceBot
         decimal reservation = _expectedPrice * _settings.AbatementMargin;
         int remainingYears = simulation.Allocation.Years.Count - year + 1;
         decimal shareOfYear = Math.Clamp((decimal)(simulation.YearOffset / simulation.Rules.YearLength), 0m, 1m);
+        // A company that already holds what it owes has no tonne for a costly project to replace;
+        // building one would only leave it with an allowance to sell before the year end. Assumption:
+        // the original's AI abates what it owes (FAQ #8, it acts rationally), and keeps building a
+        // project that pays for itself however long it is. This is what keeps the profitable
+        // outliers the lecture's leaderboard shows from disappearing under the gross-cost basis.
+        bool covered = Shortfall(simulation, year) <= 0m;
 
         foreach (Unit unit in _units)
         {
@@ -316,6 +322,7 @@ public sealed class ComplianceBot
                 // (FAQ #4): the build runs from now, so it has to finish inside the years left.
                 if (simulation.Abatements.HasImplemented(unit, option)
                     || costPerTonne >= reservation
+                    || (covered && costPerTonne >= 0m)
                     || shareOfYear + option.ImplementationYears >= remainingYears)
                 {
                     continue;

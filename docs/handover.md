@@ -105,17 +105,26 @@ detail (configuration, tunnels, TLS, PostgreSQL, backup and restore, password re
 
 ## 5. Known gaps
 
-**One fidelity envelope stays open.** Since 2026-10-23 the envelopes hold the clone to what the
+**The fidelity envelopes all hold.** Since 2026-10-23 the envelopes hold the clone to what the
 original was observed doing (the owner's decision; sources in reports/fidelity/audit-c-numbers.md,
-section 3). The seeded three-year run of scenarios/vietnam-2024.json holds all of them but the
-leaderboard spread: every company-year complies (726 of 726, no penalties), year 1 clears at 126.63
-(the original's demo 123.55) and prices rise to 250.38 by year 3. The spread runs from -109.81 to
-44.29 per tonne against the lecture's +/-40. Since 2026-10-24 abatement capital is scored over the
-project's life, as the original's demo shows, which brought the top down from 108.80; the bottom is
-the 24 generously allocated companies selling their surplus, and narrowing that allocation costs
-compliance (a sweep of the split is in activeContext.md, 2026-10-24), so it is a skipped measurement
-until the scenario is re-authored. Nothing is hand-tuned to pass. The numbers live in
-tests/CarbonSim.Engine.Tests/Golden/fidelity-golden.md, which the suite asserts on every run.
+section 3). The seeded three-year run of scenarios/vietnam-2024.json holds all of them: every
+company-year complies (726 of 726, no penalties), year 1 clears at 126.63 (the original's demo
+123.55) and prices rise to 219.69 by year 3. The leaderboard spread runs from -0.03 to 36.88 per
+tonne against the lecture's +/-40. Since 2026-11-07 the cost is the glossary's basis (money spent on
+abatements and compliance instruments over the obligation), which removed the sale and penalty
+figures that had pushed the bottom to -109.81, and a bot now builds a costly project only when it
+owes tonnes the project can replace. The top came down when the dearest menu rung was priced at 200
+and the growth band narrowed to 2-4%; both are scenario authoring, and the sweep table is in
+swarm-numbers.md. The golden is re-baselined deliberately and the suite asserts it. The numbers live
+in tests/CarbonSim.Engine.Tests/Golden/fidelity-golden.md, which the suite asserts on every run.
+
+**The per-unit allocation factor stays.** The original's allocation method is fixed (Glossary,
+Allocation), and the clone's allocation-based weighting is not in it. Removing it was measured
+(swarm-numbers.md): the fleet is short by the free-allocation gap in every year, so no company has
+allowances to sell until abatement outgrows its shortfall; the no-factor runs lose the exchange's ask
+side in year 1 and fall to 464-491 of 726 compliant company-years, and the one menu deep enough to
+restore compliance pins the auction to the 100 floor for all three years. The weighting keeps the
+market two-sided and is documented as scenario fiction in the scenario's notes.
 
 **A crash loses the year in progress.** Runs are saved when created and at each year end. A reload
 replays that year; the pending notice queues are not saved, so one auction notice may repeat.

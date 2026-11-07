@@ -59,6 +59,25 @@ public sealed class ComplianceBotTests
         return run.Module.Advance().BotActions;
     }
 
+    [Fact]
+    public void A_company_already_covered_abates_only_where_the_project_pays_for_itself()
+    {
+        // A covered company has no tonne for a costly project to replace, and building one would only
+        // leave it with an allowance to sell by the year end. A project that earns more than it costs
+        // is worth building either way (FAQ #8: the AI acts rationally).
+        Run run = Build(automateHumans: true);
+        Simulation simulation = run.Simulation;
+        Company company = simulation.FindCompany(3);
+        simulation.Ledger.Grant(company, Product.Allowance(1), new Standing(simulation).Emissions(company, 1));
+
+        Advance(run, TimeSpan.FromMinutes(1));
+
+        var projects = simulation.Abatements.For(simulation.FindUnit(3));
+
+        projects.Select(project => project.Option.Code).Should().Contain("P3", "the project pays for itself");
+        projects.Select(project => project.Option.Code).Should().NotContain("P1", "a costly project has no tonne to replace");
+    }
+
     /// <summary>
     /// The regulator's change of the rules must reach the market inside one virtual month: the
     /// envelope is a month of a twenty-minute year, which is 1:40, and the bots re-open their

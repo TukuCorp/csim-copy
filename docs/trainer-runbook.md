@@ -368,17 +368,18 @@ unit, so a spreadsheet reads them as numbers. The surrender status page
 The clone is behaviourally faithful within envelopes taken from what the original was observed doing
 (set 2026-10-23), not numerically identical to it; reports/2026-10-21-fidelity-match.md checks every
 rule and screen against the sources. On the seeded three-year run of the shipped scenario the auction
-averages 126.63, 235.68 and 250.38 (the original's own demo year 1 averaged 123.55), every
+averages 126.63, 194.86 and 219.69 (the original's own demo year 1 averaged 123.55), every
 company-year complies with no penalties, later vintages price above earlier ones, abatement takes
-0.71% of the cap off year one, offsets surrendered are 2.99% of the cap, offsets trade at a 9.6%
+0.71% of the cap off year one, offsets surrendered are 2.99% of the cap, offsets trade at a 7.2%
 discount to same-year allowances on the exchange, and a mid-run collar shock moves the market inside
-one virtual month. One envelope is open and recorded as a skipped measurement rather than tuned away:
-the **leaderboard spread** runs from -109.81 to 44.29 per tonne against the lecture's +/-40, which is
-the scenario's allocation spread rather than the bots: the most negative figures are the few
-companies allocated well above their need, selling the surplus. Treat the price path and the
-leaderboard as directionally right, and do not present a specific number as the original's.
+one virtual month. Every envelope now holds, including the leaders' spread: it runs from -0.03 to
+36.88 per tonne against the lecture's +/-40. The cost is the glossary's gross expenditure on
+abatements and compliance instruments over the obligation (2026-11-07), so the bottom is the bot
+whose only project is the profitable efficiency rung, and the top is the most exposed unit, after the
+dearest menu rung was priced at 200 and the growth band narrowed to 2-4% (the sweep is in
+swarm-numbers.md). Treat the price path and the leaderboard as directionally right, and do not
+present a specific number as the original's.
 
 These figures are the ones in tests/CarbonSim.Engine.Tests/Golden/fidelity-golden.md, which the
 suite asserts on every run: if a change moves the seeded run, that file changes and the build says
 so. Read the numbers there rather than trusting this paragraph.
-

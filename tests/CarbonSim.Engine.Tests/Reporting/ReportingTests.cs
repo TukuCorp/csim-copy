@@ -170,16 +170,39 @@ public sealed class ReportingTests
     {
         (Simulation simulation, _, _) = Build();
         Company company = simulation.FindCompany(1);
-        simulation.Cash.Deposit(company, 1_000_000m, CashCategory.InstrumentSale, "Sold 10,000 t");
+        simulation.Cash.Charge(company, 1_000_000m, CashCategory.AuctionPurchase, "Bought what it needed");
+        simulation.Cash.Deposit(company, 900_000m, CashCategory.InstrumentSale, "Sold 10,000 t");
         simulation.Cash.Charge(company, 400_000m, CashCategory.Penalty, "Shortfall");
         simulation.Cash.Deposit(company, 900_000m, CashCategory.OperatingProfit, "A good year");
 
         CompanyScore score = Scoring.ForYear(simulation, company, 1);
 
         score.Emissions.Should().BeGreaterThan(0m);
-        score.CostOfCompliance.Should().Be(400_000m - 1_000_000m, "selling instruments offsets what compliance cost");
+        score.CostOfCompliance.Should().Be(1_000_000m, "only the money spent on instruments is compliance cost");
         score.MarginalCostOfCompliance.Should().Be(score.CostOfCompliance / score.Emissions);
         score.PenaltyCash.Should().Be(0m, "no reconciliation has run");
+    }
+
+    [Fact]
+    public void The_cost_of_compliance_is_expenditure_on_abatements_and_instruments_over_the_obligation()
+    {
+        // Glossary, Marginal Cost of Compliance: total monies expended on abatements and compliance
+        // instruments divided by the compliance obligation. Sales, penalties, fines and interest are
+        // none of those, and netting a sale is what made a generous seller look cheap.
+        (Simulation simulation, _, _) = Build();
+        Company company = simulation.FindCompany(1);
+        simulation.Cash.Charge(company, 1_000_000m, CashCategory.AuctionPurchase, "Bought allowances");
+        simulation.Cash.Charge(company, 200_000m, CashCategory.SecondaryPurchase, "Bought on the exchange");
+        simulation.Cash.Charge(company, 50_000m, CashCategory.OtcPurchase, "Bought over the counter");
+        simulation.Cash.Deposit(company, 900_000m, CashCategory.InstrumentSale, "Sold its surplus");
+        simulation.Cash.Charge(company, 400_000m, CashCategory.Penalty, "Shortfall");
+        simulation.Cash.Charge(company, 3_000m, CashCategory.Fine, "A fine");
+        simulation.Cash.Charge(company, 7_000m, CashCategory.Interest, "Overdraft");
+
+        CompanyScore score = Scoring.ForYear(simulation, company, 1);
+
+        score.CostOfCompliance.Should().Be(1_250_000m, "the three purchases, and nothing else");
+        score.MarginalCostOfCompliance.Should().Be(1_250_000m / score.Emissions);
     }
 
     [Fact]
@@ -223,7 +246,7 @@ public sealed class ReportingTests
         (Simulation simulation, _, _) = Build();
         Company company = simulation.FindCompany(1);
         simulation.Ledger.Grant(company, Vintage1, 1_000m);
-        simulation.Cash.Charge(company, 30_000m, CashCategory.Penalty, "A fine from the regulator");
+        simulation.Cash.Charge(company, 30_000m, CashCategory.AuctionPurchase, "Bought allowances");
 
         CompanyScore overall = Scoring.Overall(simulation, company);
 
@@ -277,8 +300,9 @@ public sealed class ReportingTests
         (Simulation simulation, _, _) = Build();
         Company cheap = simulation.FindCompany(1);
         Company dear = simulation.FindCompany(2);
-        simulation.Cash.Deposit(cheap, 100_000m, CashCategory.InstrumentSale, "Sold allowances");
-        simulation.Cash.Charge(dear, 500_000m, CashCategory.Penalty, "Shortfall");
+        simulation.Cash.Charge(cheap, 100_000m, CashCategory.AuctionPurchase, "Bought a little");
+        simulation.Cash.Charge(dear, 500_000m, CashCategory.AuctionPurchase, "Bought a lot");
+        simulation.Cash.Charge(simulation.FindCompany(3), 400_000m, CashCategory.AuctionPurchase, "Bought in between");
 
         IReadOnlyList<LeaderboardEntry> table = Leaderboard.Rank(simulation);
 
@@ -298,8 +322,8 @@ public sealed class ReportingTests
         Company second = simulation.FindCompany(2);
 
         // Charge both the same cost per tonne, so only the tie-break can separate them.
-        simulation.Cash.Charge(first, 100m * Scoring.Overall(simulation, first).Emissions, CashCategory.Penalty, "Same cost");
-        simulation.Cash.Charge(second, 100m * Scoring.Overall(simulation, second).Emissions, CashCategory.Penalty, "Same cost");
+        simulation.Cash.Charge(first, 100m * Scoring.Overall(simulation, first).Emissions, CashCategory.AuctionPurchase, "Same cost");
+        simulation.Cash.Charge(second, 100m * Scoring.Overall(simulation, second).Emissions, CashCategory.AuctionPurchase, "Same cost");
         simulation.Ledger.Grant(first, Vintage1, 1_000m);
         simulation.Ledger.Grant(second, Vintage1, 5_000m);
 
@@ -322,7 +346,7 @@ public sealed class ReportingTests
         Company shortCheap = simulation.FindCompany(2);
         simulation.Ledger.Grant(covered, Vintage1, new Standing(simulation).Emissions(covered, 1));
         simulation.Cash.Charge(covered, 900_000m, CashCategory.AuctionPurchase, "Bought what it needed");
-        simulation.Cash.Deposit(shortCheap, 900_000m, CashCategory.InstrumentSale, "Sold what it needed");
+        simulation.Cash.Charge(shortCheap, 100_000m, CashCategory.AuctionPurchase, "Bought a little of what it needed");
 
         IReadOnlyList<LeaderboardEntry> table = Leaderboard.Rank(simulation);
         LeaderboardEntry coveredEntry = table.Single(entry => ReferenceEquals(entry.Company, covered));
