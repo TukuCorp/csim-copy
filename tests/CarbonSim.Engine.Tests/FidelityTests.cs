@@ -172,8 +172,9 @@ public sealed class FidelityTests
 
     // Measured 2026-11-07 on the glossary's gross-expenditure basis (Scoring: purchases and abatement
     // only). The bottom is the bot whose only project is the profitable efficiency rung (-0.03); the
-    // top is the most exposed unit at about 36.9, after the dear menu rung was priced at 200 and the
-    // growth band narrowed to 2-4% (the sweep is in swarm-numbers.md).
+    // top is the most exposed unit at about 35.7, after the dear menu rung was priced at 200, the
+    // growth band narrowed to 2-4% (the sweep is in swarm-numbers.md) and bots started buying
+    // forward cover (swarm-e10.md).
     [Fact]
     public void Envelope_six_the_bots_finish_within_forty_a_tonne_either_way()
     {

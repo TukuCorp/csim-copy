@@ -30,6 +30,20 @@ public sealed class ComplianceBot
     /// </summary>
     private const decimal QuoteSpread = 0.04m;
 
+    /// <summary>
+    /// How much of a later year's expected shortfall a bot covers forward, in the year's last
+    /// auction: enough to take the edge off the next vintage's position without turning the fleet
+    /// into a forward book (the E10 sweep in swarm-e10.md).
+    /// </summary>
+    private const decimal ForwardShare = 0.30m;
+
+    /// <summary>
+    /// What a tonne a vintage ahead is worth against the price a tonne costs today. The original's
+    /// forward lots trade below the current vintage; the discount is also what keeps a bot from
+    /// paying this year's price for cover it does not need yet.
+    /// </summary>
+    private const decimal ForwardPriceDiscount = 0.10m;
+
     private readonly Company _company;
     private readonly List<Unit> _units;
     private readonly BotSettings _settings;
@@ -390,6 +404,54 @@ public sealed class ComplianceBot
             PlaceBid(simulation, auction, current[index], price, each + (index < leftover ? 1m : 0m), actions, year, "position");
         }
 
+        // The last auction of the year is the last sure chance to cover this year, so whatever
+        // cash is left behind that bid also takes a position in the forward lots on offer. Earlier
+        // in the year it does not: cash spent on cover the later year may not need is cash the bot
+        // cannot bid with now, and a fleet that buys forward in every section clears the forward
+        // lots hot and collapses the following year's price (E10 sweep, swarm-e10.md).
+        if (sectionsLeft == 1)
+        {
+            BidForward(simulation, year, auction, price, actions);
+        }
+    }
+
+    /// <summary>
+    /// Takes part of a later year's expected shortfall in this auction's forward lots, at a
+    /// discount to what a tonne costs today. What the bot already holds of that vintage, including
+    /// cover bought in an earlier year, is already out of the expected shortfall, so cover is never
+    /// bought twice. The bid is placed after this year's, and the cash ledger trims it to what is
+    /// still affordable.
+    /// </summary>
+    private void BidForward(
+        ISystemScope simulation,
+        int year,
+        Auction auction,
+        decimal price,
+        List<BotAction> actions)
+    {
+        Standing standing = new(simulation);
+        int years = simulation.Allocation.Years.Count;
+        decimal forwardPrice = Clamp(
+            price * (1m - ForwardPriceDiscount),
+            simulation.Rules.AuctionFloorPrice,
+            simulation.Rules.AuctionCeilingPrice);
+
+        foreach (AuctionLot lot in auction.Lots)
+        {
+            if (lot.Vintage <= year || lot.Vintage > years)
+            {
+                continue;
+            }
+
+            decimal wanted = standing.Shortfall(_company, lot.Vintage) * ForwardShare;
+
+            if (wanted <= 0m)
+            {
+                continue;
+            }
+
+            PlaceBid(simulation, auction, lot, forwardPrice, wanted, actions, year, $"forward vintage {lot.Vintage}");
+        }
     }
 
     /// <summary>Places one bid if it is worth placing and the company can afford it.</summary>
