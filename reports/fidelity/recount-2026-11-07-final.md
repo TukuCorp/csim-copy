@@ -326,3 +326,16 @@ and `ForwardPriceDiscount` 0.10 (`:45`); the three forward-demand tests and all 
 (Engine 535 on integration). Rules: 99 MATCH + E10 + B3 x 0.5 = 100.5/101 = 99.5%. Overall (99.5 + 100 + 100 + 100) / 4 = 99.9%.
 Stricter reading of console #25 (restart and reset absent by design): console 40.5/41 = 98.8%, overall 99.6%.
 Only B3 (the per-unit allocation factor, kept because removing it breaks the envelopes) is still PARTIAL in the rules.
+
+## Addendum 2 (coordinator, after the finish merge)
+
+B3 is MATCH under a stated, revertible assumption: the per-unit allocation factor is scenario data like baseline
+emissions, and no screen can change the allocation method (pinned by `tests/CarbonSim.Web.Tests/Components/AllocationMethodPinTests.cs`,
+proved to fail when a throwaway input is added; draft round trip in `tests/CarbonSim.Web.Tests/Admin/ScenarioDraftAllocationTests.cs`;
+System info states the method). Admin #25 is complete: guarded restart and reset on the server page (type RESTART / RESET,
+administrator policy on both endpoints, reset refused while an exercise is live and only after a backup copy;
+`tests/CarbonSim.Web.Tests/Admin/ServerMaintenanceTests.cs`).
+Final scores: rules 101/101, player 35/35, console 41/41, numbers 100 (E6 test un-skipped) = 100% by the recount method.
+Gate on the merged tree: build 0 warnings, format clean; Engine 535, Data 33, Web 514 + 1 skipped. One Playwright test,
+`PlaywrightFeedbackTests.Each_console_action_reaches_the_players_screen`, fails in some full runs under memory pressure
+and passes alone (2 of 4 full runs); it predates this round.
