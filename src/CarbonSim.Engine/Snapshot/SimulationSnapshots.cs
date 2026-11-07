@@ -325,7 +325,8 @@ public static class SimulationSnapshots
             [.. parameters.ForwardVintageShares],
             parameters.AutomaticBanking,
             parameters.UnlimitedBudget,
-            parameters.OffsetCarryOverLimit);
+            parameters.OffsetCarryOverLimit,
+            parameters.GovernmentReservePercent);
     }
 
     private static Parameters Rebuild(ParametersSnapshot snapshot)
@@ -372,6 +373,7 @@ public static class SimulationSnapshots
             AutomaticBanking = snapshot.AutomaticBanking,
             UnlimitedBudget = snapshot.UnlimitedBudget,
             OffsetCarryOverLimit = snapshot.OffsetCarryOverLimit,
+            GovernmentReservePercent = snapshot.GovernmentReservePercent,
         };
     }
 

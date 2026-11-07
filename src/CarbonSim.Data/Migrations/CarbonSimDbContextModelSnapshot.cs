@@ -1071,6 +1071,9 @@ namespace CarbonSim.Data.Migrations
                     b.PrimitiveCollection<string>("FreeAllocationShareByYear")
                         .HasColumnType("TEXT");
 
+                    b.Property<decimal>("GovernmentReservePercent")
+                        .HasColumnType("TEXT");
+
                     b.Property<decimal>("GovernmentReserveToAuctionPercent")
                         .HasColumnType("TEXT");
 

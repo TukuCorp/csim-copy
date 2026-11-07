@@ -165,6 +165,7 @@ public static class ScenarioLoader
             VolatilityBand = file.VolatilityBand!.Value,
             OverdraftInterestRate = file.OverdraftInterestRate!.Value,
             GovernmentReserveToAuctionPercent = file.GovernmentReserveToAuctionPercent ?? 0m,
+            GovernmentReservePercent = file.GovernmentReservePercent ?? 0m,
             ForwardVintageShare = file.ForwardVintageShare ?? Parameters.DefaultForwardVintageShare,
             ExchangeAccess = file.ExchangeAccess ?? true,
             OtcAccess = file.OtcAccess ?? true,

@@ -21,7 +21,7 @@ else
                     <tr><th>@Strings["Product"]</th><th>@Strings["ThisYear"]</th><th>@Strings["ToDate"]</th></tr>
                 </thead>
                 <tbody>
-                    @foreach (SystemReportRow row in SystemReportRows.For(Strings, run.ThisYear, run.ToDate, run.TotalOffsetsAvailable))
+                    @foreach (SystemReportRow row in SystemReportRows.For(Strings, run.ThisYear, run.ToDate, run.TotalOffsetsAvailable, run.ReserveWithheldThisYear, run.ReserveWithheldToDate))
                     {
                         <tr><td>@row.Label</td><td>@row.ThisYear</td><td>@row.ToDate</td></tr>
                     }

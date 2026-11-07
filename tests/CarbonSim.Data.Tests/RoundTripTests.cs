@@ -282,6 +282,7 @@ public sealed class RoundTripTests
         rules.AutomaticBanking.Should().BeTrue();
         rules.UnlimitedBudget.Should().BeFalse();
         rules.OffsetCarryOverLimit.Should().BeNull();
+        rules.GovernmentReservePercent.Should().Be(0m);
     }
 
     [Fact]
@@ -309,6 +310,26 @@ public sealed class RoundTripTests
         loaded.TradingSystem.Parameters.OffsetCarryOverLimit.Should().Be(1_500_000m);
         loaded.Compliance.Results.Should().NotBeEmpty();
         loaded.Compliance.Results.Should().OnlyContain(result => result.OffsetsForfeited == 123_456m);
+    }
+
+    [Fact]
+    public async Task The_share_withheld_for_the_government_reserve_survives_the_trip()
+    {
+        using SqliteTestDatabase database = new();
+        TrainingRun run = TrainingRun.Start(Scenario);
+        SimulationSnapshot captured = SimulationSnapshots.Capture(
+            run.Simulation, run.Clock, run.Exchange, run.Otc, run.Auctions, run.Bots);
+        SimulationSnapshot saved = captured with
+        {
+            TradingSystem = captured.TradingSystem with
+            {
+                Parameters = captured.TradingSystem.Parameters with { GovernmentReservePercent = 0.15m },
+            },
+        };
+
+        SimulationSnapshot loaded = await SaveAndLoad(database, saved);
+
+        loaded.TradingSystem.Parameters.GovernmentReservePercent.Should().Be(0.15m);
     }
 
     [Fact]

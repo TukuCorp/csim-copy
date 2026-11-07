@@ -35,6 +35,10 @@ else
                 {
                     <div><dt>@Strings["OffsetCarryOverLimit"]</dt><dd>@Display.Tonnes(carryOver)</dd></div>
                 }
+                @if (view.System.GovernmentReservePercent > 0m)
+                {
+                    <div><dt>@Strings["GovernmentReservePercent"]</dt><dd>@Display.Percent(view.System.GovernmentReservePercent)</dd></div>
+                }
                 @if (view.System.CarbonPenaltyMultiplier > 0m)
                 {
                     <div><dt>@Strings["CarbonPenaltyMultiplier"]</dt><dd>@Display.Number(view.System.CarbonPenaltyMultiplier)</dd></div>
@@ -62,7 +66,7 @@ else
 
         <section class="card wide" tabindex="0">
             <h2>@Strings["SystemReport"]</h2>
-            <QuickGrid Items="@SystemReportRows.For(Strings, view.System.ThisYear, view.System.ToDate, view.System.TotalOffsetsAvailable).AsQueryable()" Class="grid">
+            <QuickGrid Items="@SystemReportRows.For(Strings, view.System.ThisYear, view.System.ToDate, view.System.TotalOffsetsAvailable, view.System.ReserveWithheldThisYear, view.System.ReserveWithheldToDate).AsQueryable()" Class="grid">
                 <TemplateColumn Title="@Strings["Product"]" Context="row">@row.Label</TemplateColumn>
                 <TemplateColumn Title="@Strings["ThisYear"]" Context="row">@row.ThisYear</TemplateColumn>
                 <TemplateColumn Title="@Strings["ToDate"]" Context="row">@row.ToDate</TemplateColumn>

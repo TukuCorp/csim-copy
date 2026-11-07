@@ -57,6 +57,9 @@ internal sealed class ParametersFile
     /// <summary>Share of the government reserve offered again at the next auction (absent means zero).</summary>
     public decimal? GovernmentReserveToAuctionPercent { get; set; }
 
+    /// <summary>Share of each year's auctionable volume withheld from the schedule (absent means zero).</summary>
+    public decimal? GovernmentReservePercent { get; set; }
+
     /// <summary>
     /// Share of the next year's volume sold forward in a year's last auction. Absent means the
     /// calibrated share, so a scenario written before this setting existed still plays that run.

@@ -96,7 +96,7 @@ public sealed class AuctionSchedule
 
         for (int year = fromYear; year <= years; year++)
         {
-            decimal available = auctionable(year) - soldForward.GetValueOrDefault(year);
+            decimal available = ScheduledVolume(parameters, auctionable(year)) - soldForward.GetValueOrDefault(year);
 
             if (available < 0m)
             {
@@ -113,7 +113,7 @@ public sealed class AuctionSchedule
                     continue;
                 }
 
-                decimal forward = Round(schedule[ahead - 1] * auctionable(year + ahead));
+                decimal forward = Round(schedule[ahead - 1] * ScheduledVolume(parameters, auctionable(year + ahead)));
                 soldForward[year + ahead] = soldForward.GetValueOrDefault(year + ahead) + forward;
                 forwards.Add((year + ahead, SplitEvenly(forward, parameters.AuctionsPerYear)));
             }
@@ -265,6 +265,14 @@ public sealed class AuctionSchedule
 
         return lots;
     }
+
+    /// <summary>
+    /// What a year's auctions offer between them: its auctionable volume less the share the administrator
+    /// withholds for the government reserve (catalog `GovernmentReservePercent`). The withholding is taken
+    /// in whole tonnes, so the remainder of the rounding stays on offer rather than vanishing.
+    /// </summary>
+    private static decimal ScheduledVolume(Parameters parameters, decimal auctionable) =>
+        Math.Max(0m, auctionable - Round(parameters.GovernmentReservePercent * auctionable));
 
     private static decimal Round(decimal value) => Math.Round(value, 0, MidpointRounding.AwayFromZero);
 

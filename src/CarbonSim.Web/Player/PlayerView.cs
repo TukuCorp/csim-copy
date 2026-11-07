@@ -498,4 +498,13 @@ public sealed record SystemInfoView(
 
     /// <summary>The most offsets a company may carry out of a year; null means no limit.</summary>
     public decimal? OffsetCarryOverLimit { get; init; }
+
+    /// <summary>Allowances withheld from this year's schedule for the government reserve.</summary>
+    public decimal ReserveWithheldThisYear { get; init; }
+
+    /// <summary>Allowances withheld from the schedule for the reserve over the years so far.</summary>
+    public decimal ReserveWithheldToDate { get; init; }
+
+    /// <summary>Share of each year's auctionable volume withheld from the schedule; zero when nothing is.</summary>
+    public decimal GovernmentReservePercent { get; init; }
 }

@@ -190,6 +190,8 @@
   <data name="OffsetsSurrenderedToGovernment" xml:space="preserve"><value>Offsets surrendered</value></data>
   <data name="BankingLimit" xml:space="preserve"><value>Banking limit</value></data>
   <data name="OffsetCarryOverLimit" xml:space="preserve"><value>Offsets a company may carry over</value></data>
+  <data name="GovernmentReservePercent" xml:space="preserve"><value>Share of each year's volume withheld from auction</value></data>
+  <data name="GovernmentReserveWithheld" xml:space="preserve"><value>Allowances withheld for the reserve</value></data>
   <data name="SetupOffsetCarryOverHint" xml:space="preserve"><value>In tonnes. Leave the box blank for no limit.</value></data>
   <data name="OffsetCarryOverCancelledLine" xml:space="preserve"><value>The year end cancelled {0} offsets from {1}: no more than {2} may be carried into the next year.</value></data>
   <data name="AllowancesBankedForTheNextYear" xml:space="preserve"><value>Banked for next year</value></data>
@@ -218,7 +220,7 @@
   <data name="Buying" xml:space="preserve"><value>Buying</value></data>
   <data name="Selling" xml:space="preserve"><value>Selling</value></data>
   <data name="OtcBestPrice" xml:space="preserve"><value>OTC best price</value></data>
-  <data name="FillOrKillHint" xml:space="preserve"><value>Untick partial fills to fill the whole order at once or not at all. Immediate or cancel takes what can be filled now and cancels the rest instead of leaving it on the book.</value></data>
+  <data name="FillOrKillHint" xml:space="preserve"><value>Untick partial fills to fill the whole order by one counterparty or not at all; it waits on the book until one can take the lot. Add immediate or cancel to kill it instead when it cannot be filled at once.</value></data>
   <data name="Dismiss" xml:space="preserve"><value>Dismiss</value></data>
   <data name="Compliant" xml:space="preserve"><value>Compliant</value></data>
   <data name="AdminSwitchOff" xml:space="preserve"><value>Switch messaging off</value></data>

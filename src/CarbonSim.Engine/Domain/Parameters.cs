@@ -167,6 +167,14 @@ public sealed record Parameters
     /// </summary>
     public decimal GovernmentReserveToAuctionPercent { get; init; }
 
+    /// <summary>
+    /// Share of each year's auctionable volume the government withholds from the auction schedule
+    /// (catalog `GovernmentReservePercent`, "amount of allowances withheld"). Zero, the default, puts
+    /// every tonne on offer as before. What is withheld stays in the reserve; whether any of it comes
+    /// back is <see cref="GovernmentReserveToAuctionPercent"/>'s business.
+    /// </summary>
+    public decimal GovernmentReservePercent { get; init; }
+
     /// <summary>What <see cref="ForwardVintageShare"/> is when a scenario says nothing about it.</summary>
     public const decimal DefaultForwardVintageShare = 0.20m;
 
@@ -388,6 +396,11 @@ public sealed record Parameters
                 "governmentReserveToAuctionPercent",
                 "must be between 0 and 1",
                 GovernmentReserveToAuctionPercent));
+        }
+
+        if (GovernmentReservePercent is < 0m or > 1m)
+        {
+            errors.Add(Message("governmentReservePercent", "must be between 0 and 1", GovernmentReservePercent));
         }
 
         if (AutoResumeAfterAuction < TimeSpan.Zero)

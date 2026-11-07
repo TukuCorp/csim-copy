@@ -987,6 +987,9 @@ public sealed class PlayerSession : IPlayerSession
             UnlimitedBudget = parameters.UnlimitedBudget,
             AutomaticBanking = parameters.AutomaticBanking,
             OffsetCarryOverLimit = parameters.OffsetCarryOverLimit,
+            ReserveWithheldThisYear = report?.ReserveWithheldThisYear ?? 0m,
+            ReserveWithheldToDate = report?.ReserveWithheldToDate ?? 0m,
+            GovernmentReservePercent = parameters.GovernmentReservePercent,
         };
     }
 
