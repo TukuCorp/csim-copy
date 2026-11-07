@@ -692,6 +692,8 @@ public sealed class AdminSession : IAdminSession
             simulation.State == SimulationState.YearEnded && simulation.CurrentYear >= parameters.Years)
         {
             TotalOffsetsAvailable = report.TotalOffsetsAvailable,
+            ReserveWithheldThisYear = report.ReserveWithheldThisYear,
+            ReserveWithheldToDate = report.ReserveWithheldToDate,
             RuleChanges = [.. run.RuleChanges],
             FutureYears =
             [

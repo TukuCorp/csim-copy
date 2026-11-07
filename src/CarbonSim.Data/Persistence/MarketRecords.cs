@@ -112,6 +112,9 @@ public sealed class OtcOfferRecord
 
     public OtcOfferState State { get; set; }
 
+    /// <summary>Offers made in one send share this number; zero for one saved before groups existed.</summary>
+    public long GroupId { get; set; }
+
     /// <summary>The virtual year the offer was sent in.</summary>
     public int Year { get; set; }
 }

@@ -62,9 +62,9 @@ which in production is a hosted service ticking once a second.
 | Abatement lifecycle (build, operate, expire, shutdown) | src/CarbonSim.Engine/Abatement/ |
 | Sealed-bid uniform-price auction, collar, forward vintages | src/CarbonSim.Engine/Market/Auction.cs, AuctionSchedule.cs |
 | Government reserve and auction revenue | src/CarbonSim.Engine/Market/GovernmentAccount.cs |
-| Exchange order book (market, limit, stop, partial fill, band, FitToBand) | src/CarbonSim.Engine/Market/Exchange/ |
+| Exchange order book (market, limit, stop, partial fill, all-or-none, band, FitToBand) | src/CarbonSim.Engine/Market/Exchange/ |
 | The outcome of an exchange order (fills, resting, refusal) | src/CarbonSim.Engine/Run/OrderOutcome.cs |
-| OTC offers | src/CarbonSim.Engine/Market/Otc/ |
+| OTC offers (one partner or several; missed) | src/CarbonSim.Engine/Market/Otc/ |
 | Instrument balances and escrow | src/CarbonSim.Engine/Market/AllowanceLedger.cs |
 | Year-end surrender, banking, penalties, fines | src/CarbonSim.Engine/Compliance/ComplianceRegister.cs |
 | Capital, overdraft and interest, operating profit | src/CarbonSim.Engine/Finance/ |
@@ -144,6 +144,10 @@ migration set is SQLite-only; PostgreSQL builds from the model.
 **Admin setup covers the exercise and the roster.** The setup screen edits the rules (including
 the cap reduction as an end-of-simulation target, the linear cap path, the schedule of sales by
 vintage, automatic banking, the unlimited budget, a credit-limit factor and the four optional rules),
+the offset carry-over limit (blank for none; anything over it is cancelled at the year end and
+announced in Messages) and the share of each year's volume withheld from the auction schedule
+(reported as "allowances withheld for the reserve"; `GovernmentReserveToAuctionPercent` still
+decides whether any of the reserve is offered again),
 the AI difficulty, the companies (add, delete, rename, move to another sector, player or AI owner,
 capital and credit limit), the units (add, delete, name, baseline, operating profit, a maximum
 abatement share, allow re-implement, and projects of their own beside the sector menu), the sectors

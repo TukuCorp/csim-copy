@@ -98,6 +98,13 @@ else
                     </dd>
                 </div>
                 <div>
+                    <dt><label for="setup-reserve-withheld">@Strings["GovernmentReservePercent"]</label></dt>
+                    <dd>
+                        <input id="setup-reserve-withheld" type="text" inputmode="decimal" value="@Percent(Draft.Parameters.GovernmentReservePercent)" @onchange="e => SetPercent(e.Value?.ToString(), v => Draft.Parameters.GovernmentReservePercent = v)" />
+                        <span class="muted small hint">@Strings["SetupPercentHint"]</span>
+                    </dd>
+                </div>
+                <div>
                     <dt><label for="setup-forward-vintage">@Strings["ForwardVintageShare"]</label></dt>
                     <dd>
                         <input id="setup-forward-vintage" type="text" inputmode="decimal" value="@Percent(Draft.Parameters.ForwardVintageShare)" @onchange="e => SetPercent(e.Value?.ToString(), v => Draft.Parameters.ForwardVintageShare = v)" />
@@ -175,6 +182,14 @@ else
                     <dd>
                         <input id="setup-banking-limit" type="text" inputmode="decimal" value="@Percent(Draft.Parameters.BankingLimit)" @onchange="e => SetPercent(e.Value?.ToString(), v => Draft.Parameters.BankingLimit = v)" />
                         <span class="muted small hint">@Strings["SetupPercentHint"]</span>
+                    </dd>
+                </div>
+                @* A blank box leaves the limit off, which is how every run played before it existed. *@
+                <div>
+                    <dt><label for="setup-offset-carry-over">@Strings["OffsetCarryOverLimit"]</label></dt>
+                    <dd>
+                        <input id="setup-offset-carry-over" type="text" inputmode="decimal" @bind="Draft.Parameters.OffsetCarryOverLimit" @bind:culture="CultureInfo.CurrentCulture" />
+                        <span class="muted small hint">@Strings["SetupOffsetCarryOverHint"]</span>
                     </dd>
                 </div>
                 <div><dt><label for="setup-penalty">@Strings["PenaltyPerTonne"]</label></dt><dd><input id="setup-penalty" type="text" inputmode="decimal" @bind="Draft.Parameters.PenaltyPerTonne" @bind:culture="CultureInfo.CurrentCulture" /></dd></div>

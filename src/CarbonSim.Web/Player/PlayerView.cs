@@ -81,6 +81,9 @@ public sealed record PlayerView(
     /// <summary>The company's trade history, one row per order, newest first.</summary>
     public IReadOnlyList<OrderHistoryView> MyOrders { get; init; } = [];
 
+    /// <summary>Offers this company was named in that another partner accepted first.</summary>
+    public IReadOnlyList<OtcOfferView> MissedOffers { get; init; } = [];
+
     /// <summary>The company's end-of-year report for each year that has started.</summary>
     public IReadOnlyList<CarbonSim.Engine.Finance.CompanyYearReport> CompanyReports { get; init; } = [];
 
@@ -507,4 +510,16 @@ public sealed record SystemInfoView(
     public string CurrencyCode { get; init; } = "USD";
     /// <summary>The sign shown beside the code; empty means the code stands on its own.</summary>
     public string CurrencySymbol { get; init; } = "$";
+
+    /// <summary>The most offsets a company may carry out of a year; null means no limit.</summary>
+    public decimal? OffsetCarryOverLimit { get; init; }
+
+    /// <summary>Allowances withheld from this year's schedule for the government reserve.</summary>
+    public decimal ReserveWithheldThisYear { get; init; }
+
+    /// <summary>Allowances withheld from the schedule for the reserve over the years so far.</summary>
+    public decimal ReserveWithheldToDate { get; init; }
+
+    /// <summary>Share of each year's auctionable volume withheld from the schedule; zero when nothing is.</summary>
+    public decimal GovernmentReservePercent { get; init; }
 }

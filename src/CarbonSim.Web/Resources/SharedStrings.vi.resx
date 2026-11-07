@@ -189,6 +189,11 @@
   <data name="AllowancesSurrenderedToGovernment" xml:space="preserve"><value>Hạn ngạch đã giao nộp</value></data>
   <data name="OffsetsSurrenderedToGovernment" xml:space="preserve"><value>Tín chỉ bù trừ đã giao nộp</value></data>
   <data name="BankingLimit" xml:space="preserve"><value>Giới hạn lưu giữ</value></data>
+  <data name="OffsetCarryOverLimit" xml:space="preserve"><value>Tín chỉ bù trừ được chuyển sang năm sau</value></data>
+  <data name="GovernmentReservePercent" xml:space="preserve"><value>Tỷ lệ hạn ngạch mỗi năm giữ lại khỏi đấu giá</value></data>
+  <data name="GovernmentReserveWithheld" xml:space="preserve"><value>Hạn ngạch giữ lại cho quỹ dự trữ</value></data>
+  <data name="SetupOffsetCarryOverHint" xml:space="preserve"><value>Tính bằng tấn. Để trống nếu không giới hạn.</value></data>
+  <data name="OffsetCarryOverCancelledLine" xml:space="preserve"><value>Cuối năm đã huỷ {0} tín chỉ bù trừ của {1}: chỉ được chuyển sang năm sau tối đa {2}.</value></data>
   <data name="AllowancesBankedForTheNextYear" xml:space="preserve"><value>Lưu giữ cho năm sau</value></data>
   <data name="Forfeited" xml:space="preserve"><value>Bị thu hồi</value></data>
   <data name="Shortfall" xml:space="preserve"><value>Thiếu hụt</value></data>
@@ -214,7 +219,7 @@
   <data name="Buying" xml:space="preserve"><value>Mua</value></data>
   <data name="Selling" xml:space="preserve"><value>Bán</value></data>
   <data name="OtcBestPrice" xml:space="preserve"><value>Giá OTC tốt nhất</value></data>
-  <data name="FillOrKillHint" xml:space="preserve"><value>Bỏ chọn khớp một phần để lệnh được khớp toàn bộ ngay hoặc không khớp. Khớp ngay hoặc hủy sẽ khớp phần có thể khớp ngay và hủy phần còn lại thay vì để lại trên sổ lệnh.</value></data>
+  <data name="FillOrKillHint" xml:space="preserve"><value>Bỏ chọn khớp một phần để lệnh phải được một đối tác khớp toàn bộ hoặc không khớp; lệnh sẽ chờ trên sổ cho đến khi có đối tác nhận trọn. Thêm khớp ngay hoặc hủy để hủy lệnh nếu không thể khớp ngay.</value></data>
   <data name="Dismiss" xml:space="preserve"><value>Đóng</value></data>
   <data name="Compliant" xml:space="preserve"><value>Đã tuân thủ</value></data>
   <data name="AdminSwitchOff" xml:space="preserve"><value>Tắt nhắn tin</value></data>
@@ -519,6 +524,9 @@
   <data name="OfferState_Accepted" xml:space="preserve"><value>Đã chấp nhận</value></data>
   <data name="OfferState_Rejected" xml:space="preserve"><value>Đã từ chối</value></data>
   <data name="OfferState_Cancelled" xml:space="preserve"><value>Đã rút</value></data>
+  <data name="OfferState_Missed" xml:space="preserve"><value>Đã lỡ: đối tác khác đã nhận</value></data>
+  <data name="UnitsToTradeWith" xml:space="preserve"><value>Đơn vị giao dịch (chọn một hoặc nhiều)</value></data>
+  <data name="OffersIMissed" xml:space="preserve"><value>Chào hàng tôi đã lỡ</value></data>
   <data name="AiMark" xml:space="preserve"><value>(bot AI)</value></data>
   <data name="Tonnes" xml:space="preserve"><value>tấn</value></data>
   <data name="PerTonne" xml:space="preserve"><value>mỗi tấn</value></data>

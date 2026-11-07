@@ -17,7 +17,15 @@ public sealed record SystemReportRow(string Label, string ThisYear, string ToDat
 public static class SystemReportRows
 {
     /// <param name="totalOffsetsAvailable">The offsets the scenario hands out over the whole run, one figure shown under To date.</param>
-    public static IReadOnlyList<SystemReportRow> For(IStringLocalizer<SharedStrings> strings, SystemTotals now, SystemTotals all, decimal totalOffsetsAvailable)
+    /// <param name="reserveWithheldThisYear">Allowances withheld from this year's schedule for the reserve.</param>
+    /// <param name="reserveWithheldToDate">Allowances withheld from the schedule over the years so far.</param>
+    public static IReadOnlyList<SystemReportRow> For(
+        IStringLocalizer<SharedStrings> strings,
+        SystemTotals now,
+        SystemTotals all,
+        decimal totalOffsetsAvailable,
+        decimal reserveWithheldThisYear = 0m,
+        decimal reserveWithheldToDate = 0m)
     {
         ArgumentNullException.ThrowIfNull(strings);
         ArgumentNullException.ThrowIfNull(now);
@@ -28,6 +36,9 @@ public static class SystemReportRows
             Tonnes(strings["Cap"], now.Cap, all.Cap),
             Tonnes(strings["FreeAllowancesThisYear"], now.FreeAllocation, all.FreeAllocation),
             Tonnes(strings["TotalAllowancesOnOffer"], now.AuctionableVolume, all.AuctionableVolume),
+            .. reserveWithheldToDate > 0m
+                ? [Tonnes(strings["GovernmentReserveWithheld"], reserveWithheldThisYear, reserveWithheldToDate)]
+                : Array.Empty<SystemReportRow>(),
             Tonnes(strings["ForecastEmissionsForAllEconomicSectors"], now.BusinessAsUsualEmissions, all.BusinessAsUsualEmissions),
             Tonnes(strings["DifferenceBetweenForecastEmissionsAndEmissionsReduced"], now.ForecastEmissions, all.ForecastEmissions),
             Tonnes(strings["AllowancesSurrenderedToGovernment"], now.AllowancesSurrendered, all.AllowancesSurrendered),

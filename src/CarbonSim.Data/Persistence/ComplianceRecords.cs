@@ -31,6 +31,9 @@ public sealed class CompanyComplianceRecord
     public decimal PenaltyCash { get; set; }
 
     public decimal PenaltyAllowanceDebit { get; set; }
+
+    /// <summary>Offsets cancelled at the year end because they were above the carry-over limit.</summary>
+    public decimal OffsetsForfeited { get; set; }
 }
 
 /// <summary>A fine the administrator imposed on a unit.</summary>

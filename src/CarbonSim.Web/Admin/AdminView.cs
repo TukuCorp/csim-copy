@@ -244,6 +244,12 @@ public sealed record AdminRunDetail(
     /// <summary>The offsets the scenario hands out over the whole run.</summary>
     public decimal TotalOffsetsAvailable { get; init; }
 
+    /// <summary>Allowances withheld from this year's schedule for the government reserve.</summary>
+    public decimal ReserveWithheldThisYear { get; init; }
+
+    /// <summary>Allowances withheld from the schedule for the reserve over the years so far.</summary>
+    public decimal ReserveWithheldToDate { get; init; }
+
     /// <summary>Every change an administrator has made to this run's rules, newest last.</summary>
     public IReadOnlyList<RuleChange> RuleChanges { get; init; } = [];
 

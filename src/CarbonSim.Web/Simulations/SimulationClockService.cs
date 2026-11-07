@@ -1,6 +1,7 @@
 using CarbonSim.Data.Persistence;
 using CarbonSim.Engine.Bots;
 using CarbonSim.Engine.Clock;
+using CarbonSim.Engine.Compliance;
 using CarbonSim.Engine.Domain;
 using CarbonSim.Engine.Market;
 using CarbonSim.Engine.Market.Exchange;
@@ -119,16 +120,45 @@ public sealed class SimulationClockService : BackgroundService
         using IServiceScope scope = _services.CreateScope();
         SimulationRegistry runs = scope.ServiceProvider.GetRequiredService<SimulationRegistry>();
         ISimulationRepository store = scope.ServiceProvider.GetRequiredService<ISimulationRepository>();
+        IStringLocalizer<SharedStrings> strings = scope.ServiceProvider.GetRequiredService<IStringLocalizer<SharedStrings>>();
 
         // The year close is the one change a run must keep: it is the administrator's act and the
         // whole point of a save, so the primitive writes it once, with the gate still held.
         await runs.ApplyAsync(
             simulationId,
-            run => run.Module.EndYear(),
+            run =>
+            {
+                RunResult facts = run.Module.EndYear();
+                AnnounceCancelledOffsets(run, strings);
+
+                return facts;
+            },
             run => store.SaveAsync(
                 SimulationSnapshots.Capture(run.Simulation, run.Clock, run.Exchange, run.Otc, run.Auctions, run.Bots),
                 cancellationToken),
             cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// One line in the room's feed for every company the year end took offsets off, so a player who
+    /// loses a holding above the administrator's carry-over limit is told where it went.
+    /// </summary>
+    private static void AnnounceCancelledOffsets(HostedRun run, IStringLocalizer<SharedStrings> strings)
+    {
+        int year = run.Simulation.CurrentYear;
+
+        foreach (CompanyCompliance result in run.Simulation.Compliance.Results.Where(result => result.Year == year && result.OffsetsForfeited > 0m))
+        {
+            run.Chat.Add(new ChatEntry(
+                year,
+                "Administrator",
+                Bilingual.Both(
+                    strings,
+                    "OffsetCarryOverCancelledLine",
+                    Display.Tonnes(result.OffsetsForfeited),
+                    result.Company.Name,
+                    Display.Tonnes(run.Simulation.Rules.OffsetCarryOverLimit ?? 0m))));
+        }
     }
 
     // ---- The administrator's run-time controls -------------------------------------------------

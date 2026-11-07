@@ -2,6 +2,7 @@ using CarbonSim.Data.Persistence;
 using CarbonSim.Engine.Bots;
 using CarbonSim.Engine.Domain;
 using CarbonSim.Engine.Market;
+using CarbonSim.Engine.Market.Otc;
 using CarbonSim.Engine.Reporting;
 using CarbonSim.Engine.Snapshot;
 using FluentAssertions;
@@ -281,6 +282,8 @@ public sealed class RoundTripTests
         rules.ForwardVintageShares.Should().BeNullOrEmpty();
         rules.AutomaticBanking.Should().BeTrue();
         rules.UnlimitedBudget.Should().BeFalse();
+        rules.OffsetCarryOverLimit.Should().BeNull();
+        rules.GovernmentReservePercent.Should().Be(0m);
         rules.CurrencyCode.Should().Be("USD");
         rules.CurrencySymbol.Should().Be("$");
         loaded.Sectors.Should().OnlyContain(sector =>
@@ -316,6 +319,84 @@ public sealed class RoundTripTests
         sector.AiDifficulty.Should().Be(BotDifficulty.Easy);
         loaded.Units[0].AnnualOutput.Should().Be(1_000_000m);
         loaded.Units.Skip(1).Should().OnlyContain(unit => unit.AnnualOutput == null);
+    }
+
+    [Fact]
+    public async Task The_offset_carry_over_limit_and_the_offsets_it_cancelled_survive_the_trip()
+    {
+        using SqliteTestDatabase database = new();
+        TrainingRun run = TrainingRun.Start(Scenario);
+        run.PlayYears(1);
+        SimulationSnapshot captured = SimulationSnapshots.Capture(
+            run.Simulation, run.Clock, run.Exchange, run.Otc, run.Auctions, run.Bots);
+        SimulationSnapshot saved = captured with
+        {
+            TradingSystem = captured.TradingSystem with
+            {
+                Parameters = captured.TradingSystem.Parameters with { OffsetCarryOverLimit = 1_500_000m },
+            },
+            Compliance = captured.Compliance with
+            {
+                Results = [.. captured.Compliance.Results.Select(result => result with { OffsetsForfeited = 123_456m })],
+            },
+        };
+
+        SimulationSnapshot loaded = await SaveAndLoad(database, saved);
+
+        loaded.TradingSystem.Parameters.OffsetCarryOverLimit.Should().Be(1_500_000m);
+        loaded.Compliance.Results.Should().NotBeEmpty();
+        loaded.Compliance.Results.Should().OnlyContain(result => result.OffsetsForfeited == 123_456m);
+    }
+
+    [Fact]
+    public async Task The_share_withheld_for_the_government_reserve_survives_the_trip()
+    {
+        using SqliteTestDatabase database = new();
+        TrainingRun run = TrainingRun.Start(Scenario);
+        SimulationSnapshot captured = SimulationSnapshots.Capture(
+            run.Simulation, run.Clock, run.Exchange, run.Otc, run.Auctions, run.Bots);
+        SimulationSnapshot saved = captured with
+        {
+            TradingSystem = captured.TradingSystem with
+            {
+                Parameters = captured.TradingSystem.Parameters with { GovernmentReservePercent = 0.15m },
+            },
+        };
+
+        SimulationSnapshot loaded = await SaveAndLoad(database, saved);
+
+        loaded.TradingSystem.Parameters.GovernmentReservePercent.Should().Be(0.15m);
+    }
+
+    [Fact]
+    public async Task An_otc_offer_group_and_the_missed_state_survive_the_trip()
+    {
+        using SqliteTestDatabase database = new();
+        TrainingRun run = TrainingRun.Start(Scenario);
+        SimulationSnapshot captured = SimulationSnapshots.Capture(
+            run.Simulation, run.Clock, run.Exchange, run.Otc, run.Auctions, run.Bots);
+        SimulationSnapshot saved = captured with
+        {
+            Otc = new OtcMarketSnapshot(
+            [
+                new OtcOfferSnapshot(
+                    1,
+                    captured.Units[0].Id,
+                    captured.Units[1].Id,
+                    new ProductSnapshot(ProductKind.Allowance, 1),
+                    100m,
+                    500m,
+                    OtcOfferState.Missed,
+                    1,
+                    GroupId: 42L),
+            ]),
+        };
+
+        SimulationSnapshot loaded = await SaveAndLoad(database, saved);
+
+        OtcOfferSnapshot offer = loaded.Otc.Offers.Should().ContainSingle().Subject;
+        offer.GroupId.Should().Be(42L);
+        offer.State.Should().Be(OtcOfferState.Missed);
     }
 
     [Fact]

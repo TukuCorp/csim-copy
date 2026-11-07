@@ -431,31 +431,53 @@ public sealed class SimulationRegistry
     }
 
     /// <summary>Sends an offer to a named unit and tells its watchers.</summary>
-    public async Task<long> SendOtcOfferAsync(
+    public Task<long> SendOtcOfferAsync(
         Guid simulationId,
         string actor,
         int sellerUnitId,
         int buyerUnitId,
         string product,
         decimal price,
+        decimal volume) =>
+        SendOtcOfferAsync(simulationId, actor, sellerUnitId, [buyerUnitId], product, price, volume);
+
+    /// <summary>
+    /// Sends one offer to several partners and tells each of them; the first to accept takes it and
+    /// the rest are marked missed.
+    /// </summary>
+    public async Task<long> SendOtcOfferAsync(
+        Guid simulationId,
+        string actor,
+        int sellerUnitId,
+        IReadOnlyList<int> buyerUnitIds,
+        string product,
+        decimal price,
         decimal volume)
     {
         string company = await ResolveCompanyAsync(actor).ConfigureAwait(false);
+        List<OtcOffer> sent = [];
 
         RunResult facts = await ApplyAsync(simulationId, run =>
         {
             Unit seller = run.Simulation.FindUnit(sellerUnitId);
-            Unit buyer = run.Simulation.FindUnit(buyerUnitId);
+            IReadOnlyList<Unit> buyers = [.. buyerUnitIds.Select(run.Simulation.FindUnit)];
             RequireOwner(company, seller);
 
-            return run.Module.SendOffer(seller, buyer, ParseProduct(product), price, volume);
+            RunResult result = run.Module.SendOffer(seller, buyers, ParseProduct(product), price, volume);
+            long group = result.Offer?.GroupId ?? 0L;
+            sent = [.. run.Otc.Offers.Where(offer => offer.GroupId == group)];
+
+            return result;
         }).ConfigureAwait(false);
 
         OtcOffer offer = facts.Offer
             ?? throw new InvalidOperationException("The OTC market did not report the offer it took.");
 
-        await _hub.Clients.Group(Group(simulationId)).OtcOfferReceived(
-            offer.Id, offer.Seller.Name, offer.Buyer.Name, Describe(offer.Product), offer.Price, offer.Volume).ConfigureAwait(false);
+        foreach (OtcOffer partner in sent)
+        {
+            await _hub.Clients.Group(Group(simulationId)).OtcOfferReceived(
+                partner.Id, partner.Seller.Name, partner.Buyer.Name, Describe(partner.Product), partner.Price, partner.Volume).ConfigureAwait(false);
+        }
 
         return offer.Id;
     }
@@ -804,6 +826,7 @@ public sealed class SimulationRegistry
             "allowpartial" or "partial" => FillPolicy.AllowPartial,
             "fillorkill" or "fok" => FillPolicy.FillOrKill,
             "immediateorcancel" or "ioc" => FillPolicy.ImmediateOrCancel,
+            "allornone" or "aon" => FillPolicy.AllOrNone,
             _ => throw new ArgumentException($"Unknown fill policy '{fill}'.", nameof(fill)),
         };
 }

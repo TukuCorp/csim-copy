@@ -82,7 +82,8 @@ public sealed class ComplianceRegister
                 result.Forfeited,
                 result.Shortfall,
                 result.PenaltyCash,
-                result.PenaltyAllowanceDebit))],
+                result.PenaltyAllowanceDebit,
+                result.OffsetsForfeited))],
             [.. _fines.Select(fine => new FineSnapshot(
                 fine.Id,
                 fine.Unit.Id,
@@ -131,7 +132,10 @@ public sealed class ComplianceRegister
                 result.Forfeited,
                 result.Shortfall,
                 result.PenaltyCash,
-                result.PenaltyAllowanceDebit));
+                result.PenaltyAllowanceDebit)
+            {
+                OffsetsForfeited = result.OffsetsForfeited,
+            });
         }
 
         foreach (FineSnapshot fine in snapshot.Fines)
@@ -280,6 +284,7 @@ public sealed class ComplianceRegister
         }
 
         (decimal banked, decimal forfeited) = Bank(company, year, plan.Banked);
+        decimal offsetsForfeited = ForfeitOffsetsAboveCarryOver(company, parameters.OffsetCarryOverLimit);
 
         CompanyCompliance result = new(
             year,
@@ -291,7 +296,10 @@ public sealed class ComplianceRegister
             forfeited,
             shortfall,
             penaltyCash,
-            penaltyAllowanceDebit);
+            penaltyAllowanceDebit)
+        {
+            OffsetsForfeited = offsetsForfeited,
+        };
 
         _results.Add(result);
 
@@ -488,6 +496,31 @@ public sealed class ComplianceRegister
         }
 
         return (banked, forfeited);
+    }
+
+    /// <summary>
+    /// Cancels the offsets a company holds above the administrator's carry-over limit. Assumption: the
+    /// limit is a volume a company keeps at the year end, and what is over it is cancelled for good,
+    /// since the sources name a limitation without saying what it is.
+    /// </summary>
+    private decimal ForfeitOffsetsAboveCarryOver(Company company, decimal? limit)
+    {
+        if (limit is not { } ceiling)
+        {
+            return 0m;
+        }
+
+        decimal held = _simulation.Ledger.Available(company, Product.Offset);
+        decimal excess = held - Math.Max(0m, ceiling);
+
+        if (excess <= 0m)
+        {
+            return 0m;
+        }
+
+        _simulation.Ledger.Consume(company, Product.Offset, excess);
+
+        return excess;
     }
 
     private void RequireYear(int year)

@@ -33,6 +33,12 @@ public sealed class SystemReport
     /// </summary>
     public decimal TotalOffsetsAvailable { get; }
 
+    /// <summary>Allowances this year's auctions could not offer because the administrator withheld them.</summary>
+    public decimal ReserveWithheldThisYear { get; init; }
+
+    /// <summary>Allowances withheld from the auction schedule over the years up to and including this one.</summary>
+    public decimal ReserveWithheldToDate { get; init; }
+
     public static SystemReport For(Simulation simulation, int year)
     {
         ArgumentNullException.ThrowIfNull(simulation);
@@ -42,8 +48,22 @@ public sealed class SystemReport
             year,
             Totals(simulation, year, year),
             Totals(simulation, 1, year),
-            simulation.Allocation.Years.Sum(simulation.Allocation.OffsetSupplyForYear));
+            simulation.Allocation.Years.Sum(simulation.Allocation.OffsetSupplyForYear))
+        {
+            ReserveWithheldThisYear = Withheld(simulation, year),
+            ReserveWithheldToDate = Enumerable.Range(1, year).Sum(withheld => Withheld(simulation, withheld)),
+        };
     }
+
+    /// <summary>
+    /// What the administrator's reserve share takes out of one year's schedule (catalog
+    /// `GovernmentReservePercent`), in whole tonnes as the auctions offer them.
+    /// </summary>
+    private static decimal Withheld(Simulation simulation, int year) =>
+        Math.Round(
+            simulation.Rules.GovernmentReservePercent * simulation.Allocation.AuctionableVolumeForYear(year),
+            0,
+            MidpointRounding.AwayFromZero);
 
     private static SystemTotals Totals(Simulation simulation, int from, int to)
     {
