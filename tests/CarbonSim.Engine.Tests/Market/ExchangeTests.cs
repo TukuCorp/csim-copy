@@ -309,6 +309,19 @@ public sealed class ExchangeTests
     }
 
     [Fact]
+    public void An_order_has_to_be_for_whole_tonnes()
+    {
+        // Glossary, Lot Size: the minimum lot is one tonne, the smallest quantity that can be
+        // ordered, traded, surrendered or banked; the original's catalog carries "Only whole numbers".
+        (Simulation simulation, Exchange exchange) = Build();
+
+        Action fractional = () => exchange.Place(Order(simulation, 1, OrderSide.Sell, 100.5m, price: 105m));
+
+        fractional.Should().Throw<ArgumentOutOfRangeException>().WithMessage("*whole*");
+        exchange.Book(Vintage1).OpenOrders.Should().BeEmpty();
+    }
+
+    [Fact]
     public void Orders_at_the_same_price_are_served_in_the_order_they_arrived()
     {
         (Simulation simulation, Exchange exchange) = Build();

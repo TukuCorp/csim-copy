@@ -36,7 +36,15 @@ public sealed class Standing
             return 0m;
         }
 
-        return _simulation.Allocation.BausEmissionsFor(unit, year) - _simulation.Abatements.ReductionsFor(unit, year);
+        // Abatement built part way through a year removes part of its annual reduction, which is a
+        // fraction of a tonne. The obligation is measured in whole tonnes (Lot Size: one tonne is the
+        // smallest quantity surrendered or banked), so the reduction is taken to the nearest tonne;
+        // otherwise every settlement would carry a fraction no instrument can meet. Assumption: the
+        // original rounds the abatement credit rather than the obligation, so BAU and the abatement
+        // figure stay whole and add up.
+        decimal reduction = Math.Round(_simulation.Abatements.ReductionsFor(unit, year), 0, MidpointRounding.AwayFromZero);
+
+        return _simulation.Allocation.BausEmissionsFor(unit, year) - reduction;
     }
 
     /// <summary>The company's emissions for the year: every one of its units added up.</summary>

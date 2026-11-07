@@ -123,6 +123,8 @@ public sealed class Auction
             throw new ArgumentOutOfRangeException(nameof(volume), volume, "A bid volume must be greater than zero.");
         }
 
+        Domain.Lots.RequireWholeTonnes(volume, nameof(volume));
+
         if (unit.Company.Units.All(candidate => !ReferenceEquals(candidate, unit)))
         {
             throw new ArgumentException($"Unit '{unit.Name}' is not part of this simulation.", nameof(unit));

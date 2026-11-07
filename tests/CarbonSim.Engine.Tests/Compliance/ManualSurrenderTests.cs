@@ -274,6 +274,24 @@ public sealed class ManualSurrenderTests
     }
 
     [Fact]
+    public void A_surrender_has_to_name_whole_tonnes()
+    {
+        // Lot Size: one tonne is the smallest quantity that can be surrendered or banked.
+        (Simulation simulation, Company company) = Manual();
+        simulation.Ledger.Grant(company, Vintage1, 5_000_000m);
+        simulation.Ledger.Grant(company, Product.Offset, 500_000m);
+
+        Action allowances = () => simulation.Compliance.SetSurrender(company, 1, 3_000_000.5m, 0m);
+        Action offsets = () => simulation.Compliance.SetSurrender(company, 1, 3_000_000m, 400_000.5m);
+        Action bank = () => simulation.Compliance.SetSurrender(company, 1, 3_000_000m, 0m, 1_500_000.5m);
+
+        allowances.Should().Throw<ArgumentOutOfRangeException>().WithMessage("*whole*");
+        offsets.Should().Throw<ArgumentOutOfRangeException>().WithMessage("*whole*");
+        bank.Should().Throw<ArgumentOutOfRangeException>().WithMessage("*whole*");
+        simulation.Compliance.InstructionFor(company, 1).Should().BeNull();
+    }
+
+    [Fact]
     public void The_plan_previews_the_bank_and_matches_the_year_end()
     {
         (Simulation simulation, Company company) = Manual();

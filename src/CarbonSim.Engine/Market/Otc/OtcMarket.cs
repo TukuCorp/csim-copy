@@ -106,6 +106,8 @@ public sealed class OtcMarket
             throw new ArgumentOutOfRangeException(nameof(volume), volume, "An offer volume must be greater than zero.");
         }
 
+        Lots.RequireWholeTonnes(volume, nameof(volume));
+
         _simulation.Ledger.Escrow(sellerCompany, product, volume);
 
         OtcOffer offer = new(_offers.Count + 1, seller, buyer, product, price, volume, _simulation.CurrentYear);
