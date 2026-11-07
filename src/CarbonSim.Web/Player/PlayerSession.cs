@@ -986,6 +986,7 @@ public sealed class PlayerSession : IPlayerSession
             AiTradeAssistance = parameters.AiTradeAssistance,
             UnlimitedBudget = parameters.UnlimitedBudget,
             AutomaticBanking = parameters.AutomaticBanking,
+            OffsetCarryOverLimit = parameters.OffsetCarryOverLimit,
         };
     }
 

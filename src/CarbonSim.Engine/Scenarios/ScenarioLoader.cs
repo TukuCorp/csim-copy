@@ -154,6 +154,7 @@ public static class ScenarioLoader
             BausGrowthBySector = growth,
             OffsetUsageLimit = file.OffsetUsageLimit!.Value,
             BankingLimit = file.BankingLimit!.Value,
+            OffsetCarryOverLimit = file.OffsetCarryOverLimit,
             PenaltyPerTonne = file.PenaltyPerTonne!.Value,
             PenaltyAllowanceDebit = file.PenaltyAllowanceDebit!.Value,
             AuctionFloorPrice = file.AuctionFloorPrice!.Value,

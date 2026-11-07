@@ -31,6 +31,10 @@ else
                 <div><dt>@Strings["InterestRate"]</dt><dd>@Display.Percent(view.System.OverdraftInterestRate)</dd></div>
                 <div><dt>@Strings["GovernmentReserveToAuctionPercent"]</dt><dd>@Display.Percent(view.System.GovernmentReserveToAuctionPercent)</dd></div>
                 <div><dt>@Strings["ForwardVintageShare"]</dt><dd>@Display.Percent(view.System.ForwardVintageShare)</dd></div>
+                @if (view.System.OffsetCarryOverLimit is { } carryOver)
+                {
+                    <div><dt>@Strings["OffsetCarryOverLimit"]</dt><dd>@Display.Tonnes(carryOver)</dd></div>
+                }
                 @if (view.System.CarbonPenaltyMultiplier > 0m)
                 {
                     <div><dt>@Strings["CarbonPenaltyMultiplier"]</dt><dd>@Display.Number(view.System.CarbonPenaltyMultiplier)</dd></div>

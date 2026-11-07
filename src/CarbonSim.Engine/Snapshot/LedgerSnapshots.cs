@@ -70,7 +70,8 @@ public sealed record CompanyComplianceSnapshot(
     decimal Forfeited,
     decimal Shortfall,
     decimal PenaltyCash,
-    decimal PenaltyAllowanceDebit);
+    decimal PenaltyAllowanceDebit,
+    decimal OffsetsForfeited = 0m);
 
 /// <summary>A fine the administrator imposed on a unit.</summary>
 public sealed record FineSnapshot(

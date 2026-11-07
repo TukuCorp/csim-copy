@@ -177,6 +177,14 @@ else
                         <span class="muted small hint">@Strings["SetupPercentHint"]</span>
                     </dd>
                 </div>
+                @* A blank box leaves the limit off, which is how every run played before it existed. *@
+                <div>
+                    <dt><label for="setup-offset-carry-over">@Strings["OffsetCarryOverLimit"]</label></dt>
+                    <dd>
+                        <input id="setup-offset-carry-over" type="text" inputmode="decimal" @bind="Draft.Parameters.OffsetCarryOverLimit" @bind:culture="CultureInfo.CurrentCulture" />
+                        <span class="muted small hint">@Strings["SetupOffsetCarryOverHint"]</span>
+                    </dd>
+                </div>
                 <div><dt><label for="setup-penalty">@Strings["PenaltyPerTonne"]</label></dt><dd><input id="setup-penalty" type="text" inputmode="decimal" @bind="Draft.Parameters.PenaltyPerTonne" @bind:culture="CultureInfo.CurrentCulture" /></dd></div>
                 <div><dt><label for="setup-penalty-multiplier">@Strings["CarbonPenaltyMultiplier"]</label></dt><dd><input id="setup-penalty-multiplier" type="text" inputmode="decimal" @bind="Draft.Parameters.CarbonPenaltyMultiplier" @bind:culture="CultureInfo.CurrentCulture" /></dd></div>
                 <div><dt><label for="setup-penalty-debit">@Strings["PenaltyAllowanceDebit"]</label></dt><dd><input id="setup-penalty-debit" type="text" inputmode="decimal" @bind="Draft.Parameters.PenaltyAllowanceDebit" @bind:culture="CultureInfo.CurrentCulture" /></dd></div>

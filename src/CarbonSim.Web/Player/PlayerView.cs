@@ -495,4 +495,7 @@ public sealed record SystemInfoView(
 
     /// <summary>Whether the year end banks what a company surrendering by hand has left, when it sets no bank amount.</summary>
     public bool AutomaticBanking { get; init; } = true;
+
+    /// <summary>The most offsets a company may carry out of a year; null means no limit.</summary>
+    public decimal? OffsetCarryOverLimit { get; init; }
 }

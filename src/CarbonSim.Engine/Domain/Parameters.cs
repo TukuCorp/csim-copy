@@ -88,6 +88,14 @@ public sealed record Parameters
     /// <summary>Share of the obligation a company may carry into the next year (1.0 = all of it).</summary>
     public decimal BankingLimit { get; internal set; }
 
+    /// <summary>
+    /// The most offsets a company may carry out of a year (glossary, "Offsets": they carry over
+    /// "subject to limitations set by the Administrator"). Null, the default, lets every offset
+    /// carry over as it always has. The sources do not say what the limitation is; assumption: a
+    /// volume, and whatever is over it is cancelled at the year end.
+    /// </summary>
+    public decimal? OffsetCarryOverLimit { get; init; }
+
     /// <summary>Cash penalty per tonne of uncovered obligation, in simulation currency.</summary>
     public decimal PenaltyPerTonne { get; internal set; }
 
@@ -298,6 +306,12 @@ public sealed record Parameters
         {
             errors.Add(Message("bankingLimit", "must be between 0 and 1", BankingLimit));
         }
+
+        if (OffsetCarryOverLimit is { } carryOver and < 0m)
+        {
+            errors.Add(Message("offsetCarryOverLimit", "must not be negative", carryOver));
+        }
+
 
         if (PenaltyPerTonne < 0m)
         {

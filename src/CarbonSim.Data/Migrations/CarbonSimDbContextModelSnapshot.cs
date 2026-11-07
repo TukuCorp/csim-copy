@@ -608,6 +608,9 @@ namespace CarbonSim.Data.Migrations
                     b.Property<decimal>("Obligation")
                         .HasColumnType("TEXT");
 
+                    b.Property<decimal>("OffsetsForfeited")
+                        .HasColumnType("TEXT");
+
                     b.Property<decimal>("OffsetsSurrendered")
                         .HasColumnType("TEXT");
 
@@ -1078,6 +1081,9 @@ namespace CarbonSim.Data.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<decimal?>("MarketOrderVariationLimit")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("OffsetCarryOverLimit")
                         .HasColumnType("TEXT");
 
                     b.Property<decimal>("OffsetUsageLimit")

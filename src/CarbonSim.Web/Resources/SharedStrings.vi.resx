@@ -189,6 +189,9 @@
   <data name="AllowancesSurrenderedToGovernment" xml:space="preserve"><value>Hạn ngạch đã giao nộp</value></data>
   <data name="OffsetsSurrenderedToGovernment" xml:space="preserve"><value>Tín chỉ bù trừ đã giao nộp</value></data>
   <data name="BankingLimit" xml:space="preserve"><value>Giới hạn lưu giữ</value></data>
+  <data name="OffsetCarryOverLimit" xml:space="preserve"><value>Tín chỉ bù trừ được chuyển sang năm sau</value></data>
+  <data name="SetupOffsetCarryOverHint" xml:space="preserve"><value>Tính bằng tấn. Để trống nếu không giới hạn.</value></data>
+  <data name="OffsetCarryOverCancelledLine" xml:space="preserve"><value>Cuối năm đã huỷ {0} tín chỉ bù trừ của {1}: chỉ được chuyển sang năm sau tối đa {2}.</value></data>
   <data name="AllowancesBankedForTheNextYear" xml:space="preserve"><value>Lưu giữ cho năm sau</value></data>
   <data name="Forfeited" xml:space="preserve"><value>Bị thu hồi</value></data>
   <data name="Shortfall" xml:space="preserve"><value>Thiếu hụt</value></data>

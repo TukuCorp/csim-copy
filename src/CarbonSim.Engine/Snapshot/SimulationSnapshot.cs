@@ -85,7 +85,8 @@ public sealed record ParametersSnapshot(
     bool LinearCapReduction = false,
     IReadOnlyList<decimal>? ForwardVintageShares = null,
     bool AutomaticBanking = true,
-    bool UnlimitedBudget = false);
+    bool UnlimitedBudget = false,
+    decimal? OffsetCarryOverLimit = null);
 
 /// <summary>The growth band a sector's business-as-usual emissions were drawn from.</summary>
 public sealed record SectorBausGrowthSnapshot(string Sector, decimal MinAnnualRate, decimal MaxAnnualRate);
