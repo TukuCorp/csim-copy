@@ -100,6 +100,12 @@ Sign in with the trainer account the operator gives you, then open the console a
 9. At the end of the year press **Halt trading**, then **Close the year**, then **Open the next
    year**.
 10. On the reports page, open each report and download its CSV.
+11. Batch G: on **New exercise**, set a sector **Intensity target** with unit **Yearly output**s
+    and check the player dashboard's carbon intensity card and the System info sector column; set
+    **Share run by bots** to 50 and press **Apply to draft**, then check the first half of the
+    sector's companies are AI; set **Currency code** and sign and check the money figures; open
+    **Server** and check health, build, database size, logs and counts; sign in as a player and
+    check /admin/server turns you away.
 
 ## 6. Known limits (deliberate, please do not file these)
 

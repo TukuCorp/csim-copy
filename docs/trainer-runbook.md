@@ -121,8 +121,17 @@ not have to guess. When you explain the collar from the deck, give it in the cur
      may remove in a year (empty is 100%, the old rule); a project bought past the cap still costs its
      capital but removes no more. **May buy an expired project again** lets a unit buy a project
      again once the earlier one has run its life; off, a project is bought once. **Own projects**
-     opens the unit's own abatement menu, offered beside its sector's (reduction as a fraction of the
-     unit's baseline; a code may not repeat one of the sector's). The AI never buys a project twice.
+    opens the unit's own abatement menu, offered beside its sector's (reduction as a fraction of the
+    unit's baseline; a code may not repeat one of the sector's). The AI never buys a project twice.
+   - **Currency code** and **Currency sign** name the money the exercise is played in; empty
+     boxes keep the host display currency. Every money figure on the player and console screens
+     reads in it.
+   - **Intensity target** on a sector replaces its cake share: tonnes of CO2e per unit of output
+     times each unit's **Yearly output**. Leave both empty for the usual share-based allocation.
+     The loader refuses a target that would leave no allowances to auction in any year.
+   - **Share run by bots** with **Apply to draft** hands the first companies in draft order to
+     the bots; **AI difficulty** on a sector plays its bots sharper or softer than the exercise
+     default. Creating the exercise applies every share that was set but never applied.
 3. Set the seed. The same seed reproduces the same AI behaviour, so pick a fresh one per room and
    write it down.
 4. Check **Let players claim a company** and set the **Access PIN** for the room. Save the
@@ -268,7 +277,8 @@ The clock, the halt and the market switches are on the Controls page (/admin/run
 - **Dashboard** — finance, compliance, the long/short bar, abatement status, a row for each of the
   team's own auction bids (what it bid, what the lot cleared at, what it won and paid) and its own
   trades with the side it was on and what they cost. This is the screen to put on the projector at a
-  debrief.
+  debrief. Where the team's sector has an intensity target, the dashboard also shows the team's
+  carbon intensity (forecast emissions per unit of output) against it.
 - **Abatement** — the MACC shows cost per tonne from left (cheap) to right (dear); the status box
   shows what is building, operating, in profit and complete. The opportunities table reads **over
   the simulation** by default: only the years a project can operate before the last year closes
@@ -316,6 +326,8 @@ The clock, the halt and the market switches are on the Controls page (/admin/run
   (`emissionVariationRange`). A free-allocation schedule (`freeAllocationShareByYear`, one share per
   year) shows this year's share. These four are scenario-file settings; the setup screen does not
   edit them yet.
+  The money reads in the exercise's own currency, and a sector with an intensity target shows it
+  in the sector table.
 
 ## 6. Reports and CSV
 
@@ -323,6 +335,8 @@ The **Live markets** page (/admin/run/{id}/markets) is the trainer's view of the
 trade: the auction of the current quarter, lot by lot, with how many bids it has drawn, from how many
 companies, for how many tonnes and at what best price, then its clearing price; and every exchange
 book with its best bid and offer, last trade, resting orders and this year's trades.
+The **Server** page (/admin/server) is read-only: the host's health, build, database file size,
+recent log lines, and how many exercises are live and saved. It carries no controls.
 
 The **Reports** page (/admin/run/{id}/reports) renders five reports, each with an **Export as CSV**
 link, plus a chart of the yearly average price in each channel, the end-of-year report of any company
@@ -381,4 +395,3 @@ leaderboard as directionally right, and do not present a specific number as the 
 These figures are the ones in tests/CarbonSim.Engine.Tests/Golden/fidelity-golden.md, which the
 suite asserts on every run: if a change moves the seeded run, that file changes and the build says
 so. Read the numbers there rather than trusting this paragraph.
-

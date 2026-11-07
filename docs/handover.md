@@ -120,8 +120,11 @@ tests/CarbonSim.Engine.Tests/Golden/fidelity-golden.md, which the suite asserts 
 **A crash loses the year in progress.** Runs are saved when created and at each year end. A reload
 replays that year; the pending notice queues are not saved, so one auction notice may repeat.
 
-**Single display currency per deployment.** Display.Currency is ambient host state; two languages
-wanting different currencies on one box is not supported (one currency, two languages is).
+**One currency per exercise, not per deployment.** Each run carries its own code and sign
+(`Parameters.CurrencyCode/Symbol`, chosen on setup, defaulting to the host display currency),
+and the run pages render in it (`Components/Shared/RunCurrency.razor`, which scopes
+`Display.Currency` anew on every render). The host setting stays the default for new drafts
+and for pages without a run.
 
 **PostgreSQL is switchable but unexercised.** The provider is chosen in configuration and the model
 scripts as PostgreSQL SQL, but the schema has not been applied to a live server. The shipped
@@ -144,6 +147,11 @@ catalog `MaximumQuantityOfAbatement`, "(%)"), an assumption; a project that woul
 is still sold. Bots never re-implement, whatever the switch. Renaming a sector does not rename its
 growth row or its companies' sector. Forward lots further out than next year get no AI demand (bots
 bid only on the current vintage).
+Setup also covers an intensity target per sector (benchmark tonnes per unit of output times each
+unit's yearly output, replacing the sector cake share), an AI share per sector applied to the draft
+deterministically (first companies in draft order go to the bots) with a per-sector difficulty,
+and the exercise currency. The **Server** page (/admin/server) is read-only: health, build,
+database size, recent log lines and run counts; a player is turned away.
 
 **Manual surrender covers the surrender and the bank.** In a manual exercise a human company sets
 how many allowances and offsets it surrenders and, optionally, the most it banks of what is left
