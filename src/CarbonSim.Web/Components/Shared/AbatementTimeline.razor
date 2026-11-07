@@ -17,7 +17,7 @@
                 <div class="timeline-label">
                     <span class="pill pill-@project.Status.ToLowerInvariant()">@Strings[project.Status]</span>
                     @project.Code @project.Name &middot; @project.UnitName
-                    <span class="muted small">@Strings["Year_X", project.ImplementedIn] &middot; @Display.Tonnes(project.AnnualReduction) t &middot; @Display.Money(project.UpfrontCost)</span>
+                    <span class="muted small">@Strings["Year_X", project.ImplementedIn] &middot; @Display.Tonnes(project.AnnualReduction) @Strings["TonnesShort"] &middot; @Display.Money(project.UpfrontCost)</span>
                 </div>
                 <div class="timeline-bar" role="img" aria-label="@Description(project)">
                     @foreach (AbatementPhaseView phase in project.Phases)

@@ -37,6 +37,7 @@ a launch profile). The keys a trainer cares about:
 | EmailSender | Log writes reset codes to the log; InMemory keeps them in the process. |
 | DisplayCurrency | USD (the engine's own unit, what the deck quotes) or VND. |
 | VndPerUsd | How many dong one internal unit is worth when DisplayCurrency is VND. |
+| TranslationOverridesFile | The JSON file of host translation overrides. Empty keeps the default, App_Data/translation-overrides.json under the content root. |
 | StartDemoSimulation | Development only: starts the configured scenario at boot so the host has a live run to look at. Leave it off in the room. |
 
 A training deployment that shows money in dong sets, for example:
@@ -271,6 +272,10 @@ The clock, the halt and the market switches are on the Controls page (/admin/run
   for an agenda that brings the markets in one at a time. Closing a market cancels every order or
   offer resting in it and hands back what it had set aside; the players' menu drops the entry at
   once. The bots stop trading there too.
+- **Translations** — lists every screen string in English and Vietnamese. Type a replacement for
+  this host and it shows on every screen at once, with no restart; clearing it brings the shipped
+  wording back. The players' **Glossary** (also in their menu) defines the exercise's terms —
+  allowance, offset, cap, auction, surrender and the rest — in both languages.
 
 ## 5. What to point out on the player screens
 

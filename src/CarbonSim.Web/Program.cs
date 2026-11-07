@@ -11,13 +11,16 @@ using CarbonSim.Web.Components;
 using CarbonSim.Web.Components.Shared;
 using CarbonSim.Web.Endpoints;
 using CarbonSim.Web.Infrastructure;
+using CarbonSim.Web.Localization;
 using CarbonSim.Web.Player;
+using CarbonSim.Web.Resources;
 using CarbonSim.Web.Simulations;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
+using Microsoft.Extensions.Localization;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
@@ -140,6 +143,12 @@ builder.Services.AddSingleton(new AdminContextOptions { RefreshInterval = TimeSp
 builder.Services.AddHostedService<AdminAccountSeeder>();
 
 builder.Services.AddLocalization();
+// The trainer's translation overrides lay over the shipped resources, so a saved value is what
+// every screen reads from the next render, with no restart.
+builder.Services.AddSingleton<TranslationOverrideService>();
+builder.Services.AddSingleton<IStringLocalizer<SharedStrings>>(provider => new OverrideStringLocalizer(
+    new StringLocalizer<SharedStrings>(provider.GetRequiredService<IStringLocalizerFactory>()),
+    provider.GetRequiredService<TranslationOverrideService>()));
 builder.Services.AddAntiforgery();
 builder.Services.Configure<RequestLocalizationOptions>(options =>
 {

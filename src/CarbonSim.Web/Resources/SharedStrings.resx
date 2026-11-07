@@ -623,4 +623,65 @@
   <data name="ExerciseDefault" xml:space="preserve"><value>Exercise default</value></data>
   <data name="CarbonIntensity" xml:space="preserve"><value>Carbon intensity</value></data>
   <data name="CarbonIntensityTarget" xml:space="preserve"><value>Intensity target</value></data>
+  <!-- i18n: bypass sweep (item 1). One block so the lanes merge cleanly. -->
+  <data name="AbatementOptionLabel" xml:space="preserve"><value>{0} {1} (cost {2}, -{3} t/yr)</value></data>
+  <data name="TonnesShort" xml:space="preserve"><value>t</value></data>
+  <data name="DurationHours" xml:space="preserve"><value>{0}h {1}m {2}s</value></data>
+  <data name="DurationMinutes" xml:space="preserve"><value>{0}m {1:D2}s</value></data>
+  <data name="NotFound" xml:space="preserve"><value>Nothing is here.</value></data>
+  <!-- i18n: translations console page (item 3a, admin #39). One block so the lanes merge cleanly. -->
+  <data name="AdminTranslations" xml:space="preserve"><value>Translations</value></data>
+  <data name="TranslationsHint" xml:space="preserve"><value>Overrides apply to this host immediately, without a restart.</value></data>
+  <data name="TranslationsSearch" xml:space="preserve"><value>Search</value></data>
+  <data name="TranslationsKey" xml:space="preserve"><value>Key</value></data>
+  <data name="TranslationsOverride" xml:space="preserve"><value>This host's override (EN / VI)</value></data>
+  <data name="TranslationsSave" xml:space="preserve"><value>Save</value></data>
+  <data name="TranslationsClear" xml:space="preserve"><value>Clear</value></data>
+  <data name="TranslationsSaved" xml:space="preserve"><value>Saved.</value></data>
+  <!-- i18n: player glossary (item 3b, admin #39). Our own definitions of the domain vocabulary. -->
+  <data name="Glossary" xml:space="preserve"><value>Glossary</value></data>
+  <data name="GlossaryTerm_Allowance" xml:space="preserve"><value>Allowance</value></data>
+  <data name="Glossary_Allowance" xml:space="preserve"><value>A permit to emit one tonne of carbon dioxide in a stated year (its vintage). A company surrenders one allowance, or one offset within its limit, for each tonne it emitted.</value></data>
+  <data name="GlossaryTerm_Offset" xml:space="preserve"><value>Offset</value></data>
+  <data name="Glossary_Offset" xml:space="preserve"><value>A credit from an emission-reduction project outside the capped sectors. It surrenders like an allowance, but only up to the exercise's offset usage limit, and it carries no vintage.</value></data>
+  <data name="GlossaryTerm_Cap" xml:space="preserve"><value>Cap</value></data>
+  <data name="Glossary_Cap" xml:space="preserve"><value>The total tonnes the exercise may emit in a year. It falls every year, so the room the market shares out shrinks.</value></data>
+  <data name="GlossaryTerm_FreeAllocation" xml:space="preserve"><value>Free allocation</value></data>
+  <data name="Glossary_FreeAllocation" xml:space="preserve"><value>Allowances handed to companies for free at the start of a year, as a share of their recent emissions. The rest must be bought or abated.</value></data>
+  <data name="GlossaryTerm_BauGrowth" xml:space="preserve"><value>BAU growth</value></data>
+  <data name="Glossary_BauGrowth" xml:space="preserve"><value>How much a unit's emissions would rise each year with no abatement. The trainer sets it as a band per sector.</value></data>
+  <data name="GlossaryTerm_ComplianceObligation" xml:space="preserve"><value>Compliance obligation</value></data>
+  <data name="Glossary_ComplianceObligation" xml:space="preserve"><value>What a company must surrender at year end: its actual emissions minus the allowances and offsets it hands in. Anything uncovered draws the penalty.</value></data>
+  <data name="GlossaryTerm_LongPosition" xml:space="preserve"><value>Long position</value></data>
+  <data name="Glossary_LongPosition" xml:space="preserve"><value>Holding more instruments than the obligation needs. A long company can sell the surplus or bank it.</value></data>
+  <data name="GlossaryTerm_ShortPosition" xml:space="preserve"><value>Short position</value></data>
+  <data name="Glossary_ShortPosition" xml:space="preserve"><value>Owing more tonnes than the company holds. A short company must buy, abate or face the penalty.</value></data>
+  <data name="GlossaryTerm_Abatement" xml:space="preserve"><value>Abatement</value></data>
+  <data name="Glossary_Abatement" xml:space="preserve"><value>A project that cuts a unit's emissions by a fixed tonnage each year once built: upfront cost, yearly reduction, build time and lifetime.</value></data>
+  <data name="GlossaryTerm_Macc" xml:space="preserve"><value>Marginal abatement cost (MACC)</value></data>
+  <data name="Glossary_Macc" xml:space="preserve"><value>Every open project as a bar, cheapest first. It shows what the next tonne saved costs.</value></data>
+  <data name="GlossaryTerm_Auction" xml:space="preserve"><value>Auction</value></data>
+  <data name="Glossary_Auction" xml:space="preserve"><value>The government's sealed-bid sale of allowances, several times a year at one uniform clearing price, with a floor and a ceiling.</value></data>
+  <data name="GlossaryTerm_Exchange" xml:space="preserve"><value>Exchange</value></data>
+  <data name="Glossary_Exchange" xml:space="preserve"><value>The secondary market where companies trade allowances and offsets with limit, market and stop orders through the year.</value></data>
+  <data name="GlossaryTerm_Otc" xml:space="preserve"><value>OTC</value></data>
+  <data name="Glossary_Otc" xml:space="preserve"><value>Over the counter: a seller names a buyer unit, product, price and volume directly. Bots never appear as counterparties.</value></data>
+  <data name="GlossaryTerm_Surrender" xml:space="preserve"><value>Surrender</value></data>
+  <data name="Glossary_Surrender" xml:space="preserve"><value>Handing allowances and offsets to the government at year end to cover the year's emissions.</value></data>
+  <data name="GlossaryTerm_Banking" xml:space="preserve"><value>Banking</value></data>
+  <data name="Glossary_Banking" xml:space="preserve"><value>Carrying unused allowances into the next year, within the banking limit.</value></data>
+  <data name="GlossaryTerm_Penalty" xml:space="preserve"><value>Penalty</value></data>
+  <data name="Glossary_Penalty" xml:space="preserve"><value>The price of falling short: a cash charge for each uncovered tonne plus the missing allowances debited, set by the trainer.</value></data>
+  <data name="GlossaryTerm_MarginalCost" xml:space="preserve"><value>Marginal cost of compliance</value></data>
+  <data name="Glossary_MarginalCost" xml:space="preserve"><value>What one more tonne of cover costs at the margin; the figure the leaderboard ranks companies by.</value></data>
+  <data name="GlossaryTerm_TradingSystem" xml:space="preserve"><value>Trading system</value></data>
+  <data name="Glossary_TradingSystem" xml:space="preserve"><value>One emissions trading scheme inside the exercise: its cap path, sectors, companies and market rules.</value></data>
+  <data name="GlossaryTerm_Unit" xml:space="preserve"><value>Unit</value></data>
+  <data name="Glossary_Unit" xml:space="preserve"><value>An emitting facility, a power plant, a factory or a building: the level that abates, trades and surrenders.</value></data>
+  <data name="GlossaryTerm_Company" xml:space="preserve"><value>Company</value></data>
+  <data name="Glossary_Company" xml:space="preserve"><value>The player: one or more units managed as one account, with one cash balance and one compliance position.</value></data>
+  <data name="GlossaryTerm_AiUnit" xml:space="preserve"><value>AI unit</value></data>
+  <data name="Glossary_AiUnit" xml:space="preserve"><value>A unit run by a bot rather than a person, marked on the screens so players know it trades on rules.</value></data>
+  <data name="GlossaryTerm_Administrator" xml:space="preserve"><value>Administrator</value></data>
+  <data name="Glossary_Administrator" xml:space="preserve"><value>The trainer's console: it sets up the exercise, drives the clock and watches every market.</value></data>
 </root>

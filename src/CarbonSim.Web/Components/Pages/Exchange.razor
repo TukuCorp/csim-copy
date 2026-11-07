@@ -133,7 +133,7 @@ else
                     <ul class="settings" id="last-trades">
                         @foreach (TradeRow trade in selected.RecentTrades)
                         {
-                            <li>@Strings["Year_X", trade.Year] &middot; @Display.VirtualDate(trade.AtYearOffset, view.System.YearLength) &middot; @Display.Price(trade.Price) &middot; @Display.Tonnes(trade.Volume) t</li>
+                            <li>@Strings["Year_X", trade.Year] &middot; @Display.VirtualDate(trade.AtYearOffset, view.System.YearLength) &middot; @Display.Price(trade.Price) &middot; @Display.Tonnes(trade.Volume) @Strings["TonnesShort"]</li>
                         }
                     </ul>
                 }

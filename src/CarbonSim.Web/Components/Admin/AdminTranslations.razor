@@ -1,0 +1,122 @@
+@page "/admin/translations"
+@layout AdminLayout
+@using CarbonSim.Web.Localization
+@inject IStringLocalizer<SharedStrings> Strings
+@inject TranslationOverrideService Overrides
+
+<PageTitle>@Strings["AdminTranslations"]</PageTitle>
+<h1>@Strings["AdminTranslations"]</h1>
+<p class="muted">@Strings["TranslationsHint"]</p>
+
+<div class="cards">
+    <section class="card wide" tabindex="0">
+        <label for="translations-search">
+            @Strings["TranslationsSearch"]
+            <input id="translations-search" type="text" @bind="_filter" @bind:event="oninput" />
+        </label>
+        <table class="grid" id="translations-table">
+            <thead>
+                <tr>
+                    <th>@Strings["TranslationsKey"]</th>
+                    <th>@Strings["English"]</th>
+                    <th>@Strings["Vietnamese"]</th>
+                    <th>@Strings["TranslationsOverride"]</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (TranslationEntry entry in Filtered())
+                {
+                    <tr>
+                        <td>@entry.Key</td>
+                        <td>@entry.English</td>
+                        <td>@entry.Vietnamese</td>
+                        <td>
+                            <label class="sr-only" for="translate-en-@entry.Key">@Strings["English"]</label>
+                            <input id="translate-en-@entry.Key" type="text" value="@Edit(entry.Key).English" @onchange="e => Edit(entry.Key).English = e.Value?.ToString() ?? string.Empty" />
+                            <label class="sr-only" for="translate-vi-@entry.Key">@Strings["Vietnamese"]</label>
+                            <input id="translate-vi-@entry.Key" type="text" value="@Edit(entry.Key).Vietnamese" @onchange="e => Edit(entry.Key).Vietnamese = e.Value?.ToString() ?? string.Empty" />
+                        </td>
+                        <td>
+                            <button class="button ghost small-button" id="translate-save-@entry.Key" @onclick="() => SaveAsync(entry.Key)">@Strings["TranslationsSave"]</button>
+                            <button class="button ghost small-button" id="translate-clear-@entry.Key" @onclick="() => ClearAsync(entry.Key)">@Strings["TranslationsClear"]</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        @if (_notice is { } notice)
+        {
+            <p class="notice @(notice.IsError ? "notice-error" : "notice-status")" id="translations-notice" role="status">@notice.Text</p>
+        }
+    </section>
+</div>
+
+@code {
+    private string _filter = string.Empty;
+
+    private readonly Dictionary<string, EditRow> _edits = new(StringComparer.Ordinal);
+
+    private ConsoleNotice? _notice;
+
+    /// <summary>What the trainer typed for one key, in both languages.</summary>
+    private sealed class EditRow
+    {
+        public string English { get; set; } = string.Empty;
+
+        public string Vietnamese { get; set; } = string.Empty;
+    }
+
+    private sealed record ConsoleNotice(string Text, bool IsError);
+
+    private IReadOnlyList<TranslationEntry> Filtered()
+    {
+        IReadOnlyList<TranslationEntry> entries = Overrides.Entries();
+
+        if (string.IsNullOrWhiteSpace(_filter))
+        {
+            return entries;
+        }
+
+        return [.. entries.Where(entry =>
+            entry.Key.Contains(_filter, StringComparison.OrdinalIgnoreCase)
+            || entry.English.Contains(_filter, StringComparison.OrdinalIgnoreCase)
+            || entry.Vietnamese.Contains(_filter, StringComparison.OrdinalIgnoreCase))];
+    }
+
+    private EditRow Edit(string key)
+    {
+        if (!_edits.TryGetValue(key, out EditRow? row))
+        {
+            TranslationEntry entry = Overrides.Entries().First(entry => entry.Key == key);
+            row = new EditRow { English = entry.OverrideEnglish ?? string.Empty, Vietnamese = entry.OverrideVietnamese ?? string.Empty };
+            _edits[key] = row;
+        }
+
+        return row;
+    }
+
+    private async Task SaveAsync(string key)
+    {
+        try
+        {
+            EditRow row = Edit(key);
+            await Overrides.SetAsync(key, "en", row.English);
+            await Overrides.SetAsync(key, "vi", row.Vietnamese);
+            _edits.Remove(key);
+            _notice = new ConsoleNotice(Strings["TranslationsSaved"], IsError: false);
+        }
+        catch (ArgumentException exception)
+        {
+            _notice = new ConsoleNotice(exception.Message, IsError: true);
+        }
+    }
+
+    private async Task ClearAsync(string key)
+    {
+        await Overrides.ClearAsync(key, "en");
+        await Overrides.ClearAsync(key, "vi");
+        _edits.Remove(key);
+        _notice = new ConsoleNotice(Strings["TranslationsSaved"], IsError: false);
+    }
+}
