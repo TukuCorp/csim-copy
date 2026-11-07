@@ -122,6 +122,18 @@ public sealed class AdminScreensTests : AdminScreenTestContext
     }
 
     [Fact]
+    public void The_price_report_draws_a_chart_of_the_yearly_averages()
+    {
+        IRenderedComponent<AdminReports> page = RenderComponent<AdminReports>(parameters => parameters
+            .AddCascadingValue(Snapshot)
+            .Add(component => component.SimulationId, SimulationId));
+
+        page.Markup.Should().Contain(Localizer(Services)["AdminPriceReport"].Value);
+        RecordingCharts charts = (RecordingCharts)Services.GetRequiredService<Player.ICharts>();
+        charts.Options.Should().ContainSingle("the average-price table carries a chart beside it");
+    }
+
+    [Fact]
     public void The_reports_say_which_period_each_cost_and_volume_covers()
     {
         // The company report's costs are the year in play while the leaderboard beside it is the whole
