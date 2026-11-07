@@ -30,7 +30,7 @@ public sealed class ShellTests : ScreenTestContext
         layout.Markup.Should().Contain("Simulation progress");
         layout.Markup.Should().Contain("Section progress");
         layout.Markup.Should().Contain("Allowance auction");
-        layout.FindAll("nav.nav a").Should().HaveCount(11);
+        layout.FindAll("nav.nav a").Should().HaveCount(12, "the eleven run screens plus the glossary");
     }
 
     [Fact]

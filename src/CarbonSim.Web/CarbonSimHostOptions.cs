@@ -115,4 +115,11 @@ public sealed class CarbonSimHostOptions
 
     /// <summary>How many dong one internal (US dollar) unit is worth when the display is VND.</summary>
     public decimal VndPerUsd { get; set; } = CurrencyDisplay.DefaultVndPerUsd;
+
+    /// <summary>
+    /// Where the trainer's translation overrides live: a JSON file of the shape
+    /// <c>{"en": {"Key": "value"}, "vi": {...}}</c>. Empty keeps the default,
+    /// <c>App_Data/translation-overrides.json</c> under the content root.
+    /// </summary>
+    public string TranslationOverridesFile { get; set; } = string.Empty;
 }

@@ -7,7 +7,8 @@ namespace CarbonSim.Web.Tests;
 /// A key with a missing or English-identical Vietnamese value quietly shows English to a
 /// Vietnamese reader, which is exactly the failure the language switch is meant to prevent. The
 /// allow-list holds the entries that honestly read the same in both languages: the product name,
-/// the loanword, the bot code, the language names in their own language, and the tonne unit.
+/// the loanword, the bot code, the language names in their own language, the tonne unit, and
+/// the OTC market code.
 /// </summary>
 public sealed class VietnameseCompletenessTests
 {
@@ -19,6 +20,7 @@ public sealed class VietnameseCompletenessTests
         "English",
         "Vietnamese",
         "TonnesShort",
+        "GlossaryTerm_Otc",
     };
 
     [Fact]

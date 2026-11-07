@@ -1,0 +1,48 @@
+@page "/glossary"
+@inject IStringLocalizer<SharedStrings> Strings
+
+<PageTitle>@Strings["Glossary"]</PageTitle>
+<h1>@Strings["Glossary"]</h1>
+
+<div class="cards">
+    <section class="card wide" tabindex="0">
+        <dl class="metrics" id="glossary-terms">
+            @foreach (string term in Terms)
+            {
+                <div>
+                    <dt>@Strings[$"GlossaryTerm_{term}"]</dt>
+                    <dd>@Strings[$"Glossary_{term}"]</dd>
+                </div>
+            }
+        </dl>
+    </section>
+</div>
+
+@code {
+    /// <summary>Every term of the domain vocabulary in CLAUDE.md, in the order it is introduced.</summary>
+    private static readonly string[] Terms =
+    [
+        "Allowance",
+        "Offset",
+        "Cap",
+        "FreeAllocation",
+        "BauGrowth",
+        "ComplianceObligation",
+        "LongPosition",
+        "ShortPosition",
+        "Abatement",
+        "Macc",
+        "Auction",
+        "Exchange",
+        "Otc",
+        "Surrender",
+        "Banking",
+        "Penalty",
+        "MarginalCost",
+        "TradingSystem",
+        "Unit",
+        "Company",
+        "AiUnit",
+        "Administrator",
+    ];
+}
