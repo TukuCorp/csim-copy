@@ -67,6 +67,8 @@ Work through these over the session. Note anything that surprised you.
 - [ ] Open the OTC counterparty list and check that no AI unit is in it.
 - [ ] On the Abatement screen, switch between the simulation and lifetime views and compare a project's cost per tonne.
 - [ ] Place an exchange order with Immediate or cancel ticked against a thin book, and check that what did not fill is not left resting.
+- [ ] Untick partial fills, place an order the book cannot fill whole, and check that it rests until a single counterparty takes it (tick Immediate or cancel as well and it should be killed instead).
+- [ ] Send one OTC offer to two companies; have one accept, then check that the other sees it under "Offers I missed".
 - [ ] After the first year closes, read your company's end-of-year report on Company management and check that the lines add up to the change in capital.
 - [ ] On the Leaderboard, switch to Year 1 and filter by your sector.
 - [ ] Switch to Tiếng Việt and type a price the Vietnamese way (for example 120,25).

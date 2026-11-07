@@ -283,12 +283,16 @@ The clock, the halt and the market switches are on the Controls page (/admin/run
   dashed line; the summary has a row per product, offsets included, with the exchange's bid, last and
   offer and the product's last OTC deal, so the offset discount reads straight off it. The top of the
   book, the last ten trades, and the order form sit beside it. The order form has the original's two
-  flags: **Partial fills accepted** (on by default; off means fill the whole order at once or not at
-  all) and **Immediate or cancel** (take what crosses now and drop the rest instead of resting it). The top bar's last trade is the
+  flags: **Partial fills accepted** (on by default; off means one counterparty must take the whole
+  order, and the order waits on the book until one can) and **Immediate or cancel** (take what crosses
+  now and drop the rest instead of resting it; with partial fills off it kills an order that cannot be
+  filled whole at once). The top bar's last trade is the
   latest deal in either market, so an OTC deal shows there too.
-- **OTC market** — offers waiting for an answer and the team's own offers; the product list says how
-  much of each product the team has free to offer. Offers go to other people only: AI units are not
-  in the counterparty list, and an offer addressed to one is refused.
+- **OTC market** — offers waiting for an answer, the team's own offers and the offers it missed. The
+  partner picker takes one or several units: the first to accept takes the whole offer, and the other
+  partners see it marked as missed. The product list says how much of each product the team has free
+  to offer. Offers go to other people only: AI units are not in the counterparty list, and an offer
+  addressed to one is refused.
 - **Allowance auction history** — once an auction has cleared, how much of it was filled and how
   many bids it drew (kept back while the auction is open, because the bids are sealed).
 - **Company management** — the end-of-year company report: the capital each year opened with, its
@@ -316,6 +320,11 @@ The clock, the halt and the market switches are on the Controls page (/admin/run
   (`emissionVariationRange`). A free-allocation schedule (`freeAllocationShareByYear`, one share per
   year) shows this year's share. These four are scenario-file settings; the setup screen does not
   edit them yet.
+  Three more settings appear only when they are used: the offsets a company may carry out of a year
+  (`offsetCarryOverLimit`; any excess is cancelled at the year end and announced in Messages), the
+  share of each year's volume withheld from the auction schedule (`governmentReservePercent`, also a
+  row in the system report as "allowances withheld for the reserve"), and the share of the reserve
+  offered again at the next auction (`governmentReserveToAuctionPercent`).
 
 ## 6. Reports and CSV
 
@@ -381,4 +390,3 @@ leaderboard as directionally right, and do not present a specific number as the 
 These figures are the ones in tests/CarbonSim.Engine.Tests/Golden/fidelity-golden.md, which the
 suite asserts on every run: if a change moves the seeded run, that file changes and the build says
 so. Read the numbers there rather than trusting this paragraph.
-
