@@ -176,6 +176,49 @@ public sealed class StubAdminSession : IAdminSession
 
     public Task<ServerStatusView?> ServerStatusAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult(Administrator ? ServerStatus : null);
+
+    /// <summary>The console's currency list, kept in step by the stub so a page sees what it changed.</summary>
+    public IReadOnlyList<AdminCurrencyView>? Currencies { get; set; } =
+    [
+        new AdminCurrencyView("USD", "$", 2, true),
+        new AdminCurrencyView("VND", "\u20AB", 0, false),
+    ];
+
+    public Task<IReadOnlyList<AdminCurrencyView>?> CurrenciesAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult(Administrator ? Currencies : null);
+
+    public Task AddCurrencyAsync(string code, string symbol, int decimals, CancellationToken cancellationToken = default)
+    {
+        Actions.Add(FormattableString.Invariant($"add-currency:{code}:{symbol}:{decimals}"));
+        Currencies = [.. Currencies ?? [], new AdminCurrencyView(code, symbol, decimals, false)];
+        return Task.CompletedTask;
+    }
+
+    public Task UpdateCurrencyAsync(string code, string symbol, int decimals, CancellationToken cancellationToken = default)
+    {
+        Actions.Add(FormattableString.Invariant($"update-currency:{code}:{symbol}:{decimals}"));
+        Currencies =
+        [
+            .. (Currencies ?? []).Select(currency => currency.Code == code
+                ? currency with { Symbol = symbol, Decimals = decimals }
+                : currency),
+        ];
+        return Task.CompletedTask;
+    }
+
+    public Task RemoveCurrencyAsync(string code, CancellationToken cancellationToken = default)
+    {
+        AdminCurrencyView currency = (Currencies ?? []).Single(candidate => candidate.Code == code);
+
+        if (currency.InUse)
+        {
+            throw new InvalidOperationException($"{code} is in use by a saved or live run, so it cannot be removed.");
+        }
+
+        Actions.Add($"remove-currency:{code}");
+        Currencies = [.. (Currencies ?? []).Where(candidate => candidate.Code != code)];
+        return Task.CompletedTask;
+    }
 }
 
 /// <summary>
@@ -190,6 +233,14 @@ public abstract class AdminScreenTestContext : TestContext
 
         Services.AddLocalization();
         Services.AddSingleton<IAdminSession>(Session);
+        // The setup screen offers the console's currencies, and the translations page reads and
+        // writes the glossary, so a console screen test has both, each on its own scratch file.
+        Services.AddSingleton(new CarbonSim.Web.Currency.ExerciseCurrencyCatalog(
+            new TestHostEnvironment(Path.GetTempPath()),
+            new CarbonSim.Web.CarbonSimHostOptions
+            {
+                CurrenciesFile = Path.Combine(Path.GetTempPath(), "carbonsim-console-tests", $"currencies-{Guid.NewGuid():N}.json"),
+            }));
         // The console's reports carry a price chart, as the player's screens do.
         Services.AddSingleton<ICharts>(new RecordingCharts());
         Services.AddSingleton(new AdminContextOptions { RefreshInterval = null });

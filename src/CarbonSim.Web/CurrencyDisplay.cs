@@ -24,13 +24,15 @@ public sealed class CurrencyDisplay
         Code = Normalise(code);
         VndPerUsd = vndPerUsd;
         Symbol = Code == Vnd ? "\u20AB" : "$";
+        Decimals = Code == Vnd ? 0 : 2;
     }
 
-    private CurrencyDisplay(string code, string symbol)
+    private CurrencyDisplay(string code, string symbol, int decimals)
     {
         Code = code;
         Symbol = symbol;
         VndPerUsd = 1m;
+        Decimals = decimals;
     }
 
     /// <summary>What a host that says nothing about currency shows.</summary>
@@ -42,6 +44,9 @@ public sealed class CurrencyDisplay
     /// <summary>The sign the setup shows beside the code; empty means the code stands on its own.</summary>
     public string Symbol { get; }
 
+    /// <summary>How many decimals a price per tonne carries: the console's setting for the currency.</summary>
+    public int Decimals { get; }
+
     /// <summary>How many dong one internal (US dollar) unit is worth.</summary>
     public decimal VndPerUsd { get; }
 
@@ -52,13 +57,15 @@ public sealed class CurrencyDisplay
     /// currency, so nothing converts; the host dollar/dong conversion stays a display choice
     /// for runs that still play in dollars.
     /// </summary>
-    public static CurrencyDisplay ForExercise(string? code, string? symbol)
+    public static CurrencyDisplay ForExercise(string? code, string? symbol, int? decimals = null)
     {
         string trimmed = code?.Trim() ?? string.Empty;
+        string resolved = string.IsNullOrEmpty(trimmed) ? Usd : trimmed;
 
         return new CurrencyDisplay(
-            string.IsNullOrEmpty(trimmed) ? Usd : trimmed,
-            symbol?.Trim() ?? string.Empty);
+            resolved,
+            symbol?.Trim() ?? string.Empty,
+            decimals ?? (string.Equals(resolved, Vnd, StringComparison.OrdinalIgnoreCase) ? 0 : 2));
     }
 
     /// <summary>Turns an engine amount into the number a screen shows.</summary>
@@ -75,7 +82,7 @@ public sealed class CurrencyDisplay
     public string Money2(decimal internalAmount) => Text(internalAmount, "N2");
 
     /// <summary>A price per tonne with its code: cents in dollars, whole dong in dong.</summary>
-    public string Price(decimal internalAmount) => Text(internalAmount, IsVnd ? "N0" : "N2");
+    public string Price(decimal internalAmount) => Text(internalAmount, "N" + Decimals.ToString(CultureInfo.InvariantCulture));
 
     /// <summary>USD or VND; anything else is a configuration mistake the host reports.</summary>
     public static bool IsKnown(string? code) =>

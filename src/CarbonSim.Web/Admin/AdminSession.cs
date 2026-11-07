@@ -9,6 +9,7 @@ using CarbonSim.Engine.Market;
 using CarbonSim.Engine.Market.Exchange;
 using CarbonSim.Engine.Reporting;
 using CarbonSim.Engine.Run;
+using CarbonSim.Web.Currency;
 using CarbonSim.Web.Player;
 using CarbonSim.Web.Simulations;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -36,6 +37,7 @@ public sealed class AdminSession : IAdminSession
     private readonly IHttpContextAccessor? _httpContextAccessor;
 
     private readonly ServerLogStore? _logs;
+    private readonly ExerciseCurrencyCatalog _currencies;
 
     public AdminSession(
         SimulationRegistry runs,
@@ -46,7 +48,8 @@ public sealed class AdminSession : IAdminSession
         CarbonSimHostOptions options,
         IHostEnvironment environment,
         IHttpContextAccessor? httpContextAccessor = null,
-        ServerLogStore? logs = null)
+        ServerLogStore? logs = null,
+        ExerciseCurrencyCatalog? currencies = null)
     {
         _runs = runs ?? throw new ArgumentNullException(nameof(runs));
         _driver = driver ?? throw new ArgumentNullException(nameof(driver));
@@ -57,6 +60,7 @@ public sealed class AdminSession : IAdminSession
         _environment = environment ?? throw new ArgumentNullException(nameof(environment));
         _httpContextAccessor = httpContextAccessor;
         _logs = logs;
+        _currencies = currencies ?? new ExerciseCurrencyCatalog(environment, options);
     }
 
     public async Task<bool> IsAdministratorAsync(CancellationToken cancellationToken = default)
@@ -413,6 +417,74 @@ public sealed class AdminSession : IAdminSession
             DateTimeOffset.UtcNow);
     }
 
+    /// <summary>
+    /// The currencies the setup may play an exercise in, with the ones a run already uses marked: a
+    /// currency in use is the one thing the console refuses to remove (admin #38).
+    /// </summary>
+    public async Task<IReadOnlyList<AdminCurrencyView>?> CurrenciesAsync(CancellationToken cancellationToken = default)
+    {
+        if (!await IsAdministratorAsync(cancellationToken).ConfigureAwait(false))
+        {
+            return null;
+        }
+
+        IReadOnlySet<string> inUse = await CurrenciesInUseAsync(cancellationToken).ConfigureAwait(false);
+
+        return
+        [
+            .. _currencies.Entries().Select(entry => new AdminCurrencyView(
+                entry.Code,
+                entry.Symbol,
+                entry.Decimals,
+                inUse.Contains(entry.Code))),
+        ];
+    }
+
+    public async Task AddCurrencyAsync(string code, string symbol, int decimals, CancellationToken cancellationToken = default)
+    {
+        await RequireAdministratorAsync().ConfigureAwait(false);
+        await _currencies.AddAsync(code, symbol, decimals).ConfigureAwait(false);
+    }
+
+    public async Task UpdateCurrencyAsync(string code, string symbol, int decimals, CancellationToken cancellationToken = default)
+    {
+        await RequireAdministratorAsync().ConfigureAwait(false);
+        await _currencies.UpdateAsync(code, symbol, decimals).ConfigureAwait(false);
+    }
+
+    public async Task RemoveCurrencyAsync(string code, CancellationToken cancellationToken = default)
+    {
+        await RequireAdministratorAsync().ConfigureAwait(false);
+
+        IReadOnlySet<string> inUse = await CurrenciesInUseAsync(cancellationToken).ConfigureAwait(false);
+
+        await _currencies.RemoveAsync(code, [.. inUse]).ConfigureAwait(false);
+    }
+
+    /// <summary>Every currency a live run or a saved run is played in.</summary>
+    private async Task<IReadOnlySet<string>> CurrenciesInUseAsync(CancellationToken cancellationToken)
+    {
+        HashSet<string> inUse = new(StringComparer.OrdinalIgnoreCase);
+
+        foreach (Guid id in _runs.Ids)
+        {
+            if (_runs.Contains(id))
+            {
+                inUse.Add(await _runs.ReadAsync(id, run => run.Simulation.Rules.CurrencyCode).ConfigureAwait(false));
+            }
+        }
+
+        using IServiceScope scope = _scopes.CreateScope();
+        ISimulationRepository store = scope.ServiceProvider.GetRequiredService<ISimulationRepository>();
+
+        foreach (SimulationSummary summary in await store.ListAsync(cancellationToken).ConfigureAwait(false))
+        {
+            inUse.Add(summary.CurrencyCode);
+        }
+
+        return inUse;
+    }
+
     private static long? DatabaseSizeBytes(CarbonSimHostOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
@@ -595,6 +667,8 @@ public sealed class AdminSession : IAdminSession
                 opportunities)
             {
                 AnnualOutput = unit.AnnualOutput,
+                AllowanceAllotted = simulation.Allocation.Years.Sum(vintage => simulation.Allotments.Allotted(unit, Product.Allowance(vintage))),
+                OffsetAllotted = simulation.Allotments.Allotted(unit, Product.Offset),
             });
         }
 

@@ -122,4 +122,17 @@ public sealed class CarbonSimHostOptions
     /// <c>App_Data/translation-overrides.json</c> under the content root.
     /// </summary>
     public string TranslationOverridesFile { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Where the currencies the setup screen offers live: a JSON list of code, sign and decimals.
+    /// Empty keeps the default, <c>App_Data/currencies.json</c> under the content root.
+    /// </summary>
+    public string CurrenciesFile { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Where the glossary a trainer uploads lives: JSON of each language's terms and definitions.
+    /// Empty keeps the default, <c>App_Data/glossary.json</c> under the content root, and with no
+    /// file the player glossary reads the shipped resources.
+    /// </summary>
+    public string GlossaryFile { get; set; } = string.Empty;
 }

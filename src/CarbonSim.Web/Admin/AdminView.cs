@@ -121,6 +121,10 @@ public sealed record AdminUnitView(
 {
     /// <summary>What the unit produces in a year, or null where no benchmark reads it.</summary>
     public decimal? AnnualOutput { get; init; }
+    /// <summary>Allowances of every vintage this unit's own share of its company's holdings includes.</summary>
+    public decimal AllowanceAllotted { get; init; }
+    /// <summary>Offsets this unit's own share of its company's holdings includes.</summary>
+    public decimal OffsetAllotted { get; init; }
     /// <summary>
     /// How a picker names this unit: the company it belongs to first, and the unit only where its
     /// own name says something the company's does not. A scenario usually names a one-unit company
@@ -302,6 +306,9 @@ public sealed record AdminRunDetail(
 
 /// <summary>What the registration gate currently allows, for the console's setup screen.</summary>
 public sealed record AdminRegistrationView(bool Open, string Pin);
+
+/// <summary>One currency the setup may play an exercise in (catalog <c>AddCurrency</c>).</summary>
+public sealed record AdminCurrencyView(string Code, string Symbol, int Decimals, bool InUse);
 
 /// <summary>The console's whole picture: who is signed in, the runs on offer, one run in detail.</summary>
 public sealed record AdminSnapshot(

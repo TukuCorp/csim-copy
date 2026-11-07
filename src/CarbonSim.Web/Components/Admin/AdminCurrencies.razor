@@ -1,0 +1,167 @@
+@page "/admin/currencies"
+@layout AdminLayout
+@inject IStringLocalizer<SharedStrings> Strings
+@inject IAdminSession Session
+
+<PageTitle>@Strings["AdminCurrencies"]</PageTitle>
+<h1>@Strings["AdminCurrencies"]</h1>
+<p class="muted">@Strings["CurrenciesHint"]</p>
+
+@if (Snapshot is not { IsAdministrator: true })
+{
+    <p class="muted">@Strings["AdminAccessDenied"]</p>
+    <p><a class="button" href="/sign-in">@Strings["SignIn"]</a></p>
+}
+else
+{
+    <div class="cards">
+        <section class="card wide" tabindex="0">
+            <h2>@Strings["AdminCurrencies"]</h2>
+            <table class="grid" id="currency-table">
+                <thead>
+                    <tr>
+                        <th>@Strings["CurrencyCode"]</th>
+                        <th>@Strings["CurrencySymbol"]</th>
+                        <th>@Strings["CurrencyDecimals"]</th>
+                        <th></th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (AdminCurrencyView currency in _rows)
+                    {
+                        <tr>
+                            <td>@currency.Code</td>
+                            <td>
+                                <label class="sr-only" for="currency-symbol-@currency.Code">@Strings["CurrencySymbol"]</label>
+                                <input id="currency-symbol-@currency.Code" type="text" value="@Edit(currency.Code).Symbol" @onchange="e => Edit(currency.Code).Symbol = e.Value?.ToString() ?? string.Empty" />
+                            </td>
+                            <td>
+                                <label class="sr-only" for="currency-decimals-@currency.Code">@Strings["CurrencyDecimals"]</label>
+                                <input id="currency-decimals-@currency.Code" type="number" min="0" max="4" value="@Edit(currency.Code).Decimals" @onchange="e => Edit(currency.Code).Decimals = ParseDecimals(e.Value)" />
+                            </td>
+                            <td>@if (currency.InUse)
+                                {
+                                    <span class="pill" id="currency-in-use-@currency.Code">@Strings["CurrencyInUse"]</span>
+                                }</td>
+                            <td>
+                                <button class="button ghost small-button" id="currency-save-@currency.Code" @onclick="() => SaveAsync(currency.Code)">@Strings["CurrencySave"]</button>
+                                <button class="button ghost small-button" id="currency-remove-@currency.Code" disabled="@currency.InUse" @onclick="() => RemoveAsync(currency.Code)">@Strings["CurrencyRemove"]</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            @if (_notice is { } notice)
+            {
+                <p class="notice @(notice.IsError ? "notice-error" : "notice-status")" id="currency-notice" role="status">@notice.Text</p>
+            }
+        </section>
+
+        <section class="card" tabindex="0">
+            <h2>@Strings["AddCurrency"]</h2>
+            <label for="currency-new-code">
+                @Strings["CurrencyCode"]
+                <input id="currency-new-code" type="text" @bind="_code" />
+            </label>
+            <label for="currency-new-symbol">
+                @Strings["CurrencySymbol"]
+                <input id="currency-new-symbol" type="text" @bind="_symbol" />
+            </label>
+            <label for="currency-new-decimals">
+                @Strings["CurrencyDecimals"]
+                <input id="currency-new-decimals" type="number" min="0" max="4" @bind="_decimals" />
+            </label>
+            <button id="currency-add" class="button" @onclick="AddAsync">@Strings["AddCurrency"]</button>
+        </section>
+    </div>
+}
+
+@code {
+    [CascadingParameter] private AdminSnapshot? Snapshot { get; set; }
+
+    private readonly Dictionary<string, EditRow> _edits = new(StringComparer.OrdinalIgnoreCase);
+
+    private IReadOnlyList<AdminCurrencyView> _rows = [];
+
+    private ConsoleNotice? _notice;
+
+    private string _code = string.Empty;
+    private string _symbol = string.Empty;
+    private int _decimals = 2;
+
+    /// <summary>What the trainer typed for one currency's sign and decimals.</summary>
+    private sealed class EditRow
+    {
+        public string Symbol { get; set; } = string.Empty;
+
+        public int Decimals { get; set; }
+    }
+
+    private sealed record ConsoleNotice(string Text, bool IsError);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await ReloadAsync();
+    }
+
+    private async Task ReloadAsync()
+    {
+        _rows = await Session.CurrenciesAsync() ?? [];
+        _edits.Clear();
+    }
+
+    private EditRow Edit(string code)
+    {
+        if (!_edits.TryGetValue(code, out EditRow? row))
+        {
+            AdminCurrencyView currency = _rows.First(candidate => candidate.Code == code);
+            row = new EditRow { Symbol = currency.Symbol, Decimals = currency.Decimals };
+            _edits[code] = row;
+        }
+
+        return row;
+    }
+
+    private static int ParseDecimals(object? value) =>
+        int.TryParse(value?.ToString(), out int decimals) ? Math.Clamp(decimals, 0, 4) : 2;
+
+    private async Task SaveAsync(string code)
+    {
+        EditRow row = Edit(code);
+
+        await RunAsync(() => Session.UpdateCurrencyAsync(code, row.Symbol, row.Decimals), Strings["CurrencySaved"]);
+    }
+
+    private Task RemoveAsync(string code) =>
+        RunAsync(() => Session.RemoveCurrencyAsync(code), Strings["CurrencyRemoved"]);
+
+    private Task AddAsync() =>
+        RunAsync(
+            async () =>
+            {
+                await Session.AddCurrencyAsync(_code, _symbol, _decimals);
+                _code = string.Empty;
+                _symbol = string.Empty;
+            },
+            Strings["CurrencySaved"]);
+
+    /// <summary>Runs one console action and reports what it did, or why it could not.</summary>
+    private async Task RunAsync(Func<Task> action, string saved)
+    {
+        try
+        {
+            await action();
+            await ReloadAsync();
+            _notice = new ConsoleNotice(saved, IsError: false);
+        }
+        catch (InvalidOperationException)
+        {
+            _notice = new ConsoleNotice(Strings["CurrencyNotRemovable"], IsError: true);
+        }
+        catch (ArgumentException exception)
+        {
+            _notice = new ConsoleNotice(exception.Message, IsError: true);
+        }
+    }
+}

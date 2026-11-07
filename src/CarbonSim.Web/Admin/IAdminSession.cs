@@ -85,4 +85,16 @@ public interface IAdminSession
     Task<string?> CsvAsync(Guid simulationId, string report, CancellationToken cancellationToken = default);
     /// <summary>The host health, version, database size, recent logs and run counts, or null for a caller who is not an administrator.</summary>
     Task<ServerStatusView?> ServerStatusAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>The currencies an exercise may be set to, with the ones a run already plays in, or null for a caller who is not an administrator.</summary>
+    Task<IReadOnlyList<AdminCurrencyView>?> CurrenciesAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Adds a currency the setup may then offer.</summary>
+    Task AddCurrencyAsync(string code, string symbol, int decimals, CancellationToken cancellationToken = default);
+
+    /// <summary>Changes the sign or decimals of a currency already on the list.</summary>
+    Task UpdateCurrencyAsync(string code, string symbol, int decimals, CancellationToken cancellationToken = default);
+
+    /// <summary>Takes a currency off the list; refused while a saved or live run plays in it.</summary>
+    Task RemoveCurrencyAsync(string code, CancellationToken cancellationToken = default);
 }

@@ -1,4 +1,5 @@
 @using CarbonSim.Web
+@using CarbonSim.Web.Currency
 @Scoped
 
 @code {
@@ -11,6 +12,9 @@
     /// <summary>Everything rendered in the run currency.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
+    /// <summary>The console's currency list, where this host has one, for the decimals a price carries.</summary>
+    [Inject] private IServiceProvider Services { get; set; } = default!;
+
     private IDisposable? _scope;
 
     /// <summary>
@@ -22,7 +26,8 @@
     private RenderFragment Scoped => builder =>
     {
         _scope?.Dispose();
-        _scope = Display.UseCurrency(CurrencyDisplay.ForExercise(Code, Symbol));
+        ExerciseCurrencyCatalog? catalog = Services.GetService(typeof(ExerciseCurrencyCatalog)) as ExerciseCurrencyCatalog;
+        _scope = Display.UseCurrency(CurrencyDisplay.ForExercise(Code, Symbol, catalog?.Find(Code)?.Decimals));
         builder.AddContent(0, ChildContent);
     };
 
