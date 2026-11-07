@@ -304,4 +304,24 @@ public sealed class FeedbackScreensTests : ScreenTestContext
 
     private void Navigate(string address) =>
         Services.GetRequiredService<NavigationManager>().NavigateTo(address);
+
+    [Fact]
+    public async Task The_auction_ended_alert_finds_the_player_on_another_screen()
+    {
+        // The ended-auction alert lives in the shell, not on the auction page, so a player reading
+        // the exchange still learns what the auction did.
+        Navigate($"/run/{SimulationId:D}/exchange");
+
+        IRenderedComponent<MainLayout> layout = RenderComponent<MainLayout>(parameters => parameters
+            .Add(component => component.Body, (RenderFragment)(_ => { })));
+        PlayerContext context = Services.GetRequiredService<PlayerContext>();
+
+        layout.FindAll(".alert").Should().BeEmpty("what had cleared before the screen opened is not news");
+
+        AuctionView second = View.Auctions[0] with { Sequence = 2, MyBids = [new MyBidView(1, 120m, 30_000m, 30_000m, 3_300_000m)] };
+        View = View with { Auctions = [View.Auctions[0], second] };
+        await layout.InvokeAsync(context.RefreshAsync);
+
+        layout.Find(".alert").TextContent.Should().Contain("30,000");
+    }
 }
