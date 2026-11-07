@@ -317,3 +317,12 @@ Golden impact if closed: moves year-1 clearing, needs recalibration either way.
 
 Nothing else is non-MATCH. No MISSING, no MISMATCH, no DIFFERENT remains in any area.
 UNDOC excluded: E14, E16, F6, F10, I5, I7.
+
+## Addendum (coordinator, after the e10 merge)
+
+This recount read swarm/integration one commit before lane e10 merged. E10 is now MATCH:
+`src/CarbonSim.Engine/Bots/ComplianceBot.cs:414` calls `BidForward` (`:425`), with `ForwardShare` 0.30 (`:38`)
+and `ForwardPriceDiscount` 0.10 (`:45`); the three forward-demand tests and all fifteen fidelity envelopes pass
+(Engine 535 on integration). Rules: 99 MATCH + E10 + B3 x 0.5 = 100.5/101 = 99.5%. Overall (99.5 + 100 + 100 + 100) / 4 = 99.9%.
+Stricter reading of console #25 (restart and reset absent by design): console 40.5/41 = 98.8%, overall 99.6%.
+Only B3 (the per-unit allocation factor, kept because removing it breaks the envelopes) is still PARTIAL in the rules.
