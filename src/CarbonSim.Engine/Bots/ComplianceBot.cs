@@ -482,7 +482,14 @@ public sealed class ComplianceBot
             return;
         }
 
-        decimal offsetsWanted = Math.Min(shortfall, pricingOffsetEstimate - offsetsHeld);
+        // A re-opened quoting pass (a rule shock re-arms it) must not bid for the same
+        // offsets twice: the bot's own earlier bid still resting on the book already covers
+        // part of the need. Assumption: only the bot's own resting buys count, not the
+        // market's, since another company's orders are not cover it can surrender (rule L6).
+        decimal restingOffsetBuys = markets.Exchange.Book(Product.Offset).OpenOrders
+            .Where(order => ReferenceEquals(order.Company, _company) && order.Side == OrderSide.Buy)
+            .Sum(order => order.Remaining);
+        decimal offsetsWanted = Math.Min(shortfall, Math.Max(0m, pricingOffsetEstimate - offsetsHeld - restingOffsetBuys));
 
         if (offsetsWanted > 0m)
         {

@@ -439,4 +439,34 @@ public sealed class ComplianceBotTests
         run.Simulation.FindUnit(1).AutoTrade.Should().BeFalse();
         run.Bots.Bots.Select(bot => bot.Company.Name).Should().NotContain("Cong ty Dien luc Binh Minh");
     }
+
+    /// <summary>
+    /// A shock re-opens the bot's quoting pass, and the second offset buy has to count the
+    /// first one still resting on the book: the bot bids for no more offsets than it can
+    /// surrender (rule L6). The allowance side is out of scope here.
+    /// </summary>
+    [Fact]
+    public void A_second_offset_buy_counts_the_one_already_resting()
+    {
+        Run run = Build();
+        Company bot = run.Simulation.FindCompany(3);
+        decimal usable = run.Simulation.Allocation.BausEmissionsFor(bot, 1) * run.Simulation.Rules.OffsetUsageLimit;
+
+        // By minute four every bot has had its quoting pass (12-20% of the year), and nobody
+        // sells offsets, so the first offset bid rests.
+        Advance(run, TimeSpan.FromMinutes(4));
+
+        decimal RestingOffsetBuys() => run.Markets.Exchange.Book(Product.Offset).OpenOrders
+            .Where(order => ReferenceEquals(order.Company, bot) && order.Side == OrderSide.Buy)
+            .Sum(order => order.Remaining);
+
+        RestingOffsetBuys().Should().BeApproximately(usable, 1m, "the first offset bid rests on the book");
+
+        // The regulator moves the collar, which re-opens the quoting pass in the same year.
+        run.Module.ChangeCollar(140m, null);
+        Advance(run, TimeSpan.FromMinutes(2));
+
+        RestingOffsetBuys().Should().BeLessThanOrEqualTo(
+            usable, "a bot bids for no more offsets than it can surrender");
+    }
 }
