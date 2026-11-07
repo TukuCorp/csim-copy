@@ -288,10 +288,13 @@ public sealed class ComplianceBot
             _expectedPrice = lastTrade.Price;
         }
 
-        // The collar is the regulator's word on where a tonne may trade, so it bounds the estimate.
+        // The ceiling is the regulator's word on the most a tonne may cost, so it caps the
+        // estimate. The floor does not: the exchange may trade below it (rule L8), and the
+        // estimate follows what the market just paid. The auction itself still refuses bids
+        // outside the collar.
         Parameters parameters = simulation.Rules;
 
-        _expectedPrice = Math.Clamp(_expectedPrice, parameters.AuctionFloorPrice, parameters.AuctionCeilingPrice);
+        _expectedPrice = Math.Min(_expectedPrice, parameters.AuctionCeilingPrice);
     }
 
     private void Abate(ISystemScope simulation, int year, List<BotAction> actions)

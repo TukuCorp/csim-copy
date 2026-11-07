@@ -469,4 +469,31 @@ public sealed class ComplianceBotTests
         RestingOffsetBuys().Should().BeLessThanOrEqualTo(
             usable, "a bot bids for no more offsets than it can surrender");
     }
+
+    /// <summary>
+    /// The exchange can sit below the auction floor (rule L8): what the bot thinks a tonne is
+    /// worth follows the last trade even there, instead of being clamped back up to the floor.
+    /// The auction itself still refuses bids outside the collar.
+    /// </summary>
+    [Fact]
+    public void The_price_estimate_follows_the_exchange_below_the_floor()
+    {
+        Run run = Build();
+        ComplianceBot bot = run.Bots.Bots.Single();
+        Product vintage1 = Product.Allowance(1);
+
+        // A human sale and a human buy cross inside the band but below the floor, printing a
+        // trade at the resting price of 91.
+        run.Simulation.Ledger.Grant(run.Simulation.FindCompany(1), vintage1, 1_000_000m);
+        Exchange exchange = run.Markets.Exchange;
+        exchange.Place(new OrderRequest(
+            run.Simulation.FindUnit(1), vintage1, OrderSide.Sell, OrderKind.Limit, 10_000m, Price: 91m));
+        exchange.Place(new OrderRequest(
+            run.Simulation.FindUnit(4), vintage1, OrderSide.Buy, OrderKind.Limit, 10_000m, Price: 95m));
+
+        Advance(run, TimeSpan.FromSeconds(30));
+
+        bot.ExpectedAllowancePrice.Should().Be(
+            91m, "the bot values a tonne at what the market just paid, even below the auction floor");
+    }
 }
