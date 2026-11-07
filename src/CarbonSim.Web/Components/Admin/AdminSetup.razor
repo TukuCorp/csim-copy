@@ -3,11 +3,13 @@
 @using CarbonSim.Engine.Bots
 @using CarbonSim.Engine.Domain
 @using CarbonSim.Engine.Scenarios
+@using CarbonSim.Web.Currency
 @inject IStringLocalizer<SharedStrings> Strings
 @inject IAdminSession Session
 @inject AdminContext Context
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
+@inject ExerciseCurrencyCatalog CurrencyCatalog
 
 <PageTitle>@Strings["AdminSetup"]</PageTitle>
 <h1>@Strings["AdminSetup"]</h1>
@@ -243,7 +245,15 @@ else
                    the host display currency the page opened with. *@
                 <div>
                     <dt><label for="setup-currency-code">@Strings["CurrencyCode"]</label></dt>
-                    <dd><input id="setup-currency-code" type="text" placeholder="@Display.Currency.Code" @bind="Draft.Parameters.CurrencyCode" /></dd>
+                    <dd>
+                        @* The console's own list of currencies (admin #38); picking one takes its sign. *@
+                        <select id="setup-currency-code" @bind="Draft.Parameters.CurrencyCode" @bind:after="ApplyCurrency">
+                            @foreach (ExerciseCurrency currency in Currencies())
+                            {
+                                <option value="@currency.Code">@currency.Label</option>
+                            }
+                        </select>
+                    </dd>
                 </div>
                 <div>
                     <dt><label for="setup-currency-symbol">@Strings["CurrencySymbol"]</label></dt>
@@ -545,6 +555,31 @@ else
     private const long MaximumScenarioBytes = 1024 * 1024;
 
     private ScenarioDraft? Draft => _draft;
+
+    /// <summary>
+    /// The currencies the console offers, plus the draft's own code where the list no longer carries
+    /// it, so opening an old draft shows its money rather than silently switching the exercise to
+    /// whichever currency happens to be first.
+    /// </summary>
+    private IReadOnlyList<ExerciseCurrency> Currencies()
+    {
+        IReadOnlyList<ExerciseCurrency> entries = CurrencyCatalog.Entries();
+        string? chosen = Draft?.Parameters.CurrencyCode;
+
+        return chosen is { Length: > 0 } code
+            && entries.All(entry => !string.Equals(entry.Code, code, StringComparison.OrdinalIgnoreCase))
+                ? [.. entries, new ExerciseCurrency(code, Draft?.Parameters.CurrencySymbol ?? string.Empty, 2)]
+                : entries;
+    }
+
+    /// <summary>Takes the sign of the currency the trainer picked; the sign stays editable beside it.</summary>
+    private void ApplyCurrency()
+    {
+        if (Draft is { } draft && CurrencyCatalog.Find(draft.Parameters.CurrencyCode) is { } currency)
+        {
+            draft.Parameters.CurrencySymbol = currency.Symbol;
+        }
+    }
 
     protected override async Task OnInitializedAsync()
     {

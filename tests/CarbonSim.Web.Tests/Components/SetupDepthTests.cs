@@ -50,6 +50,20 @@ public sealed class SetupDepthTests : AdminScreenTestContext
     private DraftParameters Parameters => Session.Draft!.Parameters;
 
     [Fact]
+    public void The_currency_picker_offers_the_console_list_and_takes_the_sign_of_the_one_chosen()
+    {
+        IRenderedComponent<AdminSetup> page = RenderComponent<AdminSetup>();
+
+        page.FindAll("#setup-currency-code option").Select(option => option.GetAttribute("value"))
+            .Should().Contain(new[] { "USD", "VND" });
+
+        page.Find("#setup-currency-code").Change("VND");
+
+        Parameters.CurrencyCode.Should().Be("VND");
+        Parameters.CurrencySymbol.Should().Be("\u20AB", "picking a currency takes the sign the console carries for it");
+    }
+
+    [Fact]
     public void A_reduction_target_for_the_last_year_sets_the_yearly_rate_shown_beside_it()
     {
         IRenderedComponent<AdminSetup> page = RenderComponent<AdminSetup>();

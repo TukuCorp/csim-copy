@@ -284,6 +284,18 @@ public static class SimulationMapper
                 .. snapshot.Ledger.GrantedYears.Select(
                     year => new LedgerGrantedYearRecord { SimulationId = id, Year = year }),
             ],
+            UnitAllotments =
+            [
+                .. (snapshot.Allotments?.Rows ?? []).Select(
+                    allotment => new UnitAllotmentRecord
+                    {
+                        SimulationId = id,
+                        UnitId = allotment.UnitId,
+                        ProductKind = allotment.Product.Kind,
+                        Vintage = allotment.Product.Vintage,
+                        Volume = allotment.Volume,
+                    }),
+            ],
             Government = new GovernmentRecord
             {
                 SimulationId = id,
@@ -1077,7 +1089,20 @@ public static class SimulationMapper
                                         .ThenBy(section => section.Section)
                                         .Select(section => new BotSectionSnapshot(section.Year, section.Section)),
                                 ])),
-                    ]));
+                    ])) with
+        {
+            Allotments = new UnitAllotmentsSnapshot(
+            [
+                .. run.UnitAllotments
+                    .OrderBy(allotment => allotment.UnitId)
+                    .ThenBy(allotment => allotment.ProductKind)
+                    .ThenBy(allotment => allotment.Vintage)
+                    .Select(allotment => new UnitAllotmentSnapshot(
+                        allotment.UnitId,
+                        new ProductSnapshot(allotment.ProductKind, allotment.Vintage),
+                        allotment.Volume)),
+            ]),
+        };
     }
     /// </summary>
     /// <summary>A filled or cancelled order is kept for its owner's history; only the others go back on the book.</summary>

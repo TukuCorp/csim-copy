@@ -26,10 +26,20 @@ public sealed class TranslationPageTests : TestContext
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
         Services.AddLocalization();
-        Services.AddSingleton(new TranslationOverrideService(
+        TranslationOverrideService overrides = new(
             new TestHostEnvironment(Path.GetTempPath()),
-            new CarbonSim.Web.CarbonSimHostOptions { TranslationOverridesFile = _file }));
+            new CarbonSim.Web.CarbonSimHostOptions { TranslationOverridesFile = _file });
+        Services.AddSingleton(overrides);
+        Services.AddSingleton(new GlossaryService(
+            new TestHostEnvironment(Path.GetTempPath()),
+            new CarbonSim.Web.CarbonSimHostOptions { GlossaryFile = _glossaryFile },
+            overrides));
     }
+
+    private readonly string _glossaryFile = Path.Combine(
+        Path.GetTempPath(),
+        "carbonsim-i18n-tests",
+        $"glossary-{Guid.NewGuid():N}.json");
 
     [Fact]
     public void The_translations_page_lists_every_key_with_both_languages()
@@ -74,6 +84,33 @@ public sealed class TranslationPageTests : TestContext
         page.Find("#translations-search").Input("Dashboard");
 
         page.FindAll("#translations-table tbody tr").Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Adding_a_language_seeds_it_from_English_and_switches_the_page_to_it()
+    {
+        IRenderedComponent<AdminTranslations> page = RenderComponent<AdminTranslations>();
+
+        page.Find("#translations-new-language").Change("fr");
+        page.Find("#translations-add-language").Click();
+
+        Overrides().Languages().Should().Contain("fr");
+        Overrides().Get("Dashboard", "fr").Should().NotBeNull("an added language arrives with a full set of overrides");
+        page.FindAll("#translations-language option").Select(option => option.GetAttribute("value")).Should().Contain("fr");
+        page.Find("#translate-fr-Dashboard").Should().NotBeNull("the page follows the language it just added");
+        await Task.CompletedTask;
+    }
+
+    [Fact]
+    public void A_language_code_the_machine_does_not_know_is_refused_on_the_page()
+    {
+        IRenderedComponent<AdminTranslations> page = RenderComponent<AdminTranslations>();
+
+        page.Find("#translations-new-language").Change("zz");
+        page.Find("#translations-add-language").Click();
+
+        page.Find("#translations-notice").TextContent.Should().Contain("zz");
+        Overrides().Languages().Should().NotContain("zz");
     }
 
     private TranslationOverrideService Overrides() => Services.GetRequiredService<TranslationOverrideService>();

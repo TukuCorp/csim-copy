@@ -2,6 +2,7 @@ using System.Text;
 using CarbonSim.Data.Accounts;
 using CarbonSim.Web.Admin;
 using CarbonSim.Web.Contracts;
+using CarbonSim.Web.Infrastructure;
 
 namespace CarbonSim.Web.Endpoints;
 
@@ -24,6 +25,12 @@ internal static class AdminEndpoints
         // path, so a link is something a trainer can paste into a browser or a worksheet.
         endpoints
             .MapGet("/api/admin/runs/{simulationId:guid}/reports/{report}.csv", ReportAsync)
+            .RequireAuthorization(HostAuthorization.AdministratorPolicy);
+
+        // The trainer's own copy of the database (admin #25). SQLite's online copy, so a save in
+        // flight cannot tear it; a server database is refused with a message rather than streamed.
+        endpoints
+            .MapGet("/api/admin/database", DownloadDatabaseAsync)
             .RequireAuthorization(HostAuthorization.AdministratorPolicy);
     }
 
@@ -57,5 +64,22 @@ internal static class AdminEndpoints
         }
 
         return Results.File(Encoding.UTF8.GetBytes(csv), "text/csv", $"{report}.csv");
+    }
+
+    private static async Task<IResult> DownloadDatabaseAsync(
+        CarbonSimHostOptions options,
+        CancellationToken cancellationToken)
+    {
+        if (DatabaseBackup.RefusalFor(options.Provider) is { } refusal)
+        {
+            return Results.BadRequest(new ErrorResponse(refusal));
+        }
+
+        string path = await DatabaseBackup.CopyAsync(options.ConnectionString, cancellationToken).ConfigureAwait(false);
+
+        // Closing the stream deletes the copy, so a download leaves nothing behind on the box.
+        FileStream copy = new(path, FileMode.Open, FileAccess.Read, FileShare.Read, 64 * 1024, FileOptions.DeleteOnClose);
+
+        return Results.File(copy, "application/vnd.sqlite3", $"carbonsim-{DateTime.UtcNow:yyyyMMdd-HHmmss}.sqlite");
     }
 }

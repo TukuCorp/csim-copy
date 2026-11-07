@@ -114,6 +114,45 @@ public sealed class TranslationOverrideTests : IDisposable
         service.FilePath.Should().Be(Path.Combine(Path.GetTempPath(), "App_Data", "translation-overrides.json"));
     }
 
+    [Fact]
+    public async Task Adding_a_language_gives_it_every_key_starting_from_the_English_wording()
+    {
+        TranslationOverrideService service = Service();
+
+        await service.AddLanguageAsync("fr");
+
+        service.Languages().Should().Contain("fr");
+        TranslationEntry dashboard = service.Entries().Single(entry => entry.Key == "Dashboard");
+
+        service.Get("Dashboard", "fr").Should().Be(dashboard.English);
+        service.Get("Glossary_Allowance", "fr").Should().NotBeNull("a full set of overrides, not just the edited keys");
+    }
+
+    [Fact]
+    public async Task An_added_language_takes_overrides_like_the_two_that_ship()
+    {
+        TranslationOverrideService service = Service();
+        await service.AddLanguageAsync("fr");
+
+        await service.SetAsync("Dashboard", "fr", "Tableau de bord");
+
+        service.Get("Dashboard", "fr").Should().Be("Tableau de bord");
+    }
+
+    [Fact]
+    public async Task A_code_that_is_not_a_language_is_refused_and_the_same_language_twice()
+    {
+        TranslationOverrideService service = Service();
+
+        Func<Task> letters = () => service.AddLanguageAsync("f1");
+        Func<Task> unknown = () => service.AddLanguageAsync("zz");
+        Func<Task> shipped = () => service.AddLanguageAsync("vi");
+
+        await letters.Should().ThrowAsync<ArgumentException>();
+        await unknown.Should().ThrowAsync<ArgumentException>();
+        await shipped.Should().ThrowAsync<ArgumentException>();
+    }
+
     private TranslationOverrideService Service() =>
         new(new TestHostEnvironment(Path.GetTempPath()), new CarbonSimHostOptions { TranslationOverridesFile = _file });
 

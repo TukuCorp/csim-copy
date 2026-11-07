@@ -382,6 +382,31 @@ public sealed class SimulationRegistry
             run.Module.CancelBid(run.Simulation.Companies.Single(candidate => candidate.Name == company), bidId)).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// Moves instruments between two units of the caller's own company. A unit of another company is
+    /// refused here; the engine refuses more than the unit holds and a year that is already settled.
+    /// </summary>
+    public async Task TransferHoldingsAsync(
+        Guid simulationId,
+        string actor,
+        int fromUnitId,
+        int toUnitId,
+        string product,
+        decimal volume)
+    {
+        string company = await ResolveCompanyAsync(actor).ConfigureAwait(false);
+
+        await ApplyAsync(simulationId, run =>
+        {
+            Unit from = run.Simulation.FindUnit(fromUnitId);
+            Unit to = run.Simulation.FindUnit(toUnitId);
+            RequireOwner(company, from);
+            RequireOwner(company, to);
+
+            return run.Module.TransferBetweenUnits(from, to, ParseProduct(product), volume);
+        }).ConfigureAwait(false);
+    }
+
     /// <summary>Places an exchange order and reports what became of it.</summary>
     public async Task<OrderOutcome> PlaceOrderAsync(
         Guid simulationId,

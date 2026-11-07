@@ -198,6 +198,15 @@ public sealed class PlayerSession : IPlayerSession
     public Task CancelBidAsync(Guid simulationId, int bidId, CancellationToken cancellationToken = default) =>
         ActAsync(actor => _runs.CancelBidAsync(simulationId, actor, bidId));
 
+    public Task TransferHoldingsAsync(
+        Guid simulationId,
+        int fromUnitId,
+        int toUnitId,
+        string product,
+        decimal volume,
+        CancellationToken cancellationToken = default) =>
+        ActAsync(actor => _runs.TransferHoldingsAsync(simulationId, actor, fromUnitId, toUnitId, product, volume));
+
     public Task ImplementAbatementAsync(Guid simulationId, int unitId, int optionIndex, CancellationToken cancellationToken = default) =>
         ActAsync(actor => _runs.ImplementAbatementAsync(simulationId, actor, unitId, optionIndex));
 
@@ -353,7 +362,44 @@ public sealed class PlayerSession : IPlayerSession
             Surrender = started && simulation.Compliance.For(company, year) is null
                 ? BuildSurrender(simulation, standing, company, year)
                 : null,
+            UnitHoldings = BuildUnitHoldings(simulation, standing, company, year, tradable, started),
         };
+    }
+
+    /// <summary>
+    /// Each unit's own share of the company's holdings, with the obligation that share is measured
+    /// against. A company with one unit has no second unit to move anything to, so its card and the
+    /// transfer form are left out, as the original's Company Management only offers them between a
+    /// company's units.
+    /// </summary>
+    private static IReadOnlyList<UnitHoldingView> BuildUnitHoldings(
+        Simulation simulation,
+        Standing standing,
+        Company company,
+        int year,
+        IReadOnlyList<ProductView> tradable,
+        bool started)
+    {
+        if (!started || company.Units.Count < 2)
+        {
+            return [];
+        }
+
+        return
+        [
+            .. company.Units.Select(unit => new UnitHoldingView(
+                unit.Id,
+                unit.Name,
+                standing.Emissions(unit, year),
+                [
+                    .. tradable
+                        .Where(product => simulation.Allotments.Allotted(unit, ToProduct(product)) > 0m)
+                        .Select(product => new HoldingView(
+                            product,
+                            simulation.Allotments.Allotted(unit, ToProduct(product)),
+                            0m)),
+                ])),
+        ];
     }
 
     private static SurrenderView BuildSurrender(Simulation simulation, Standing standing, Company company, int year)

@@ -269,6 +269,19 @@ public class I18nAdminContext : TestContext
         Services.AddSingleton<ICharts>(new RecordingCharts());
         Services.AddSingleton(new AdminContextOptions { RefreshInterval = null });
         Services.AddSingleton(overrides);
+        Services.AddSingleton(new CarbonSim.Web.Localization.GlossaryService(
+            new TestHostEnvironment(Path.GetTempPath()),
+            new CarbonSim.Web.CarbonSimHostOptions
+            {
+                GlossaryFile = Path.Combine(Path.GetTempPath(), "carbonsim-i18n-tests", $"culture-glossary-{Guid.NewGuid():N}.json"),
+            },
+            overrides));
+        Services.AddSingleton(new CarbonSim.Web.Currency.ExerciseCurrencyCatalog(
+            new TestHostEnvironment(Path.GetTempPath()),
+            new CarbonSim.Web.CarbonSimHostOptions
+            {
+                CurrenciesFile = Path.Combine(Path.GetTempPath(), "carbonsim-i18n-tests", $"culture-currencies-{Guid.NewGuid():N}.json"),
+            }));
         Services.AddSingleton(provider =>
         {
             AdminContext context = new(provider.GetRequiredService<IAdminSession>());

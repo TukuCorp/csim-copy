@@ -27,11 +27,13 @@ public sealed class TranslationOverrideService
 
     private readonly object _gate = new();
     private readonly string _path;
-    private long _checkedLength = -1;
+    private readonly ExerciseLanguages _languages;
+    // A sentinel no file can have, so the first read always loads rather than trusting an empty cache.
+    private long _checkedLength = long.MinValue;
     private DateTime _checkedWrite = DateTime.MinValue;
     private Dictionary<string, Dictionary<string, string>> _overrides = new(StringComparer.OrdinalIgnoreCase);
 
-    public TranslationOverrideService(IHostEnvironment environment, CarbonSimHostOptions options)
+    public TranslationOverrideService(IHostEnvironment environment, CarbonSimHostOptions options, ExerciseLanguages? languages = null)
     {
         ArgumentNullException.ThrowIfNull(environment);
         ArgumentNullException.ThrowIfNull(options);
@@ -39,10 +41,75 @@ public sealed class TranslationOverrideService
         _path = string.IsNullOrWhiteSpace(options.TranslationOverridesFile)
             ? Path.Combine(environment.ContentRootPath, "App_Data", "translation-overrides.json")
             : options.TranslationOverridesFile;
+        _languages = languages ?? new ExerciseLanguages();
     }
 
     /// <summary>Where the overrides live, so the console page and the tests can say so.</summary>
     public string FilePath => _path;
+
+    /// <summary>
+    /// Every language the host offers: English and Vietnamese, then whatever the trainer has added.
+    /// An added language is stored as a full set of overrides seeded from the English wording, so
+    /// its presence in the file is what says it exists.
+    /// </summary>
+    public IReadOnlyList<string> Languages()
+    {
+        lock (_gate)
+        {
+            RefreshLocked();
+
+            List<string> languages = [CarbonSimCultures.Default, CarbonSimCultures.Vietnamese];
+
+            foreach (string culture in _overrides.Keys.Order(StringComparer.Ordinal))
+            {
+                if (!languages.Contains(culture, StringComparer.OrdinalIgnoreCase) && IsLanguageCode(culture))
+                {
+                    languages.Add(culture);
+                }
+            }
+
+            foreach (string language in languages)
+            {
+                _languages.Add(language);
+            }
+
+            return _languages.Codes;
+        }
+    }
+
+    /// <summary>
+    /// Adds a language: its code, and a full set of overrides that starts from the English wording so
+    /// the screens read something in it from the first render. The trainer then edits the wording on
+    /// the translations page, and the language appears in the language switch.
+    /// </summary>
+    public Task AddLanguageAsync(string culture, CancellationToken cancellationToken = default)
+    {
+        string normalized = Normalize(RequireLanguage(culture));
+
+        lock (_gate)
+        {
+            Dictionary<string, Dictionary<string, string>> current = LoadLocked();
+
+            if (current.ContainsKey(normalized) || Languages().Contains(normalized, StringComparer.OrdinalIgnoreCase))
+            {
+                throw new ArgumentException($"The host already speaks {normalized}.", nameof(culture));
+            }
+
+            Dictionary<string, string> seeded = new(StringComparer.Ordinal);
+
+            foreach (string key in Keys())
+            {
+                seeded[key] = Neutral.GetString(key, CultureInfo.InvariantCulture) ?? string.Empty;
+            }
+
+            current[normalized] = seeded;
+            SaveLocked(current);
+        }
+
+        _languages.Add(normalized);
+
+        return Task.CompletedTask;
+    }
 
     /// <summary>The host's own value for a key and culture, or null to keep the shipped one.</summary>
     public string? Get(string key, string culture)
@@ -126,11 +193,11 @@ public sealed class TranslationOverrideService
 
     private static string Normalize(string culture) => culture.ToLowerInvariant();
 
-    private static void Validate(string culture, string key)
+    private void Validate(string culture, string key)
     {
-        if (!CarbonSimCultures.Supported.Contains(culture, StringComparer.OrdinalIgnoreCase))
+        if (!Languages().Contains(culture, StringComparer.OrdinalIgnoreCase))
         {
-            throw new ArgumentException($"The host speaks {string.Join(" and ", CarbonSimCultures.Supported)} (was '{culture}').", nameof(culture));
+            throw new ArgumentException($"The host speaks {string.Join(", ", Languages())} (was '{culture}').", nameof(culture));
         }
 
         if (!Keys().Contains(key, StringComparer.Ordinal))
@@ -138,6 +205,30 @@ public sealed class TranslationOverrideService
             throw new ArgumentException($"'{key}' is not a shipped resource key, so there is nothing to override.", nameof(key));
         }
     }
+
+    /// <summary>A language code is two or three letters and a culture the machine knows.</summary>
+    private static string RequireLanguage(string? culture)
+    {
+        string trimmed = culture?.Trim() ?? string.Empty;
+
+        if (!IsLanguageCode(trimmed))
+        {
+            throw new ArgumentException("A language code is two or three letters, such as fr.", nameof(culture));
+        }
+
+        // A culture the machine knows: this box's culture set decides, so a two-letter code that is
+        // not a language here is refused rather than added and left reading English for ever.
+        if (!CultureInfo.GetCultures(CultureTypes.NeutralCultures | CultureTypes.SpecificCultures)
+            .Any(culture => string.Equals(culture.Name, trimmed, StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new ArgumentException($"'{trimmed}' is not a culture this machine knows.", nameof(culture));
+        }
+
+        return trimmed;
+    }
+
+    private static bool IsLanguageCode(string culture) =>
+        culture.Length is 2 or 3 && culture.All(char.IsAsciiLetter);
 
     /// <summary>Every key the neutral resources carry, in one order for the console page.</summary>
     private static IReadOnlyList<string> Keys()

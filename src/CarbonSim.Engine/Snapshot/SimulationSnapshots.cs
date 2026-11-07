@@ -139,7 +139,10 @@ public static class SimulationSnapshots
             CaptureOtc(otc),
             new AuctionScheduleSnapshot([.. auctions.Auctions.Select(CaptureAuction)]),
             clock.ToSnapshot(),
-            bots is null ? null : new BotsSnapshot([.. bots.Bots.Select(bot => bot.ToSnapshot())]));
+            bots is null ? null : new BotsSnapshot([.. bots.Bots.Select(bot => bot.ToSnapshot())]))
+        {
+            Allotments = simulation.Allotments.ToSnapshot(),
+        };
     }
 
     /// <summary>
@@ -254,6 +257,7 @@ public static class SimulationSnapshots
         simulation.Allocation.Restore(snapshot.Allocation);
         simulation.Abatements.Restore(snapshot.Abatements);
         simulation.Ledger.Restore(snapshot.Ledger);
+        simulation.Allotments.Restore(snapshot.Allotments);
         simulation.Government.Restore(snapshot.Government);
         simulation.Compliance.Restore(snapshot.Compliance);
         simulation.Journal.Restore(snapshot.Journal);

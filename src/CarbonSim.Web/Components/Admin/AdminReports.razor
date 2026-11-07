@@ -123,6 +123,8 @@ else
                         <th>@Strings["Company"]</th>
                         <th>@Strings["BaselineEmissions"]</th>
                         <th>@Strings["FreeAllowancesThisYear"]</th>
+                        <th>@Strings["AllowancesAllotted"]</th>
+                        <th>@Strings["OffsetsAllotted"]</th>
                         <th>@Strings["ForecastEmissions"]</th>
                         <th>@Strings["EmissionReductions"]</th>
                         <th>@Strings["Abatement"]</th>
@@ -136,6 +138,8 @@ else
                             <td>@unit.Company</td>
                             <td>@Display.Tonnes(unit.BaselineEmissions)</td>
                             <td>@Display.Tonnes(unit.FreeAllocation)</td>
+                            <td>@Display.Tonnes(unit.AllowanceAllotted)</td>
+                            <td>@Display.Tonnes(unit.OffsetAllotted)</td>
                             <td>@Display.Tonnes(unit.ForecastEmissions)</td>
                             <td>@Display.Tonnes(unit.Reduction)</td>
                             <td>@unit.ImplementedCount</td>

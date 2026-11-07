@@ -52,4 +52,16 @@ public sealed class ServerPageTests : AdminScreenTestContext
         page.Markup.Should().Contain(Services.GetRequiredService<IStringLocalizer<SharedStrings>>()["AdminAccessDenied"].Value);
         page.FindAll("#server-database-size").Should().BeEmpty("no server detail leaks to a player");
     }
+
+    [Fact]
+    public void The_page_offers_the_database_download_and_says_what_it_leaves_out()
+    {
+        IRenderedComponent<AdminServer> page = RenderComponent<AdminServer>(parameters => parameters
+            .AddCascadingValue(Snapshot));
+
+        page.Find("#server-download-database").GetAttribute("href").Should().Be("/api/admin/database");
+        page.Markup.Should().Contain(
+            Services.GetRequiredService<IStringLocalizer<SharedStrings>>()["DownloadDatabaseHint"].Value,
+            "the one line saying why restart and reset are not on the page");
+    }
 }

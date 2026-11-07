@@ -684,4 +684,34 @@
   <data name="Glossary_AiUnit" xml:space="preserve"><value>Đơn vị do bot vận hành thay vì con người, được đánh dấu trên màn hình để người chơi biết nó giao dịch theo luật.</value></data>
   <data name="GlossaryTerm_Administrator" xml:space="preserve"><value>Quản trị viên</value></data>
   <data name="Glossary_Administrator" xml:space="preserve"><value>Bàn điều khiển của giảng viên: dựng kịch bản, điều khiển đồng hồ và theo dõi mọi thị trường.</value></data>
+  <data name="UnitHoldings" xml:space="preserve"><value>Phần nắm giữ của đơn vị</value></data>
+  <data name="UnitHoldingsHint" xml:space="preserve"><value>Phần của từng đơn vị trong số công ty đang có hôm nay. Cuối năm, việc giao nộp lấy từ các phần này, nên chuyển tấn giữa các đơn vị chỉ đổi phần mỗi đơn vị đang giữ, không đổi nghĩa vụ của công ty.</value></data>
+  <data name="AllowancesAllotted" xml:space="preserve"><value>Hạn ngạch đã phân cho đơn vị</value></data>
+  <data name="OffsetsAllotted" xml:space="preserve"><value>Tín chỉ đã phân cho đơn vị</value></data>
+  <data name="TransferBetweenUnits" xml:space="preserve"><value>Chuyển giữa các đơn vị</value></data>
+  <data name="ResourceToTransfer" xml:space="preserve"><value>Loại cần chuyển</value></data>
+  <data name="TransferFrom" xml:space="preserve"><value>Từ đơn vị</value></data>
+  <data name="TransferTo" xml:space="preserve"><value>Đến đơn vị</value></data>
+  <data name="TransferHoldingsAction" xml:space="preserve"><value>Chuyển</value></data>
+  <data name="CompanyTransferAllowancesSuccessful" xml:space="preserve"><value>Đã lưu chuyển: phần của các đơn vị đã thay đổi.</value></data>
+  <data name="AdminCurrencies" xml:space="preserve"><value>Tiền tệ</value></data>
+  <data name="CurrenciesHint" xml:space="preserve"><value>Các loại tiền một bài tập có thể dùng. Không thể xoá loại tiền mà một lượt chơi đã lưu hoặc đang chạy đang dùng.</value></data>
+  <data name="CurrencyDecimals" xml:space="preserve"><value>Số chữ số thập phân</value></data>
+  <data name="AddCurrency" xml:space="preserve"><value>Thêm loại tiền</value></data>
+  <data name="CurrencySave" xml:space="preserve"><value>Lưu</value></data>
+  <data name="CurrencyRemove" xml:space="preserve"><value>Xoá</value></data>
+  <data name="CurrencyInUse" xml:space="preserve"><value>Đang dùng</value></data>
+  <data name="CurrencySaved" xml:space="preserve"><value>Đã lưu loại tiền.</value></data>
+  <data name="CurrencyRemoved" xml:space="preserve"><value>Đã xoá loại tiền.</value></data>
+  <data name="CurrencyNotRemovable" xml:space="preserve"><value>Không thể xoá loại tiền mà một lượt chơi đang dùng, và không thể xoá loại tiền cuối cùng.</value></data>
+  <data name="TranslationsLanguage" xml:space="preserve"><value>Ngôn ngữ cần sửa</value></data>
+  <data name="AddLanguage" xml:space="preserve"><value>Thêm ngôn ngữ</value></data>
+  <data name="LanguageCode" xml:space="preserve"><value>Mã ngôn ngữ</value></data>
+  <data name="AddLanguageHint" xml:space="preserve"><value>Hai hoặc ba chữ cái, ví dụ fr. Ngôn ngữ mới bắt đầu bằng bản tiếng Anh và được sửa ngay tại đây.</value></data>
+  <data name="LanguageAdded" xml:space="preserve"><value>Đã thêm ngôn ngữ.</value></data>
+  <data name="GlossaryFile" xml:space="preserve"><value>Tệp thuật ngữ</value></data>
+  <data name="GlossaryFileHint" xml:space="preserve"><value>Tải tệp thuật ngữ về để sửa rồi tải lên lại. Mỗi ngôn ngữ liệt kê thuật ngữ và nghĩa của nó.</value></data>
+  <data name="GlossaryUploaded" xml:space="preserve"><value>Đã tải tệp thuật ngữ lên; trang thuật ngữ của người chơi sẽ hiển thị nội dung này.</value></data>
+  <data name="DownloadDatabase" xml:space="preserve"><value>Tải cơ sở dữ liệu</value></data>
+  <data name="DownloadDatabaseHint" xml:space="preserve"><value>Bản sao nhất quán, lấy trong lúc máy chủ vẫn đang ghi. Khởi động lại máy chủ và đặt lại cơ sở dữ liệu cố ý không có ở đây: một việc là điều khiển tiến trình, việc kia là xoá mất bài tập.</value></data>
 </root>

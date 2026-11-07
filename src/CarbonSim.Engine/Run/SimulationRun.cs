@@ -564,6 +564,50 @@ public sealed class SimulationRun
         return Collect();
     }
 
+    /// <summary>
+    /// Moves instruments from one of a company's units to another of its own units. The company's
+    /// balances do not move; what changes is which unit's share of them a tonne is, and so what the
+    /// unit shows it holds and what the year end draws out of it. Refused between units of two
+    /// different companies, for more than the unit holds, and once the year has been settled.
+    /// </summary>
+    public RunResult TransferBetweenUnits(Unit from, Unit to, Product product, decimal volume)
+    {
+        ArgumentNullException.ThrowIfNull(from);
+        ArgumentNullException.ThrowIfNull(to);
+
+        if (!ReferenceEquals(from.Company, to.Company))
+        {
+            throw new InvalidOperationException(
+                $"A transfer moves instruments between one company's own units; '{from.Name}' belongs to "
+                + $"'{from.Company.Name}' and '{to.Name}' to '{to.Company.Name}'.");
+        }
+
+        Company company = from.Company;
+        int year = Simulation.CurrentYear;
+
+        if (year < 1)
+        {
+            throw new InvalidOperationException(
+                "No year is under way, so there is no surrender for a unit's share to be measured against.");
+        }
+
+        if (Simulation.Compliance.For(company, year) is not null)
+        {
+            throw new InvalidOperationException(
+                $"'{company.Name}' has already settled year {year}, so the holdings its units share cannot move.");
+        }
+
+        if (volume <= 0m)
+        {
+            throw new ArgumentOutOfRangeException(nameof(volume), volume, "A transfer must move more than nothing.");
+        }
+
+        Lots.RequireWholeTonnes(volume, nameof(volume));
+        Simulation.Allotments.Move(from, to, product, volume);
+
+        return Inspect();
+    }
+
     /// <summary>Places an exchange order; the book refuses one outside a running year.</summary>
     public RunResult PlaceOrder(OrderRequest request)
     {
