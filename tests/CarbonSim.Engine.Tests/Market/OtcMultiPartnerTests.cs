@@ -129,4 +129,18 @@ public sealed class OtcMultiPartnerTests
         send.Should().Throw<InvalidOperationException>();
         simulation.Ledger.Escrowed(seller, Vintage1).Should().Be(0m, "nothing was set aside for a refused offer");
     }
+
+    [Fact]
+    public void A_halt_releases_a_shared_offer_group_escrow_exactly_once()
+    {
+        (Simulation simulation, OtcMarket market, Company seller, Unit buyerA, Unit buyerB, _) = Build();
+
+        IReadOnlyList<OtcOffer> offers = market.Send(simulation.FindUnit(1), [buyerA, buyerB], Vintage1, price: 105m, volume: 500m);
+
+        market.CancelPending();
+
+        offers.Should().OnlyContain(offer => offer.State == OtcOfferState.Cancelled);
+        simulation.Ledger.Escrowed(seller, Vintage1).Should().Be(0m);
+        simulation.Ledger.Available(seller, Vintage1).Should().Be(10_000m, "the one shared escrow comes back once, not once per copy");
+    }
 }
