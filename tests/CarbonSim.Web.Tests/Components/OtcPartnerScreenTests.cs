@@ -36,6 +36,19 @@ public sealed class OtcPartnerScreenTests : ScreenTestContext
     }
 
     [Fact]
+    public void With_no_unit_chosen_nothing_can_be_sent()
+    {
+        IRenderedComponent<Otc> page = Render();
+
+        page.Find("#counterparty-unit").TriggerEvent("onchange", new ChangeEventArgs { Value = Array.Empty<string>() });
+        page.SetParametersAndRender(parameters => parameters.Add(component => component.SimulationId, SimulationId));
+
+        // A refresh must neither choose a partner the player cleared nor let an offer go to nobody,
+        // which would only bring back the engine's untranslated refusal.
+        page.Find("#send-offer").HasAttribute("disabled").Should().BeTrue();
+    }
+
+    [Fact]
     public void An_offer_another_partner_took_first_is_listed_as_missed()
     {
         View = View with

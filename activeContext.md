@@ -2307,7 +2307,7 @@ Swarm: four Codex lanes in csim-swarm/fx-* worktrees off main 1963e23 (briefs `f
 - [x] Review section
 
 ### Review (2026-11-08)
-- All 17 code items done across four lanes; docs ported (runbook 2.2/4.1/5.1, tester guide section 11, handover section 5). Everything is on `swarm/fx-integration` (worktree csim-swarm/fx-integration), not yet on main.
+- All 17 code items done across four lanes; docs ported (runbook 2.2/4.1/5.1, tester guide section 11, handover section 5). Merged from `swarm/fx-integration` into main and pushed on 2026-11-08 at the user's request.
 - Gate on the code merge: build 0 warnings, format clean, Engine 548, Data 33, Web 534 + 1 skip. The docs merge changes only docs.
 - New flaky Playwright test under memory load: `PlaywrightVietnamTests.A_Vietnamese_player_reads_the_screens_and_bids_in_Vietnamese_numbers` (failed once in a full run, passed alone and on a full re-run).
 - Still open (docs record them as known limits): carry-over and reserve-withheld absent from the rules panel and not changeable mid-run; all-or-none and fill-or-kill both read No in order history; a killed all-or-none market order reports only Order sent; the Surrender screen Forfeited line is allowances only.

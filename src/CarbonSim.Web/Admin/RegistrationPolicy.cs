@@ -10,14 +10,19 @@ public sealed class RegistrationPolicy
 {
     private readonly object _lock = new();
 
+    private readonly Action<string>? _pinSet;
+
     private string _pin;
     private bool _open = true;
 
-    public RegistrationPolicy(CarbonSimHostOptions options)
+    /// <param name="options">The host configuration, which gives the starting PIN.</param>
+    /// <param name="pinSet">Told every PIN the administrator sets, so the server page log copy can mask it as it masks the configured one.</param>
+    public RegistrationPolicy(CarbonSimHostOptions options, Action<string>? pinSet = null)
     {
         ArgumentNullException.ThrowIfNull(options);
 
         _pin = options.RegistrationPin;
+        _pinSet = pinSet;
     }
 
     /// <summary>The PIN a visitor must quote; empty means registration cannot open.</summary>
@@ -58,9 +63,13 @@ public sealed class RegistrationPolicy
 
     public void SetPin(string pin)
     {
+        string trimmed = pin?.Trim() ?? string.Empty;
+
+        _pinSet?.Invoke(trimmed);
+
         lock (_lock)
         {
-            _pin = pin?.Trim() ?? string.Empty;
+            _pin = trimmed;
         }
     }
 

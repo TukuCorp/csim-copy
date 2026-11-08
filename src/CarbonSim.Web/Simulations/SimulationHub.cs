@@ -7,6 +7,9 @@ namespace CarbonSim.Web.Simulations;
 public static class SimulationGroups
 {
     public static string For(Guid simulationId) => $"simulation:{simulationId:N}";
+
+    /// <summary>The group of one company's connections inside a run, for what only that company may hear.</summary>
+    public static string ForCompany(Guid simulationId, string company) => $"simulation:{simulationId:N}:company:{company}";
 }
 
 /// <summary>The live channel to the browser. One SignalR group carries one simulation: a player
@@ -20,7 +23,7 @@ public sealed class SimulationHub(SimulationRegistry runs) : Hub<ISimulationClie
     /// <summary>Starts hearing everything the named run publishes.</summary>
     public async Task JoinSimulation(Guid simulationId)
     {
-        RequireActor();
+        string actor = RequireActor();
 
         if (!_runs.Contains(simulationId))
         {
@@ -28,12 +31,23 @@ public sealed class SimulationHub(SimulationRegistry runs) : Hub<ISimulationClie
         }
 
         await Groups.AddToGroupAsync(Context.ConnectionId, SimulationGroups.For(simulationId)).ConfigureAwait(false);
+
+        // What is private to a company (an OTC offer and its price) goes to its own group only.
+        if (await _runs.CompanyOfAsync(actor).ConfigureAwait(false) is { } company)
+        {
+            await Groups.AddToGroupAsync(Context.ConnectionId, SimulationGroups.ForCompany(simulationId, company)).ConfigureAwait(false);
+        }
     }
 
     /// <summary>Stops hearing the named run.</summary>
     public async Task LeaveSimulation(Guid simulationId)
     {
         await Groups.RemoveFromGroupAsync(Context.ConnectionId, SimulationGroups.For(simulationId)).ConfigureAwait(false);
+
+        if (Context.UserIdentifier is { } actor && await _runs.CompanyOfAsync(actor).ConfigureAwait(false) is { } company)
+        {
+            await Groups.RemoveFromGroupAsync(Context.ConnectionId, SimulationGroups.ForCompany(simulationId, company)).ConfigureAwait(false);
+        }
     }
 
     /// <summary>Bids into the open auction of this year's section, sealed from other bidders.</summary>
