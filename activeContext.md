@@ -2291,3 +2291,25 @@ the bots lane moved to muse-spark-1.3 on the user's choice. Memory (about 0.8 GB
     readings and the merge to main.
   - 2026-11-08: user accepted both readings (B3 allocation factor as scenario data; #25 guarded restart and reset)
     and asked for swarm/integration to be merged to main and pushed.
+
+## Port the rv56 leak and defect fixes (2026-11-08)
+
+Source: the rv56 review reports (`rv56-rvengine.md`, `rv56-rvreview.md`, `rv56-rvconsole.md`) of the 56 commits dropped from main (tag backup/origin-main-2026-11-08).
+Owner decisions: fix the leaks and correct the defects; keep the managed currency list (no per-exercise rate); keep the A5 carry-over limit in tonnes; accept Normal's E6 margin and add a Hard E6 test; then port the Batch D/E docs.
+Swarm: four Codex lanes in csim-swarm/fx-* worktrees off main 1963e23 (briefs `fx-brief-*.md`, shared rules `fx-common.md`).
+
+- [x] fx-leak (deepseek-v4.1-flash): 99d4fb7 strip best bid per viewer; 213bfbc OTC hub messages to the parties only
+- [x] fx-log (muse-spark-1.3): 4bf98c2 log redaction; 3a3c1e4 runtime PIN masking; 8950bed EF chatter filter
+- [x] fx-web (muse-spark-1.3): 13c155f, 69dbc71, b0e1425, 74125c1, 12ded57, f4b3545, 821ed4c
+- [x] fx-engine (muse-spark-1.3): 8a16786, 336c9b0, ab1e3f1, 441589a, E6 Hard test (stated tolerance +45)
+- [x] Verify each lane, merge into swarm/fx-integration, full gate (build 0 warnings, format clean, Engine 548, Data 33, Web 534 + 1 skip; PlaywrightVietnamTests failed once under load, passed alone and on the full re-run)
+- [x] fx-docs lane: port b7d6eef, 7f28708, 1c015ce adapted to the merged code (merged into swarm/fx-integration)
+- [x] Review section
+
+### Review (2026-11-08)
+- All 17 code items done across four lanes; docs ported (runbook 2.2/4.1/5.1, tester guide section 11, handover section 5). Everything is on `swarm/fx-integration` (worktree csim-swarm/fx-integration), not yet on main.
+- Gate on the code merge: build 0 warnings, format clean, Engine 548, Data 33, Web 534 + 1 skip. The docs merge changes only docs.
+- New flaky Playwright test under memory load: `PlaywrightVietnamTests.A_Vietnamese_player_reads_the_screens_and_bids_in_Vietnamese_numbers` (failed once in a full run, passed alone and on a full re-run).
+- Still open (docs record them as known limits): carry-over and reserve-withheld absent from the rules panel and not changeable mid-run; all-or-none and fill-or-kill both read No in order history; a killed all-or-none market order reports only Order sent; the Surrender screen Forfeited line is allowances only.
+- Not done this run (out of scope): B12 intensity growth/profit base, setup owner locking, System info/run page columns, server diagnostics subset. `PlayerSession.cs` is 1,110+ lines (over the 1,000 cap) on main and after this run.
+- Weak spots: the loader AI-share rounding test lands exactly on 0.5 and the rounding is duplicated in the loader and the console; the reserve illustration in the docs says "a year" from the year-1 volume only.

@@ -60,3 +60,4 @@ reports/playtest/_playtest/
 
 ## Agent worktrees: local checkouts, never tracked
 .claude/worktrees/
+_rv56/
