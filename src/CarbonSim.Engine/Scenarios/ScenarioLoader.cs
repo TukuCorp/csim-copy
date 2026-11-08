@@ -104,7 +104,11 @@ public static class ScenarioLoader
             throw new ScenarioLoadException(sourceName, errors);
         }
 
-        Simulation simulation = Build(name!, file.Seed ?? 0UL, systems);
+        // A sector that names an AI share is honoured the same way the setup screen honours it,
+        // so a headless load gives the same owners as the console.
+        IReadOnlyList<SystemTemplate> owned = [.. systems.Select(system => system with { Companies = WithAiOwners(system.Sectors, system.Companies) })];
+
+        Simulation simulation = Build(name!, file.Seed ?? 0UL, owned);
 
         // Benchmark entitlements are fixed while the cap falls, so a benchmark that fits year 1
         // may still leave nothing to auction later. Every year is checked, not only the first.
@@ -645,6 +649,31 @@ public static class ScenarioLoader
         {
             errors.Add($"parameters: bausGrowthBySector is missing a growth band for sector '{sector.Name}'.");
         }
+    }
+
+    /// <summary>
+    /// Hands each sector that names an AI share that share of its companies, rounded to the nearest
+    /// company: the first companies in file order go to the bots and the rest stay with people, which
+    /// is what the setup screen does with the same share. A sector without a share leaves every
+    /// company with the owner the file names.
+    /// </summary>
+    private static List<CompanyTemplate> WithAiOwners(IReadOnlyList<Sector> sectors, IReadOnlyList<CompanyTemplate> companies)
+    {
+        List<CompanyTemplate> owned = [.. companies];
+
+        foreach (Sector sector in sectors.Where(sector => sector.AiShare is not null))
+        {
+            int[] indices = [.. Enumerable.Range(0, owned.Count).Where(index => ReferenceEquals(owned[index].Sector, sector))];
+            int bots = Math.Clamp((int)Math.Round(indices.Length * sector.AiShare!.Value, MidpointRounding.AwayFromZero), 0, indices.Length);
+
+            for (int position = 0; position < indices.Length; position++)
+            {
+                int index = indices[position];
+                owned[index] = owned[index] with { OwnerKind = position < bots ? PlayerKind.Ai : PlayerKind.Human };
+            }
+        }
+
+        return owned;
     }
 
     private static Simulation Build(string name, ulong seed, IReadOnlyList<SystemTemplate> systems)
