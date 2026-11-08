@@ -201,6 +201,64 @@ sector's growth band and the offset supply of the years not yet granted
 (`SimulationRun.ChangeFutureYears`, which lays those years' auctions out again). A reserve re-offered
 into the first such auction goes back to the reserve when that year is laid out again.
 
+**Batch D player screens.** The dashboard and the Abatement page share one timeline component
+(`src/CarbonSim.Web/Components/Shared/AbatementTimeline.razor`), fed by the phases
+`ImplementedAbatement` gives each project. The pill reads `ImplementedAbatement.StatusAt` at the
+red "now" marker; `StatusIn` (the whole year) is still what the books use. The dashboard's **How
+you compare** chart sets the company's overall marginal cost per tonne
+(`Compliance.OverallMarginalCost`, from `Scoring.Overall`) beside
+`PlayerView.BoardAverageMarginalCost`, a plain mean of the board the player is shown, so it is null,
+and the chart hidden, when the leaderboard is hidden. Assumption: the original's comparison bar names
+neither side. **My trade history** is one row per order (`PlayerSession.BuildMyOrders`, at most 200
+rows, exchange orders before OTC offers inside a year). The engine keeps every order it accepted
+(`OrderBook.Orders`, `OrderBook.HistoryOf`; migration `ClosedOrderHistory` adds `Orders.Year`, so an
+order saved before it shows year "-"). The Exchange summary has
+per-vintage auction prices (`AuctionSchedule.PricesFor`: low, latest, high and a plain, unweighted
+mean of the vintage's clearings; a lot that sold nothing is not counted) and an OTC **Top open
+offer** (`OtcMarket.BestBidFor(product, viewer)`): the highest price of the pending offers the viewer
+is a party to, so an outsider reads nothing. The OTC last trade is the run's latest OTC deal in the
+product, whoever made it. Assumption: the OTC market has no bids of its own, so the strip's best bid
+reads the highest price still asked among the offers the company can see. The console's run functions
+are separate pages under `/admin/run/{id}/` (AdminMessages, AdminFines, AdminOffsets, AdminAbatement,
+AdminShocks, AdminModifications, AdminAutoTrade), and AdminRun.razor keeps the clock, the halt, the
+per-market switches and the rules panel.
+
+**Batch E rules, both off by default.** Neither moves the golden with the defaults, and the bots use
+neither.
+- *Offset carry-over limit* (A5): `Parameters.OffsetCarryOverLimit` (null = no limit; else a volume
+  in tonnes; scenario key `offsetCarryOverLimit`). The year end surrenders first, then the register
+  cancels whatever offsets are left above the limit (`CompanyCompliance.OffsetsForfeited`, saved;
+  migration `RulesOffsetCarryOver`). A company with no obligation keeps all its offsets, and AI
+  companies are bound too. Each loss is announced in the room's Messages feed
+  (`SimulationClockService.AnnounceCancelledOffsets`). Assumption: a volume, since the sources name
+  a limitation without saying what it is. **Open:** the Surrender screen's Forfeited line is
+  allowances only, and no screen previews the loss.
+- *Government reserve withheld* (E12): `Parameters.GovernmentReservePercent` (default 0; scenario key
+  `governmentReservePercent`). `AuctionSchedule` lays out each vintage less that share, rounded to
+  the tonne (`ScheduledVolume`), which stays in the reserve; `GovernmentReserveToAuctionPercent`
+  is what offers it again. It also applies to `ChangeFutureYears`. Migration
+  `RulesGovernmentReserve`.
+- Both are setup-only: the setup boxes are `setup-offset-carry-over` (below Banking limit, blank
+  for none) and `setup-reserve-withheld` (below the re-offer share). System info shows the
+  carry-over line only when set (in tonnes) and the reserve-withheld line only when above zero.
+  Neither is on the console's rules panel or in `ChangeComplianceRules`.
+- *All-or-none orders* (F3): `FillPolicy.AllOrNone`, appended so saved values keep their meaning;
+  the default is `AllowPartial`, so the bots, which never set a policy, fill partially as normal.
+  The book fills such an order only whole against one counterparty (`OrderBook` fill path), rests it
+  otherwise, and never part-fills it; a market or triggered stop order with it is cancelled instead.
+  The order form maps the two flags to the four policies (Exchange.razor, `PlaceOrderAsync`). In the
+  trade history all-or-none and fill-or-kill both read "No" (`PartialFill` in Dashboard.razor).
+- *One OTC offer to several partners* (G3): `OtcMarket.Send(seller, buyers, ...)` makes a copy per
+  partner sharing `GroupId` and escrows once. The first acceptance turns the other pending copies
+  `OtcOfferState.Missed`; a decline frees the escrow only when no copy is left pending; a withdrawal
+  cancels every copy. Migration `RulesOtcMultiPartner`. The seller's history has one row per copy; a
+  buyer sees a copy only once accepted (`BuildMyOrders`), and missed copies land under "Offers I
+  missed", minus one the viewer's own company took (`BuildMissedOffers`). `OtcOfferReceived` and
+  `OtcOfferResolved` go only to the seller's and buyer's company groups
+  (`SimulationGroups.ForCompany`). An accepted OTC trade still reaches every watcher through
+  `TradeExecuted` on the run group. **Open:** a hub connection that joins before its account claims
+  a company is in no company group until it reconnects.
+
 ## 6. Prioritised next steps
 
 ## Several trading systems in one exercise (2026-11-07)
