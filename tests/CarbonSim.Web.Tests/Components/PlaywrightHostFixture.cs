@@ -12,12 +12,33 @@ namespace CarbonSim.Web.Tests.Components;
 /// </summary>
 internal sealed class PlaywrightFactAttribute : FactAttribute
 {
+    private bool _requiresWindowsPowerShell;
+
     public PlaywrightFactAttribute()
     {
         if (!BrowsersInstalled())
         {
             Skip = "Playwright browsers are not installed here. Install one with "
                 + "`pwsh tests/CarbonSim.Web.Tests/bin/Debug/net10.0/playwright.ps1 install chromium`.";
+        }
+    }
+
+    /// <summary>
+    /// A test that drives Windows PowerShell (scripts/run-demo.ps1 is started with powershell.exe)
+    /// is skipped on any other OS; it runs for real on the Windows CI.
+    /// </summary>
+    public bool RequiresWindowsPowerShell
+    {
+        get => _requiresWindowsPowerShell;
+        set
+        {
+            _requiresWindowsPowerShell = value;
+
+            if (value && !OperatingSystem.IsWindows())
+            {
+                Skip = "Needs Windows PowerShell: the launcher scripts/run-demo.ps1 is started with powershell.exe, "
+                    + "which exists only on Windows. The Windows CI runs this test for real.";
+            }
         }
     }
 
