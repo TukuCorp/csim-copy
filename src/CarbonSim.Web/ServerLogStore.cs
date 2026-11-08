@@ -19,9 +19,9 @@ public sealed class ServerLogStore : ILoggerProvider
     public const string Mask = "[withheld]";
 
     /// <summary>
-/// The categories whose messages are mail. The logging sender writes the whole message, reset
-/// code included, and a code is a one-time password: it has no place on any screen.
-/// </summary>
+    /// The categories whose messages are mail. The logging sender writes the whole message, reset
+    /// code included, and a code is a one-time password: it has no place on any screen.
+    /// </summary>
     private static readonly HashSet<string> MailCategories = new(StringComparer.Ordinal)
     {
         typeof(LoggingEmailSender).FullName!,
@@ -50,9 +50,9 @@ public sealed class ServerLogStore : ILoggerProvider
     }
 
     /// <summary>
-/// The values a connection string must never show: the whole string, and any password in it.
-/// A string that does not parse is still masked whole.
-/// </summary>
+    /// The values a connection string must never show: the whole string, and any password in it.
+    /// A string that does not parse is still masked whole.
+    /// </summary>
     public static IEnumerable<string> SecretsOf(string? connectionString)
     {
         if (string.IsNullOrWhiteSpace(connectionString))
@@ -76,16 +76,16 @@ public sealed class ServerLogStore : ILoggerProvider
         }
         catch (ArgumentException)
         {
-/// Unparseable: the whole string is already on the list.
+            /// Unparseable: the whole string is already on the list.
         }
 
         return secrets;
     }
 
     /// <summary>
-/// Masks a secret the host learns while it runs - a registration PIN the administrator sets
-/// from the console, say - from every line kept after this. Earlier secrets stay masked.
-/// </summary>
+    /// Masks a secret the host learns while it runs - a registration PIN the administrator sets
+    /// from the console, say - from every line kept after this. Earlier secrets stay masked.
+    /// </summary>
     public void AddSecret(string secret)
     {
         if (string.IsNullOrWhiteSpace(secret))
@@ -107,7 +107,7 @@ public sealed class ServerLogStore : ILoggerProvider
 
     private void Keep(LogLevel level, string category, string message, Exception? exception)
     {
-/// Assumption: withheld means the line is never stored, which keeps main page and view unchanged.
+        /// Assumption: withheld means the line is never stored, which keeps main page and view unchanged.
         if (MailCategories.Contains(category))
         {
             return;
@@ -138,7 +138,7 @@ public sealed class ServerLogStore : ILoggerProvider
         }
     }
 
-/// The longest first, so a connection string is masked whole before the password inside it.
+    /// The longest first, so a connection string is masked whole before the password inside it.
     private static string[] Ordered(IEnumerable<string> secrets) =>
         [.. secrets
             .Where(secret => !string.IsNullOrWhiteSpace(secret))
@@ -183,7 +183,7 @@ public sealed class ServerLogStore : ILoggerProvider
                 return;
             }
 
-/// The formatter is given no exception, so its text cannot ride along in the message.
+            /// The formatter is given no exception, so its text cannot ride along in the message.
             store.Keep(logLevel, category, formatter(state, null), exception);
         }
     }
