@@ -225,6 +225,12 @@
   <data name="Compliant" xml:space="preserve"><value>Compliant</value></data>
   <data name="AdminSwitchOff" xml:space="preserve"><value>Switch messaging off</value></data>
   <data name="AdminSwitchOn" xml:space="preserve"><value>Switch messaging on</value></data>
+  <data name="AdminExchangeSwitchOff" xml:space="preserve"><value>Close the exchange</value></data>
+  <data name="AdminExchangeSwitchOn" xml:space="preserve"><value>Open the exchange</value></data>
+  <data name="AdminOtcSwitchOff" xml:space="preserve"><value>Close the OTC market</value></data>
+  <data name="AdminOtcSwitchOn" xml:space="preserve"><value>Open the OTC market</value></data>
+  <data name="AdminLeaderboardSwitchOff" xml:space="preserve"><value>Hide the leaderboard</value></data>
+  <data name="AdminLeaderboardSwitchOn" xml:space="preserve"><value>Show the leaderboard</value></data>
   <data name="AdminChooseUnit" xml:space="preserve"><value>Choose a unit first.</value></data>
   <data name="AdminFineNeedsDescription" xml:space="preserve"><value>A fine needs a description.</value></data>
   <data name="AdminVolumeNeeded" xml:space="preserve"><value>Enter a volume greater than zero.</value></data>

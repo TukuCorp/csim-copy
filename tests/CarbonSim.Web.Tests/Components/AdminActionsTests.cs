@@ -332,6 +332,48 @@ public sealed class AdminActionsTests : AdminScreenTestContext
     }
 
     [Fact]
+    public void Each_market_switch_names_what_it_switches_in_English()
+    {
+        IRenderedComponent<AdminRun> on = Render();
+
+        on.Find("#admin-exchange-toggle").TextContent.Trim().Should().Be("Close the exchange");
+        on.Find("#admin-otc-toggle").TextContent.Trim().Should().Be("Close the OTC market");
+        on.Find("#admin-leaderboard-toggle").TextContent.Trim().Should().Be("Hide the leaderboard");
+
+        Snapshot = AdminViewFixture.Sample(SimulationId) with
+        {
+            Run = AdminViewFixture.Detail(SimulationId, "Running") with { ExchangeAccess = false, OtcAccess = false, LeaderboardVisible = false },
+        };
+
+        IRenderedComponent<AdminRun> off = Render();
+
+        off.Find("#admin-exchange-toggle").TextContent.Trim().Should().Be("Open the exchange");
+        off.Find("#admin-otc-toggle").TextContent.Trim().Should().Be("Open the OTC market");
+        off.Find("#admin-leaderboard-toggle").TextContent.Trim().Should().Be("Show the leaderboard");
+    }
+
+    [Fact]
+    public void Each_market_switch_names_what_it_switches_in_Vietnamese()
+    {
+        using CultureScope culture = new("vi-VN");
+        IStringLocalizer<SharedStrings> strings = Localizer(Services);
+
+        IRenderedComponent<AdminRun> on = Render();
+        string[] labels =
+        [
+            on.Find("#admin-exchange-toggle").TextContent.Trim(),
+            on.Find("#admin-otc-toggle").TextContent.Trim(),
+            on.Find("#admin-leaderboard-toggle").TextContent.Trim(),
+        ];
+
+        labels.Should().OnlyHaveUniqueItems("each switch has its own label");
+        labels.Should().NotContain(strings["AdminSwitchOff"].Value, "the messaging label belongs to the messaging switch");
+        labels[0].Should().Contain("sàn giao dịch");
+        labels[1].Should().Contain("OTC");
+        labels[2].Should().Contain("bảng xếp hạng");
+    }
+
+    [Fact]
     public void The_end_of_year_modifications_send_the_offset_limit_banking_limit_and_penalty()
     {
         IRenderedComponent<AdminModifications> page = RenderPage<AdminModifications>();

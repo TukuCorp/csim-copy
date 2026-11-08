@@ -115,21 +115,21 @@ else
                 @Strings["AdminExchangeAccess"]:
                 <strong id="admin-exchange-state">@(run.ExchangeAccess ? Strings["AdminOn"] : Strings["AdminOff"])</strong>
                 <button class="button small-button" id="admin-exchange-toggle" @onclick="() => SetAccessAsync(exchange: !run.ExchangeAccess)">
-                    @(run.ExchangeAccess ? Strings["AdminSwitchOff"] : Strings["AdminSwitchOn"])
+                    @(run.ExchangeAccess ? Strings["AdminExchangeSwitchOff"] : Strings["AdminExchangeSwitchOn"])
                 </button>
             </p>
             <p>
                 @Strings["AdminOtcAccess"]:
                 <strong id="admin-otc-state">@(run.OtcAccess ? Strings["AdminOn"] : Strings["AdminOff"])</strong>
                 <button class="button small-button" id="admin-otc-toggle" @onclick="() => SetAccessAsync(otc: !run.OtcAccess)">
-                    @(run.OtcAccess ? Strings["AdminSwitchOff"] : Strings["AdminSwitchOn"])
+                    @(run.OtcAccess ? Strings["AdminOtcSwitchOff"] : Strings["AdminOtcSwitchOn"])
                 </button>
             </p>
             <p>
                 @Strings["AdminLeaderboardVisible"]:
                 <strong id="admin-leaderboard-state">@(run.LeaderboardVisible ? Strings["AdminOn"] : Strings["AdminOff"])</strong>
                 <button class="button small-button" id="admin-leaderboard-toggle" @onclick="() => SetAccessAsync(leaderboard: !run.LeaderboardVisible)">
-                    @(run.LeaderboardVisible ? Strings["AdminSwitchOff"] : Strings["AdminSwitchOn"])
+                    @(run.LeaderboardVisible ? Strings["AdminLeaderboardSwitchOff"] : Strings["AdminLeaderboardSwitchOn"])
                 </button>
             </p>
             @if (_accessNotice is { } access)
