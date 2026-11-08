@@ -1,4 +1,4 @@
-# Tester guide - the internal CarbonSim demo
+﻿# Tester guide - the internal CarbonSim demo
 
 You are testing our clone of a carbon-market training game. Each player runs a company that emits
 CO2 and has to cover its emissions each virtual year with allowances (bought at auction, on the
@@ -181,4 +181,82 @@ Run this once on the demo box, with two or three colleagues, before the real ses
 5. A player signed in for a company in one system should never see another system's companies,
    units, offers or leaderboard rows.
 
+## 11. New in November 2026: screens and rules to check
 
+These checks cover the newer player screens and two new rules. The trainer runbook (sections 2.2,
+4.1 and 5.1) explains each one in full. Vietnamese labels are in brackets, so you can check the
+Tiếng Việt screens too. The all-or-none and multi-partner basics in section 4 still apply; the
+checks below cover what section 4 does not.
+
+### As a player
+
+- [ ] Buy an abatement project. On the dashboard and on the Abatement page, check that it has one
+      bar across all the years: grey while **Building**, dark blue once **Operating**, and a red
+      line at today's date. The pill beside the name should match the colour at the red line.
+- [ ] On the dashboard, find **How you compare** (Bạn so với các doanh nghiệp khác). Check that its two numbers
+      match the bars. Ask the trainer to hide the leaderboard: the chart should go.
+- [ ] Place an exchange order that rests, then cancel it. Place another that fills. In **My trade
+      history** (Lịch sử giao dịch của tôi), check that each order is one row, with its status
+      (**Working**, **Part filled, still working**, **Filled**, **Cancelled**) and how much filled.
+      In **Partial fills accepted**, an all-or-none and a fill-or-kill order both read **No**.
+- [ ] On **Exchange market**, read the summary table: three groups (Exchange market, OTC market,
+      Allowance auction). After an auction has cleared, the auction columns for that vintage should
+      fill in; the Offsets row's auction columns stay "-". The block above the table should show
+      only the floor and ceiling prices.
+- [ ] Have another player send an OTC offer to you and a second partner, but not to a third
+      player. While it waits, you and the second partner should see its price under **Top open
+      offer** (Chào giá cao nhất đang mở) on **Exchange market**; the third player should see "-"
+      there and find nothing under **Offers waiting for my answer**
+      (Chào hàng chờ tôi trả lời).
+- [ ] Have one partner accept. The seller's **My offers** should show that copy as accepted and the
+      other as missed (Đã lỡ: đối tác khác đã nhận). The other partner should find it under **Offers I
+      missed** (Chào hàng tôi đã lỡ).
+- [ ] Send another offer to two partners and have one press **Reject**: the other copy should stay
+      open. Then press **Withdraw offer** on one copy: every copy should read withdrawn.
+
+### As the trainer
+
+- [ ] On **New exercise**, check the two new boxes and their defaults: **Offsets a company may
+      carry over** is blank, below **Banking limit**; **Share of each year's volume withheld from
+      auction** reads 0%, below the re-offer share. Both take plain numbers: tonnes for the first,
+      a percentage for the second.
+- [ ] Build an exercise with a carry-over limit of 1,000 t and a reserve of 10%. On a player's
+      **System info**, check the carry-over line reads 1,000 t and the reserve line reads 10.0%.
+      On an exercise built with the defaults, the carry-over line should not appear.
+- [ ] In that exercise, hand a player's unit far more offsets than it can use (**Hand out
+      offsets**), then halt and close the year. The player's **Messages** should carry a line that
+      the year end cancelled the excess; on **Company management** the offset holding should have
+      dropped by it. (Illustration: holding 2,500 offsets with a 1,000 t limit keeps 1,000 and
+      loses 1,500.)
+- [ ] On the same run's **System info**, in the **Government reserve** table, a vintage not yet
+      auctioned should show 10% of its issued volume as held. (Illustration: 10% of the shipped
+      scenario's year-1 auctionable 35,585,000 t is 3,558,500 t.)
+- [ ] Walk the console menu: each entry opens its own page (Controls, Message to players, Fine a
+      unit, Hand out offsets, Add abatement for a unit, End-of-year modification, End-of-year
+      system modifications, Automatic trading). On Controls, the three market switches should read
+      **Close the exchange**, **Close the OTC market** and **Hide the leaderboard**, each naming
+      its own market, and change when pressed.
+- [ ] Set a sector **Share run by bots** and load the draft: the company table should show the
+      first companies as AI-owned at once, before anyone presses Apply.
+- [ ] On the console **Server** page, check that configured secrets read `[withheld]` in the log
+      lines, that no per-query database chatter (`Executed DbCommand`) appears, and that a PIN set
+      from the console is masked there too.
+
+### Known limits (please do not file these)
+
+- **The carry-over loss is announced, not previewed.** **Messages** carries the year-end line, but
+  the Surrender screen's **Forfeited** line counts allowances only, and no screen shows the loss
+  before it happens.
+- **The carry-over limit and the reserve share are setup-only.** They cannot be changed after
+  the exercise is created, and the console's **Rules of the exercise** panel does not list them.
+- **The bots never use the new options.** They do not place all-or-none orders, and OTC offers
+  still go to players only.
+- **All-or-none and fill-or-kill look the same in the trade history.** Both read **No** in the
+  **Partial fills accepted** column.
+- **Each copy of an offer to several partners is its own row** in the seller's **My offers** and
+  **My trade history**.
+- **Inside one year, exchange orders are listed before OTC offers** in **My trade history**,
+  whichever came first, because the game does not record the time of day.
+- **The auction Average is a plain mean** of clearing prices, not weighted by volume.
+- **Top open offer is private**, not a market-wide price: it reads only the OTC offers the team
+  sent or was sent.
