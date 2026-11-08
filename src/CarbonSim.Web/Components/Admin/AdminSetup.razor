@@ -665,6 +665,7 @@ else
             parameters.CurrencySymbol = Display.Currency.Symbol;
         }
         _auctionShare = AuctionShareOf(_draft);
+        ApplyAllAiDistributions();
     }
 
     private static decimal? AuctionShareOf(ScenarioDraft? draft) =>
@@ -976,6 +977,7 @@ else
             _openUnit = null;
             _auctionShare = AuctionShareOf(draft);
             _reductionTarget = null;
+            ApplyAllAiDistributions();
         }
         catch (ScenarioLoadException exception)
         {

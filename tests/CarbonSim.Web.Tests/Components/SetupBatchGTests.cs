@@ -71,6 +71,17 @@ public sealed class SetupBatchGTests : AdminScreenTestContext
     }
 
     [Fact]
+    public void A_scenario_that_arrives_with_an_ai_share_shows_the_owners_the_run_will_get()
+    {
+        Draft.Sectors[0].AiShare = 0.5m;
+
+        RenderComponent<AdminSetup>();
+
+        Draft.Companies[0].OwnerKind.Should().Be("ai", "the first company in draft order goes to the bots first");
+        Draft.Companies[1].OwnerKind.Should().Be("human");
+    }
+
+    [Fact]
     public void The_sector_difficulty_sticks_to_the_draft()
     {
         IRenderedComponent<AdminSetup> page = RenderComponent<AdminSetup>();
