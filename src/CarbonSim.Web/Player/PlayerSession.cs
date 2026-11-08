@@ -857,6 +857,10 @@ public sealed class PlayerSession : IPlayerSession
     [
         .. run.MarketsOf(company).Otc.Offers
             .Where(offer => ReferenceEquals(offer.Buyer.Company, company) && offer.State == OtcOfferState.Missed)
+            // A copy missed because another of the company's own units took the offer is left out:
+            // the company did not miss it.
+            .Where(offer => offer.State != OtcOfferState.Missed || !run.MarketsOf(company).Otc.Offers.Any(taken =>
+                taken.GroupId == offer.GroupId && taken.State == OtcOfferState.Accepted && ReferenceEquals(taken.Buyer.Company, company)))
             .TakeLast(HistoryCount)
             .Reverse()
             .Select(offer => ToView(offer, company)),
