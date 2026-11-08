@@ -92,10 +92,24 @@ public sealed class ImplementedAbatement
     }
 
     /// <summary>
+    /// The status at a point in the run (year Y runs from Y to Y + 1), as the timeline's bar shows it
+    /// there: Building until the exact point the build ends, then Operating or InProfit, then Expired
+    /// once the lifetime has run out. <see cref="StatusIn"/> is the whole-year status the year's books
+    /// use; this is what a screen reads beside the bar, so the two never disagree.
+    /// </summary>
+    public AbatementStatus StatusAt(decimal point)
+    {
+        AbatementPhase? phase = PhasesThrough((int)decimal.Floor(point))
+            .FirstOrDefault(each => each.From <= point && point < each.To);
+
+        return phase?.Status ?? (point < StartsAt ? AbatementStatus.Building : AbatementStatus.Expired);
+    }
+
+    /// <summary>
     /// The project's life up to the end of a year, as a timeline draws it: built from the moment it
     /// was bought, then running to the end of its lifetime. It counts as in profit from the start of
     /// the first year <see cref="StatusIn"/> says so. The build ends at the exact point it ends, where
-    /// the status goes by whole years: in the year a build finishes the status already reads Operating.
+    /// <see cref="StatusIn"/> goes by whole years; <see cref="StatusAt"/> reads the bar at a point.
     /// </summary>
     public IReadOnlyList<AbatementPhase> PhasesThrough(int lastYear)
     {

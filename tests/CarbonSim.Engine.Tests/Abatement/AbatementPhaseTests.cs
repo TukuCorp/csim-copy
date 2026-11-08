@@ -47,6 +47,33 @@ public sealed class AbatementPhaseTests
         }
     }
 
+    [Theory]
+    [InlineData(1.30, AbatementStatus.Building)]
+    [InlineData(1.49, AbatementStatus.Building)]
+    [InlineData(1.50, AbatementStatus.Operating)]
+    [InlineData(2.00, AbatementStatus.Operating)]
+    [InlineData(3.99, AbatementStatus.Operating)]
+    public void The_status_at_a_point_is_the_phase_the_bar_shows_there(decimal point, AbatementStatus expected)
+    {
+        // Bought a quarter into year 1 with a quarter-year build: the build ends inside year 1, where
+        // the whole-year status already reads Operating.
+        ImplementedAbatement project = Project(upfront: 1_000m, revenue: 50m, buildYears: 0.25m, shareOfYear: 0.25m);
+
+        project.StatusIn(1).Should().Be(AbatementStatus.Operating, "the whole-year status is what the year's books use");
+        project.StatusAt(point).Should().Be(expected);
+        project.PhasesThrough(lastYear: 3).Single(phase => phase.From <= point && point < phase.To).Status.Should().Be(expected);
+    }
+
+    [Fact]
+    public void The_status_at_a_point_reads_in_profit_and_expired_as_the_bar_does()
+    {
+        ImplementedAbatement project = Project(upfront: 100m, revenue: 50m, lifetime: 2);
+
+        project.StatusAt(2.5m).Should().Be(AbatementStatus.Operating);
+        project.StatusAt(3.5m).Should().Be(AbatementStatus.InProfit);
+        project.StatusAt(4m).Should().Be(AbatementStatus.Expired, "a two-year life that started at 2.0 ends at 4.0");
+    }
+
     [Fact]
     public void A_project_bought_part_way_through_a_year_starts_its_bar_there()
     {

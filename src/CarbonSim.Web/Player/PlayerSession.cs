@@ -334,7 +334,7 @@ public sealed class PlayerSession : IPlayerSession
             BuildCompliance(simulation, company, year, started),
             BuildPosition(simulation, standing, company, year, started),
             BuildUnits(simulation, standing, company, year, started),
-            BuildAbatements(simulation, company, year),
+            BuildAbatements(simulation, company, year, PlayerView.PointIn(year, parameters.YearLength, yearOver ? TimeSpan.Zero : run.Clock.TimeLeftInYear)),
             BuildAuctions(simulation, run, company),
             started ? BuildAuction(run.MarketsOf(company).Auctions.ForSection(year, run.Clock.CurrentAuction), company) : null,
             started ? AuctionableForYear(run, company, year) : 0m,
@@ -570,7 +570,12 @@ public sealed class PlayerSession : IPlayerSession
         return units;
     }
 
-    private static List<AbatementView> BuildAbatements(ISystemScope simulation, Company company, int year)
+    /// <summary>
+    /// The company's projects, each with its status where the run stands and its phases for the bar.
+    /// The status is read at the same point as the bar's marker, so in the year a build finishes the
+    /// pill says Building until the build ends, as the bar does.
+    /// </summary>
+    private static List<AbatementView> BuildAbatements(ISystemScope simulation, Company company, int year, decimal? now)
     {
         List<AbatementView> projects = [];
 
@@ -586,7 +591,7 @@ public sealed class PlayerSession : IPlayerSession
                     project.ImplementedIn,
                     project.OperatingFromYear,
                     project.ExpiresAfterYear,
-                    project.StatusIn(year).ToString(),
+                    (now is { } point ? project.StatusAt(point) : project.StatusIn(year)).ToString(),
                     project.Option.AnnualReduction,
                     project.Option.UpfrontCost)
                 {
