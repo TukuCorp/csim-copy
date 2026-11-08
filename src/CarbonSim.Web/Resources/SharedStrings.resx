@@ -593,8 +593,8 @@
   <data name="UnitAbatementConfigurationFor_X" xml:space="preserve"><value>Abatement projects of {0} alone</value></data>
   <data name="UnitAbatementHint" xml:space="preserve"><value>Offered to this unit beside its sector's menu. The reduction is a share of the unit's baseline, written as a fraction (0.1 is 10%).</value></data>
   <data name="Comparison" xml:space="preserve"><value>How you compare</value></data>
-  <data name="ComparisonYourCost" xml:space="preserve"><value>Your cost per tonne to date</value></data>
-  <data name="ComparisonBoardAverage" xml:space="preserve"><value>Average across all companies</value></data>
+  <data name="ComparisonYourCost" xml:space="preserve"><value>Your company's cost per tonne to date</value></data>
+  <data name="ComparisonBoardAverage" xml:space="preserve"><value>Leaderboard average cost per tonne</value></data>
   <data name="LimitPrice" xml:space="preserve"><value>Limit or stop price</value></data>
   <data name="OrderState_Open" xml:space="preserve"><value>Working</value></data>
   <data name="OrderState_PartiallyFilled" xml:space="preserve"><value>Part filled, still working</value></data>

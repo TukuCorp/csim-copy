@@ -593,8 +593,8 @@
   <data name="UnitAbatementConfigurationFor_X" xml:space="preserve"><value>Dự án giảm phát thải riêng của {0}</value></data>
   <data name="UnitAbatementHint" xml:space="preserve"><value>Được chào cho cơ sở này bên cạnh danh mục của ngành. Mức giảm là tỷ lệ của phát thải cơ sở, viết dưới dạng phân số (0,1 là 10%).</value></data>
   <data name="Comparison" xml:space="preserve"><value>Bạn so với các doanh nghiệp khác</value></data>
-  <data name="ComparisonYourCost" xml:space="preserve"><value>Chi phí mỗi tấn của bạn đến nay</value></data>
-  <data name="ComparisonBoardAverage" xml:space="preserve"><value>Bình quân của mọi doanh nghiệp</value></data>
+  <data name="ComparisonYourCost" xml:space="preserve"><value>Chi phí mỗi tấn của doanh nghiệp bạn đến nay</value></data>
+  <data name="ComparisonBoardAverage" xml:space="preserve"><value>Chi phí mỗi tấn bình quân trên bảng xếp hạng</value></data>
   <data name="LimitPrice" xml:space="preserve"><value>Giá giới hạn hoặc giá dừng</value></data>
   <data name="OrderState_Open" xml:space="preserve"><value>Đang chờ khớp</value></data>
   <data name="OrderState_PartiallyFilled" xml:space="preserve"><value>Đã khớp một phần, vẫn đang chờ</value></data>
