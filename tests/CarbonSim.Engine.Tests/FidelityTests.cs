@@ -184,6 +184,15 @@ public sealed class FidelityTests
         Measured.BotMarginalCostMin.Should().BeInRange(-40m, 0m);
     }
 
+    // The envelope top is +40; Hard is held to +45, a stated tolerance of 5 a tonne because Hard
+    // bots buy dearer cover. Measured Hard top +41.01 (Golden/fidelity-golden.md, Hard difficulty).
+    [Fact]
+    public void Envelope_six_holds_for_hard_bots_with_a_stated_tolerance()
+    {
+        HardRun.Value.BotMarginalCostMin.Should().BeInRange(-40m, 0m);
+        HardRun.Value.BotMarginalCostMax.Should().BeInRange(5m, 45m);
+    }
+
     // The shock envelope lives in ComplianceBotTests: it needs a live book to watch, not a full
     // three-year run, and it is measured there against the same one-virtual-month limit.
 
