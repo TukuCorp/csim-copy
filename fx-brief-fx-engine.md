@@ -1,0 +1,14 @@
+# Brief fx-engine: correct the engine defects and pin the untested paths
+
+Worktree: C:\Users\tukum\Downloads\csim-swarm\fx-engine (branch swarm/fx-engine, off main 1963e23). First read C:\Users\tukum\Downloads\csim-copy\fx-common.md (shared rules, gate, output, last action); LANE = fx-engine.
+
+Each SHA item has a section in rv56-rvengine.md ("### <sha>") with main-side file:line and the tests to bring.
+
+## Items (in this order)
+1. **8a16786** two AllOrNone tests for behaviour already on main: a triggered stop order with no single counterparty is cancelled rather than partly filled; a resting all-or-none order restored from a save is still never partly filled. Adapt to `SimulationSnapshots.Capture(simulation, clock, markets, bots)` and the run's markets. These are pinning tests and should pass at once: say so, and prove each bites by briefly breaking the rule locally (revert before committing).
+2. **336c9b0** one test: a halt releases an OTC offer group's escrow exactly once (OtcMultiPartnerTests). Same pinning approach.
+3. **ab1e3f1** abatement pill reads the same moment as the timeline bar. Add `ImplementedAbatement.StatusAt(decimal point)`, lift the bar marker's position expression into a static `PlayerView.PointIn(year, yearLength, timeLeftInYear)`, and have `PlayerSession.BuildAbatements` (:589) read StatusAt at that point. Update the doc comment at ImplementedAbatement.cs:97-100 that accepts the mismatch. Port the 5-row theory (points 1.30, 1.49, 1.50, 2.00, 3.99) and the in-profit/expired case into AbatementPhaseTests, and the quarter-year host test. Touch only BuildAbatements in PlayerSession.cs. List the screen figures that move (lesson 9).
+4. **441589a** apply a sector's aiShare in the scenario loader too, so a headless `ScenarioLoader.LoadJson` run gives the same owners as the console. Use main's direction (the FIRST companies of the sector in file order become bots, as AdminSetup.razor:800-812 does) and MidpointRounding.AwayFromZero; share the rounding with the console if that is a small change. A sector without a share keeps the file's owners. Port the count and rounding cases from AiDistributionTests. The shipped scenario sets no aiShare, so the golden must not move.
+5. **E6 Hard test.** The owner accepts Normal's E6 margin (bottom -0.03; leave that test unchanged). Add `Envelope_six_holds_for_hard_bots_with_a_stated_tolerance` in FidelityTests.cs reading `HardRun.Value`: BotMarginalCostMin in -40..0 and BotMarginalCostMax in 5..45. Comment: the envelope top is +40; Hard is held to +45, a stated tolerance of 5 a tonne because Hard bots buy dearer cover; quote the measured Hard top from tests/CarbonSim.Engine.Tests/Golden/fidelity-golden.md (the review read +41.01; use the golden's figure). Red step: show it fails with a 5..40 top first, then set the stated tolerance. The golden must not move.
+
+M = 5.
