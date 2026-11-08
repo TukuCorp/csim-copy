@@ -58,12 +58,14 @@ public sealed class OtcMarket
     public IReadOnlyList<OtcOffer> Pending => [.. _offers.Where(offer => offer.State == OtcOfferState.Pending)];
 
     /// <summary>
-    /// The highest price among the offers still open for a product, or null when none is. Assumption:
-    /// the OTC market here is offers made by sellers, with no bids of its own, so the strip's best bid
-    /// reads the highest price any seller is still asking across the whole run.
+    /// The highest price among the open offers for a product that a company can see, or null when it
+    /// sees none. An offer is addressed to one buyer, so only its seller and that buyer see it: another
+    /// company's offer never shows. Assumption: the OTC market here is offers made by sellers, with no
+    /// bids of its own, so the strip's best bid reads the highest price still asked in the offers the
+    /// company is a party to.
     /// </summary>
-    public decimal? BestBidFor(Product product) =>
-        _offers.Where(offer => offer.State == OtcOfferState.Pending && offer.Product == product).Max(offer => (decimal?)offer.Price);
+    public decimal? BestBidFor(Product product, Company viewer) =>
+        PendingFor(viewer).Where(offer => offer.Product == product).Max(offer => (decimal?)offer.Price);
 
     /// <summary>The pending offers a company is a party to, either as seller or as buyer.</summary>
     public IReadOnlyList<OtcOffer> PendingFor(Company company)

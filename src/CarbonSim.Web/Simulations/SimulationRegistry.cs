@@ -500,7 +500,7 @@ public sealed class SimulationRegistry
 
             RunResult result = run.Module.SendOffer(seller, buyers, ParseProduct(product), price, volume);
             long group = result.Offer?.GroupId ?? 0L;
-            sent = [.. run.Otc.Offers.Where(offer => offer.GroupId == group)];
+            sent = [.. run.MarketsOf(seller.Company).Otc.Offers.Where(offer => offer.GroupId == group)];
 
             return result;
         }).ConfigureAwait(false);
@@ -510,7 +510,7 @@ public sealed class SimulationRegistry
 
         foreach (OtcOffer partner in sent)
         {
-            await _hub.Clients.Group(Group(simulationId)).OtcOfferReceived(
+            await _hub.Clients.Groups(Parties(simulationId, partner)).OtcOfferReceived(
                 partner.Id, partner.Seller.Name, partner.Buyer.Name, Describe(partner.Product), partner.Price, partner.Volume).ConfigureAwait(false);
         }
 
@@ -521,12 +521,19 @@ public sealed class SimulationRegistry
     public async Task CancelOtcOfferAsync(Guid simulationId, string actor, long offerId)
     {
         string company = await ResolveCompanyAsync(actor).ConfigureAwait(false);
+        List<OtcOffer> copies = [];
 
         RunResult facts = await ApplyAsync(simulationId, run =>
         {
-            OtcOffer offer = run.Otc.Offers.FirstOrDefault(candidate => candidate.Id == offerId)
+            // Offer ids are numbered per OTC desk, and a run can hold several desks, so the same id can
+            // name two offers. The caller's own is the one it means when both exist.
+            IReadOnlyList<OtcOffer> all = [.. run.Markets.SelectMany(markets => markets.Otc.Offers)];
+            OtcOffer offer = all.FirstOrDefault(candidate =>
+                    candidate.Id == offerId && string.Equals(candidate.Seller.Company.Name, company, StringComparison.Ordinal))
+                ?? all.FirstOrDefault(candidate => candidate.Id == offerId)
                 ?? throw new KeyNotFoundException($"This market has no offer {offerId}.");
             RequireOwner(company, offer.Seller);
+            copies.AddRange(PendingCopies(run, offer));
 
             return run.Module.WithdrawOffer(offer.Seller, offerId);
         }).ConfigureAwait(false);
@@ -534,18 +541,64 @@ public sealed class SimulationRegistry
         OtcOffer withdrawn = facts.Offer
             ?? throw new InvalidOperationException("The OTC market did not report the offer it withdrew.");
 
-        await _hub.Clients.Group(Group(simulationId)).OtcOfferResolved(withdrawn.Id, withdrawn.State.ToString()).ConfigureAwait(false);
+        await _hub.Clients.Groups(Parties(simulationId, withdrawn)).OtcOfferResolved(withdrawn.Id, withdrawn.State.ToString()).ConfigureAwait(false);
+        await AnnounceCopiesAsync(simulationId, copies).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// The hub groups of the two companies an offer copy is between. An offer is private to its seller
+    /// and the unit it names, so its price, its copies and how each ended reach nobody else.
+    /// </summary>
+    private static IReadOnlyList<string> Parties(Guid simulationId, OtcOffer offer) =>
+    [
+        .. new[] { offer.Seller.Company.Name, offer.Buyer.Company.Name }
+            .Distinct(StringComparer.Ordinal)
+            .Select(company => SimulationGroups.ForCompany(simulationId, company)),
+    ];
+
+    /// <summary>The company a signed-in account plays, or null when it has not claimed one.</summary>
+    public async Task<string?> CompanyOfAsync(string actor)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(actor);
+
+        string? company = await _actors.CompanyForAsync(actor).ConfigureAwait(false);
+
+        return string.IsNullOrWhiteSpace(company) ? null : company;
+    }
+
+    /// <summary>The other copies of an offer sent to several partners that are still waiting for an answer.</summary>
+    private static List<OtcOffer> PendingCopies(HostedRun run, OtcOffer offer) =>
+    [
+        .. run.MarketsFor(offer.Seller.Company.System).Otc.Offers
+            .Where(other => other.GroupId == offer.GroupId && other.Id != offer.Id && other.State == OtcOfferState.Pending),
+    ];
+
+    /// <summary>Tells the watchers how the other copies of an offer ended, once one answer settled them.</summary>
+    private async Task AnnounceCopiesAsync(Guid simulationId, IReadOnlyList<OtcOffer> copies)
+    {
+        foreach (OtcOffer copy in copies.Where(copy => copy.State != OtcOfferState.Pending))
+        {
+            await _hub.Clients.Groups(Parties(simulationId, copy)).OtcOfferResolved(copy.Id, copy.State.ToString()).ConfigureAwait(false);
+        }
     }
 
     /// <summary>Answers an offer and tells its watchers how it was resolved.</summary>
     public async Task AnswerOtcOfferAsync(Guid simulationId, string actor, int buyerUnitId, long offerId, bool accept)
     {
         string company = await ResolveCompanyAsync(actor).ConfigureAwait(false);
+        List<OtcOffer> copies = [];
 
         RunResult facts = await ApplyAsync(simulationId, run =>
         {
             Unit buyer = run.Simulation.FindUnit(buyerUnitId);
             RequireOwner(company, buyer);
+
+            OtcMarket desk = run.MarketsOf(buyer.Company).Otc;
+
+            if (desk.Offers.FirstOrDefault(candidate => candidate.Id == offerId) is { } answered)
+            {
+                copies.AddRange(PendingCopies(run, answered));
+            }
 
             return run.Module.AnswerOffer(buyer, offerId, accept);
         }).ConfigureAwait(false);
@@ -553,7 +606,8 @@ public sealed class SimulationRegistry
         OtcOffer offer = facts.Offer
             ?? throw new InvalidOperationException("The OTC market did not report the offer it answered.");
 
-        await _hub.Clients.Group(Group(simulationId)).OtcOfferResolved(offer.Id, offer.State.ToString()).ConfigureAwait(false);
+        await _hub.Clients.Groups(Parties(simulationId, offer)).OtcOfferResolved(offer.Id, offer.State.ToString()).ConfigureAwait(false);
+        await AnnounceCopiesAsync(simulationId, copies).ConfigureAwait(false);
 
         if (offer.State == OtcOfferState.Accepted)
         {
