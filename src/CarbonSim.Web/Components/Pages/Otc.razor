@@ -144,6 +144,7 @@ else
 
     private int _sellerUnitId;
     private IReadOnlyList<int> _buyerUnitIds = [];
+    private bool _buyerSuggested;
     private string? _productKey;
     private decimal _volume = 1_000m;
     private decimal? _price;
@@ -177,9 +178,11 @@ else
             _sellerUnitId = view.Units[0].Id;
         }
 
-        if (_buyerUnitIds.Count == 0 && view.Counterparties.Count > 0)
+        // The first partner is suggested once; a player who clears the list keeps it cleared.
+        if (!_buyerSuggested && view.Counterparties.Count > 0)
         {
             _buyerUnitIds = [view.Counterparties[0].UnitId];
+            _buyerSuggested = true;
         }
 
         _productKey ??= view.TradableProducts.FirstOrDefault()?.Key;

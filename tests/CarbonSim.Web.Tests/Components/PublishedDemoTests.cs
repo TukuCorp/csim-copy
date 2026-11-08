@@ -67,7 +67,7 @@ public sealed class PublishedDemoTests : IAsyncLifetime
         }
     }
 
-    [PlaywrightFact]
+    [PlaywrightFact(RequiresWindowsPowerShell = true)]
     public async Task The_launcher_serves_a_demo_that_survives_a_restart()
     {
         IBrowser browser = _browser ?? throw new InvalidOperationException("Chromium was not launched.");
