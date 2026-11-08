@@ -89,7 +89,9 @@ builder.Services.AddSingleton<IPasswordHasher<PlayerAccount>, PasswordHasher<Pla
 
 builder.Services.AddSingleton<ScenarioCompanyCatalog>();
 builder.Services.AddScoped<ICompanyRoster, ScenarioCompanyRoster>();
-builder.Services.AddSingleton(provider => new RegistrationPolicy(provider.GetRequiredService<CarbonSimHostOptions>()));
+builder.Services.AddSingleton(provider => new RegistrationPolicy(
+    provider.GetRequiredService<CarbonSimHostOptions>(),
+    provider.GetRequiredService<ServerLogStore>().AddSecret));
 builder.Services.AddScoped<PlayerAccountService>();
 AddEmailSender(builder.Services, hostOptions);
 builder.Services.AddSingleton(TimeProvider.System);
@@ -113,10 +115,21 @@ if (hostOptions.StartDemoSimulation)
 builder.Services.AddSignalR();
 
 // The recent log lines the server page shows: one bounded ring shared by the logging
-// pipeline and the console session.
-ServerLogStore serverLogs = new();
+// pipeline and the console session. The copy is redacted for the screen, so every value a
+// secret lives in is masked before a line is kept and the mail the host logs is withheld
+// whole. The database layer logs every command it runs at information level; kept, those
+// lines would push the host's own off the page within seconds, so only its warnings and
+// errors enter this copy.
+ServerLogStore serverLogs = new(
+    secrets:
+    [
+        hostOptions.RegistrationPin,
+        hostOptions.AdminPassword,
+        .. ServerLogStore.SecretsOf(hostOptions.ConnectionString),
+    ]);
 builder.Services.AddSingleton(serverLogs);
 builder.Logging.AddProvider(serverLogs);
+builder.Logging.AddFilter<ServerLogStore>("Microsoft.EntityFrameworkCore", LogLevel.Warning);
 
 // The player screens. They read the run on the server through PlayerSession and refresh from the
 // registry, rather than opening a browser SignalR connection of their own.
