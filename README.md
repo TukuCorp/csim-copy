@@ -4,19 +4,11 @@ From-scratch behavioural clone of EDF's CarbonSim multi-user emissions trading s
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    UI["Player and Admin Browser UI"]
-    Web["src/CarbonSim.Web (ASP.NET Core 10)"]
-    Engine["src/CarbonSim.Engine (Pure C# 14 Library)"]
-    Data["src/CarbonSim.Data (EF Core 10)"]
-    DB["SQLite (dev/single-box) or PostgreSQL"]
-
-    UI <--> Web
-    Web --> Engine
-    Web --> Data
-    Data --> DB
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/architecture-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset=".github/assets/architecture-light.svg">
+  <img alt="Architecture diagram" src=".github/assets/architecture-light.svg">
+</picture>
 
 - **Runtime and language.** .NET 10 LTS and C# 14 with nullable reference types enabled and warnings treated as errors.
 - **Deterministic engine.** `CarbonSim.Engine` has no web or database dependencies. A simulation carries a seed, so the same seed replays the same run.
