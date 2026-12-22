@@ -1,0 +1,27 @@
+{
+  "task": "patch GHSA-rqwp-67g9-2w53",
+  "claims": [
+    {
+      "id": "restore",
+      "claim": "restore no longer fails on the vulnerable Microsoft.Extensions.Validation",
+      "run": "dotnet restore CarbonSim.sln --force",
+      "fails_on_base": true,
+      "base_fail_pattern": "NU1903",
+      "timeout": 900
+    },
+    {
+      "id": "build-format",
+      "claim": "the solution builds with zero warnings and the format gate passes",
+      "run": "dotnet build CarbonSim.sln --no-restore -c Debug && dotnet format CarbonSim.sln --verify-no-changes --no-restore",
+      "expect_output": "0 Warning",
+      "timeout": 900
+    },
+    {
+      "id": "suite",
+      "claim": "the full test suite passes",
+      "run": "dotnet test CarbonSim.sln --no-build",
+      "expect_output": "Passed!",
+      "timeout": 1500
+    }
+  ]
+}
