@@ -2348,3 +2348,6 @@ Goal: less code with the same behaviour, real bugs fixed test-first, no code fil
 - [x] `SimulationRun.cs` back under the cap (1,018 to 791 lines; rule changes moved to `RuleChanges.cs`)
 - [ ] Not done: repeats and dead code in engine, data, web host and screens. Tung ended the run early
 - [ ] Not done: `PlayerSession.cs` and `AdminSetup.razor` are still over 1,000 lines
+- [x] Reviewed and verified by the second agent, CI green on the branch (run 51783669843: 1,115 passed, 0 failed, 1 skipped), merged
+
+Follow-ups: a cached company name can go stale (`AccountCompanyResolver`). The migration cannot be rolled back once a run holds the same project bought in two years. Matching of all-or-none and fill-or-kill orders in `OrderBook.cs` is a game rule question for Tung.
