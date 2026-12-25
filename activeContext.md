@@ -2313,3 +2313,14 @@ Swarm: four Codex lanes in csim-swarm/fx-* worktrees off main 1963e23 (briefs `f
 - Still open (docs record them as known limits): carry-over and reserve-withheld absent from the rules panel and not changeable mid-run; all-or-none and fill-or-kill both read No in order history; a killed all-or-none market order reports only Order sent; the Surrender screen Forfeited line is allowances only.
 - Not done this run (out of scope): B12 intensity growth/profit base, setup owner locking, System info/run page columns, server diagnostics subset. `PlayerSession.cs` is 1,110+ lines (over the 1,000 cap) on main and after this run.
 - Weak spots: the loader AI-share rounding test lands exactly on 0.5 and the rounding is duplicated in the loader and the console; the reserve illustration in the docs says "a year" from the year-1 volume only.
+
+## CI speed and test purge (2026-12-25)
+Goal: the `ci` workflow on main in half its 21 minutes or less (aim: a quarter) without losing a test that catches real bugs. Run files: `.coop/ci-speed/` (local only).
+
+- [x] Measure: per-step and per-test times, CI failures, tests that ever caught a mistake
+- [ ] Stop the published-demo test waiting 15 minutes for idle MSBuild processes (`scripts/run-demo.ps1`)
+- [ ] Migrate the SQLite test database once per process, copy it per test
+- [ ] Split the workflow into `format`, `suite` and `walks`, with NuGet and Chromium cached
+- [ ] Make a missing browser fail on CI instead of skipping the walks
+- [ ] Remove tests that repeat another test or cannot fail; restore the walk that never ran
+- [ ] Three green runs on the branch, before and after recorded here; merge; main run green
