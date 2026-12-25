@@ -152,6 +152,7 @@ public static class SimulationSnapshots
                     option.AnnualNetRevenue))])
             {
                 MaximumAbatementShare = unit.MaximumAbatementShare,
+                AllocationFactor = unit.AllocationFactor,
                 AllowReimplement = unit.AllowReimplement,
                 AnnualOutput = unit.AnnualOutput,
             })],
@@ -276,6 +277,7 @@ public static class SimulationSnapshots
                     unit.BaselineEmissions,
                     options,
                     unit.NormalOperatingProfit,
+                    allocationFactor: unit.AllocationFactor,
                     maximumAbatementShare: unit.MaximumAbatementShare,
                     allowReimplement: unit.AllowReimplement,
                     annualOutput: unit.AnnualOutput)

@@ -16,13 +16,14 @@ internal static class Bilingual
         ArgumentNullException.ThrowIfNull(strings);
 
         CultureInfo previous = CultureInfo.CurrentCulture;
+        CultureInfo previousUi = CultureInfo.CurrentUICulture;
 
         try
         {
-            CultureInfo.CurrentCulture = new CultureInfo(CarbonSimCultures.Default);
+            Use(CarbonSimCultures.Default);
             string english = strings[key, arguments];
 
-            CultureInfo.CurrentCulture = new CultureInfo(CarbonSimCultures.Vietnamese);
+            Use(CarbonSimCultures.Vietnamese);
             string vietnamese = strings[key, arguments];
 
             return $"{english} | {vietnamese}";
@@ -30,6 +31,10 @@ internal static class Bilingual
         finally
         {
             CultureInfo.CurrentCulture = previous;
+            CultureInfo.CurrentUICulture = previousUi;
         }
+
+        // The UI culture picks the words and the other one writes the numbers in them.
+        static void Use(string name) => CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = new CultureInfo(name);
     }
 }

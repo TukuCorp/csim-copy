@@ -276,8 +276,11 @@ public sealed class SimulationRun
                     }
                 }
 
-                if (@event.Kind is ClockEventKind.AuctionOpened or ClockEventKind.AuctionEndingSoon or ClockEventKind.AuctionClosed
-                    or ClockEventKind.TradingHaltWarned or ClockEventKind.TradingHalted)
+                if (@event.Kind is ClockEventKind.TradingHaltWarned or ClockEventKind.TradingHalted)
+                {
+                    _pendingNotices.Add((@event, null));
+                }
+                else if (@event.Kind is ClockEventKind.AuctionOpened or ClockEventKind.AuctionEndingSoon or ClockEventKind.AuctionClosed)
                 {
                     foreach (SystemMarkets markets in _markets)
                     {
@@ -346,235 +349,27 @@ public sealed class SimulationRun
     /// </summary>
     public RunResult ChangeCollar(decimal? floor, decimal? ceiling)
     {
-        CollarChange? change = null;
-
-        foreach (SystemMarkets markets in _markets)
-        {
-            change = ChangeCollar(markets.System, floor, ceiling).Collar;
-        }
+        CollarChange change = RuleChanges.Collar(Simulation, _markets, floor, ceiling);
 
         return Collect() with { Collar = change };
     }
 
-    /// <summary>The administrator's change of one system's collar.</summary>
-    public RunResult ChangeCollar(TradingSystem system, decimal? floor, decimal? ceiling)
-    {
-        SystemMarkets markets = MarketsFor(system);
-        Parameters rules = markets.Scope.Rules;
-        decimal oldFloor = rules.AuctionFloorPrice;
-        decimal oldCeiling = rules.AuctionCeilingPrice;
-        decimal newFloor = floor ?? oldFloor;
-        decimal newCeiling = ceiling ?? oldCeiling;
-
-        if (newFloor <= 0m)
-        {
-            throw new ArgumentOutOfRangeException(nameof(floor), newFloor, "An auction floor has to be greater than zero.");
-        }
-
-        if (newCeiling <= newFloor)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(ceiling),
-                newCeiling,
-                "The ceiling (" + newCeiling + ") has to be above the floor (" + newFloor + ").");
-        }
-
-        rules.AuctionFloorPrice = newFloor;
-        rules.AuctionCeilingPrice = newCeiling;
-        Simulation.RulesRevision++;
-
-        // The auction's own book follows the collar too: a bid the new band cannot hold comes off it,
-        // with the money back to the company, so nothing is left resting that could not be cleared.
-        List<ReleasedBid> releasedBids = [];
-
-        foreach (Auction auction in markets.Auctions.Auctions.Where(auction => !auction.IsCleared))
-        {
-            releasedBids.AddRange(auction.ReleaseOutsideTheCollar().Select(bid => new ReleasedBid(auction.Year, auction.Sequence, bid)));
-        }
-
-        return Collect() with
-        {
-            Collar = new CollarChange(
-                Simulation.CurrentYear,
-                oldFloor,
-                newFloor,
-                oldCeiling,
-                newCeiling,
-                releasedBids),
-        };
-    }
-
     /// <summary>
     /// The trainer's end-of-year modifications to every system: the offset usage limit, the banking
-    /// limit and the cash penalty per tonne; a null leaves that rule as it is.
+    /// limit and the cash penalty per tonne; a null leaves that rule as it is. The next reconciliation
+    /// reads the new figures.
     /// </summary>
     public RunResult ChangeComplianceRules(decimal? offsetUsageLimit, decimal? bankingLimit, decimal? penaltyPerTonne)
     {
-        RunResult result = Collect();
-
-        foreach (SystemMarkets markets in _markets)
-        {
-            result = ChangeComplianceRules(markets.System, offsetUsageLimit, bankingLimit, penaltyPerTonne);
-        }
-
-        return result;
-    }
-
-    /// <summary>
-    /// The trainer's end-of-year modifications to one system: the offset usage limit, the banking limit
-    /// and the cash penalty per tonne; a null leaves that rule as it is. Everything is checked before
-    /// anything moves, and the next reconciliation reads the new figures. The revision moves so the bots
-    /// re-plan against them.
-    /// </summary>
-    public RunResult ChangeComplianceRules(TradingSystem system, decimal? offsetUsageLimit, decimal? bankingLimit, decimal? penaltyPerTonne)
-    {
-        if (offsetUsageLimit is < 0m or > 1m)
-        {
-            throw new ArgumentOutOfRangeException(nameof(offsetUsageLimit), offsetUsageLimit, "The offset usage limit is a share of the obligation, between 0 and 1.");
-        }
-
-        if (bankingLimit is < 0m or > 1m)
-        {
-            throw new ArgumentOutOfRangeException(nameof(bankingLimit), bankingLimit, "The banking limit is a share of the obligation, between 0 and 1.");
-        }
-
-        if (penaltyPerTonne is < 0m)
-        {
-            throw new ArgumentOutOfRangeException(nameof(penaltyPerTonne), penaltyPerTonne, "A penalty cannot be negative.");
-        }
-
-        Parameters rules = MarketsFor(system).Scope.Rules;
-        rules.OffsetUsageLimit = offsetUsageLimit ?? rules.OffsetUsageLimit;
-        rules.BankingLimit = bankingLimit ?? rules.BankingLimit;
-        rules.PenaltyPerTonne = penaltyPerTonne ?? rules.PenaltyPerTonne;
-        Simulation.RulesRevision++;
+        RuleChanges.Compliance(Simulation, _markets, offsetUsageLimit, bankingLimit, penaltyPerTonne);
 
         return Collect();
     }
 
-    /// <summary>
-    /// The trainer's end-of-year modifications for the years not yet granted (K6), for every system.
-    /// </summary>
+    /// <summary>The trainer's end-of-year modifications for the years not yet granted (K6), for every system.</summary>
     public RunResult ChangeFutureYears(FutureYearChange change)
     {
-        ArgumentNullException.ThrowIfNull(change);
-
-        RunResult result = Collect();
-
-        foreach (SystemMarkets markets in _markets)
-        {
-            result = ChangeFutureYears(markets.System, change);
-        }
-
-        return result;
-    }
-
-    /// <summary>
-    /// The trainer's end-of-year modifications for the years not yet granted (K6): a new cap for the
-    /// first of them and a new yearly reduction from it, a new free share, a sector's growth band, and
-    /// the offset supply scaled. The plan of those years is worked out again, the government's reserve
-    /// follows the change in what each year has to auction, and those years' auctions are laid out
-    /// again; what the auctions before them already sold forward stays sold. Everything is checked
-    /// before anything moves, and the revision moves so the bots re-plan.
-    /// </summary>
-    public RunResult ChangeFutureYears(TradingSystem system, FutureYearChange change)
-    {
-        ArgumentNullException.ThrowIfNull(change);
-
-        SystemMarkets markets = MarketsFor(system);
-        ISystemScope scope = markets.Scope;
-        Parameters rules = scope.Rules;
-        AllocationPlan plan = scope.Allocation;
-
-        if (change.Cap is <= 0m)
-        {
-            throw new ArgumentOutOfRangeException(nameof(change), change.Cap, "A cap has to be greater than zero.");
-        }
-
-        if (change.AnnualCapReductionRate is < 0m or >= 1m)
-        {
-            throw new ArgumentOutOfRangeException(nameof(change), change.AnnualCapReductionRate, "The cap reduction is a share of the cap, at least 0 and below 1.");
-        }
-
-        if (change.FreeAllocationShare is < 0m or > 1m)
-        {
-            throw new ArgumentOutOfRangeException(nameof(change), change.FreeAllocationShare, "The free share is a share of the cap, between 0 and 1.");
-        }
-
-        if (change.OffsetSupplyFactor is < 0m)
-        {
-            throw new ArgumentOutOfRangeException(nameof(change), change.OffsetSupplyFactor, "The offset supply cannot be scaled below zero.");
-        }
-
-        foreach (SectorBausGrowth growth in change.Growth)
-        {
-            if (scope.Sectors.All(sector => sector.Name != growth.Sector) || growth.MinAnnualRate <= -1m || growth.MinAnnualRate > growth.MaxAnnualRate)
-            {
-                throw new ArgumentOutOfRangeException(nameof(change), growth.Sector, "A growth band needs a sector of this exercise and a minimum above -100% and no higher than its maximum.");
-            }
-        }
-
-        int fromYear = Simulation.CurrentYear + 1;
-
-        if (Simulation.State == SimulationState.GameEnded || fromYear > rules.Years)
-        {
-            throw new InvalidOperationException("Every year of the simulation has been granted; there is no later year to change.");
-        }
-
-        IReadOnlyList<int> later = [.. plan.Years.Where(year => year >= fromYear)];
-
-        if (change.Cap is not null || change.AnnualCapReductionRate is not null || change.FreeAllocationShare is not null)
-        {
-            // The new rules are tried on a copy first, so a change the auctions cannot honour moves nothing.
-            Parameters next = rules with { };
-            next.AnnualCapReductionRate = change.AnnualCapReductionRate ?? rules.AnnualCapReductionRate;
-
-            if (change.FreeAllocationShare is { } share)
-            {
-                next.FreeAllocationShareByYear = [.. plan.Years.Select(year => year < fromYear ? rules.FreeAllocationShareFor(year) : share)];
-            }
-
-            decimal fromCap = change.Cap ?? plan.CapForYear(fromYear);
-            Dictionary<int, decimal> volumes = later.ToDictionary(
-                year => year,
-                year =>
-                {
-                    decimal cap = AllocationPlan.CapOnPath(next, fromCap, fromYear, year);
-
-                    return cap - AllocationPlan.FreeCakeFor(scope, next, year, cap);
-                });
-            IReadOnlyList<AuctionSchedule.PlannedAuction> lots = markets.Auctions.PlanFrom(fromYear, year => volumes[year]);
-            Dictionary<int, decimal> before = later.ToDictionary(year => year, plan.AuctionableVolumeForYear);
-
-            rules.AnnualCapReductionRate = next.AnnualCapReductionRate;
-            rules.FreeAllocationShareByYear = next.FreeAllocationShareByYear;
-            plan.LayOutYears(scope, fromYear, fromCap);
-
-            foreach (int year in later)
-            {
-                scope.Government.Reissue(year, plan.AuctionableVolumeForYear(year) - before[year]);
-            }
-
-            markets.Auctions.Relay(fromYear, lots);
-        }
-
-        foreach (SectorBausGrowth growth in change.Growth)
-        {
-            rules.BausGrowthBySector = [.. rules.BausGrowthBySector.Select(band => band.Sector == growth.Sector ? growth : band)];
-
-            // Drawn in unit id order from the run's stream, as the plan's first draw was.
-            foreach (Unit unit in scope.Units.Where(unit => unit.Sector.Name == growth.Sector).OrderBy(unit => unit.Id))
-            {
-                plan.ChangeGrowth(unit, fromYear, Simulation.Random.NextDecimal(growth.MinAnnualRate, growth.MaxAnnualRate));
-            }
-        }
-
-        if (change.OffsetSupplyFactor is { } factor)
-        {
-            plan.ScaleOffsetSupply(fromYear, factor);
-        }
-
-        Simulation.RulesRevision++;
+        RuleChanges.FutureYears(Simulation, _markets, change);
 
         return Collect();
     }

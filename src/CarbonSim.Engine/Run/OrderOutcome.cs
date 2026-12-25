@@ -17,7 +17,7 @@ public sealed record OrderRefusal(TradeRefusal? Window, string Message)
 }
 
 /// <summary>
-/// What became of one exchange order, read from the run's own result rather than guessed from the
+/// What became of one exchange order, read from its own book rather than guessed from the
 /// next snapshot: the id, how much filled and at what average price, how much is left working on
 /// the book, and the refusal when the market would not take it at all.
 /// </summary>
@@ -28,14 +28,18 @@ public sealed record OrderOutcome(
     decimal Resting,
     OrderRefusal? Refusal)
 {
-    /// <summary>The outcome of an order the book took, read off the run's result.</summary>
-    public static OrderOutcome From(RunResult result)
+    /// <summary>
+    /// The outcome of an order the book took. The price is averaged over its own trades on that book: a
+    /// stop it set off trades in the same moment, and is another order.
+    /// </summary>
+    public static OrderOutcome From(Order order, OrderBook book)
     {
-        ArgumentNullException.ThrowIfNull(result);
+        ArgumentNullException.ThrowIfNull(order);
+        ArgumentNullException.ThrowIfNull(book);
 
-        Order order = result.Order ?? throw new InvalidOperationException("The exchange did not report the order it placed.");
-        decimal volume = result.Fills.Sum(fill => fill.Volume);
-        decimal averagePrice = volume > 0m ? result.Fills.Sum(fill => fill.Consideration) / volume : 0m;
+        List<Trade> own = [.. book.Trades.Where(trade => trade.BuyOrderId == order.Id || trade.SellOrderId == order.Id)];
+        decimal volume = own.Sum(trade => trade.Volume);
+        decimal averagePrice = volume > 0m ? own.Sum(trade => trade.Price * trade.Volume) / volume : 0m;
         decimal resting = order.Status is OrderStatus.Open or OrderStatus.PartiallyFilled ? order.Remaining : 0m;
 
         return new OrderOutcome(order.Id, order.FilledVolume, averagePrice, resting, Refusal: null);

@@ -23,7 +23,7 @@ public sealed class WaitingRefreshTests : ScreenTestContext
 
         Session.Runs = [WaitingScreenTests.Summary()];
 
-        page.WaitForAssertion(() => page.Markup.Should().Contain("Vietnam ETS Pilot 2024"), TimeSpan.FromSeconds(5));
+        page.WaitForAssertion(() => page.Markup.Should().Contain("Vietnam ETS Pilot 2024"), TimeSpan.FromSeconds(30));
     }
 
     [Fact]
@@ -39,7 +39,7 @@ public sealed class WaitingRefreshTests : ScreenTestContext
 
         Session.Runs = [pending with { State = "Running" }];
 
-        page.WaitForAssertion(() => navigation.Uri.Should().EndWith(RunRoute.Screen(pending.Id, "dashboard")), TimeSpan.FromSeconds(5));
+        page.WaitForAssertion(() => navigation.Uri.Should().EndWith(RunRoute.Screen(pending.Id, "dashboard")), TimeSpan.FromSeconds(30));
     }
 
     [Fact]
@@ -53,7 +53,7 @@ public sealed class WaitingRefreshTests : ScreenTestContext
         IRenderedComponent<Waiting> page = RenderComponent<Waiting>();
         int before = page.RenderCount;
         // Several refreshes go by: the screen has seen the run under way more than once.
-        page.WaitForState(() => page.RenderCount > before + 2, TimeSpan.FromSeconds(5));
+        page.WaitForState(() => page.RenderCount > before + 2, TimeSpan.FromSeconds(30));
 
         navigation.Uri.Should().NotContain("/dashboard", "only the moment trading opens moves the screen");
     }

@@ -121,10 +121,12 @@ else
             return Task.CompletedTask;
         }
 
-        AdminAbatementOptionView option = OptionsFor(run).First(candidate => candidate.Index == _abatementIndex);
+        // The index may have been chosen for another unit, whose menu was longer.
+        IReadOnlyList<AdminAbatementOptionView> options = OptionsFor(run);
+        AdminAbatementOptionView option = options.FirstOrDefault(candidate => candidate.Index == _abatementIndex) ?? options[0];
 
         return ActAsync(
-            session => session.AddAbatementAsync(SimulationId, _abatementUnitId, _abatementIndex),
+            session => session.AddAbatementAsync(SimulationId, _abatementUnitId, option.Index),
             Strings["AdminAbatementCommittedFor", $"{option.Code} {option.Name}", UnitName(run, _abatementUnitId)],
             notice => _abatementNotice = notice);
     }

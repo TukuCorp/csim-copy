@@ -432,12 +432,14 @@ public sealed class SimulationRegistry
     {
         string company = await ResolveCompanyAsync(actor).ConfigureAwait(false);
 
-        RunResult facts = await ApplyAsync(simulationId, run =>
+        OrderOutcome? outcome = null;
+
+        await ApplyAsync(simulationId, run =>
         {
             Unit unit = run.Simulation.FindUnit(unitId);
             RequireOwner(company, unit);
 
-            return run.Module.PlaceOrder(new OrderRequest(
+            RunResult facts = run.Module.PlaceOrder(new OrderRequest(
                 unit,
                 ParseProduct(product),
                 ParseSide(side),
@@ -446,9 +448,13 @@ public sealed class SimulationRegistry
                 price,
                 stopPrice,
                 ParseFill(fillPolicy)));
+            Order placed = facts.Order!;
+            outcome = OrderOutcome.From(placed, run.MarketsOf(unit.Company).Exchange.Book(placed.Product));
+
+            return facts;
         }).ConfigureAwait(false);
 
-        return OrderOutcome.From(facts);
+        return outcome!;
     }
 
     /// <summary>Cancels an open order and reports the new top of book.</summary>

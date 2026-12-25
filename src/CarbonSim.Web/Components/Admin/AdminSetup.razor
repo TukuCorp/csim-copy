@@ -171,7 +171,7 @@ else
                         </select>
                     </dd>
                 </div>
-                <div><dt><label for="setup-years">@Strings["NumberOfYears"]</label></dt><dd><input id="setup-years" type="text" inputmode="decimal" @bind="Draft.Parameters.Years" @bind:culture="CultureInfo.CurrentCulture" /></dd></div>
+                <div><dt><label for="setup-years">@Strings["NumberOfYears"]</label></dt><dd><input id="setup-years" type="text" inputmode="decimal" @bind="Draft.Parameters.Years" @bind:culture="CultureInfo.CurrentCulture" @bind:after="FitRateToTarget" /></dd></div>
                 <div>
                     <dt><label for="setup-offset-limit">@Strings["OffsetUsageLimit"]</label></dt>
                     <dd>
@@ -481,7 +481,7 @@ else
             <div class="segments">
                 <label for="setup-new-unit-company">
                     @Strings["Company"]
-                    <select id="setup-new-unit-company" @bind="_newUnitCompany">
+                    <select id="setup-new-unit-company" @bind="NewUnitCompany">
                         @for (int c = 0; c < Draft.Companies.Count; c++)
                         {
                             <option value="@c">@Draft.Companies[c].Name</option>
@@ -618,7 +618,7 @@ else
     private string _newSectorName = string.Empty;
     private string _newCompanyName = string.Empty;
     private string _newUnitName = string.Empty;
-    private int _newUnitCompany;
+    private DraftCompany? _newUnitCompany;
     private DraftUnit? _openUnit;
 
     // A scenario file is a few hundred kilobytes; a megabyte leaves room and refuses anything that is not one.
@@ -656,15 +656,25 @@ else
         await Context.AttachAsync(null);
         _registrationOpen = Context.Snapshot.Registration.Open;
         _pin = Context.Snapshot.Registration.Pin;
-        _draft = await Session.SetupDraftAsync();
+        Open(await Session.SetupDraftAsync());
+    }
+
+    private void Open(ScenarioDraft? draft)
+    {
+        _draft = draft;
+
         // A draft that says nothing about money plays in the host display currency: the code
         // and sign travel with the run from here, so the setup boxes always show what applies.
-        if (_draft?.Parameters is { CurrencyCode: null } parameters)
+        if (draft?.Parameters is { CurrencyCode: null } parameters)
         {
             parameters.CurrencyCode = Display.Currency.Code;
             parameters.CurrencySymbol = Display.Currency.Symbol;
         }
-        _auctionShare = AuctionShareOf(_draft);
+
+        _openUnit = null;
+        _newUnitCompany = null;
+        _auctionShare = AuctionShareOf(draft);
+        _reductionTarget = null;
         ApplyAllAiDistributions();
     }
 
@@ -924,17 +934,27 @@ else
         _newCompanyName = string.Empty;
     }
 
+    /// <summary>
+    /// Where the company chosen for a new unit stands in the list. The company itself is what is kept,
+    /// so deleting another one does not move the choice; one that is gone falls back to the first.
+    /// </summary>
+    private int NewUnitCompany
+    {
+        get => _newUnitCompany is null ? 0 : Math.Max(0, Draft!.Companies.IndexOf(_newUnitCompany));
+        set => _newUnitCompany = Draft!.Companies.ElementAtOrDefault(value);
+    }
+
     /// <summary>Adds a unit to the chosen company; its emissions and profit are typed in the row it arrives in.</summary>
     private void AddUnit()
     {
         string name = _newUnitName.Trim();
 
-        if (Draft is null || name.Length == 0 || _newUnitCompany < 0 || _newUnitCompany >= Draft.Companies.Count)
+        if (Draft is null || name.Length == 0 || Draft.Companies.Count == 0)
         {
             return;
         }
 
-        Draft.Companies[_newUnitCompany].Units.Add(new DraftUnit { Name = name });
+        Draft.Companies[NewUnitCompany].Units.Add(new DraftUnit { Name = name });
         _newUnitName = string.Empty;
     }
 
@@ -971,13 +991,7 @@ else
         try
         {
             using StreamReader reader = new(e.File.OpenReadStream(MaximumScenarioBytes));
-            ScenarioDraft draft = ScenarioDraft.Import(await reader.ReadToEndAsync(), e.File.Name);
-
-            _draft = draft;
-            _openUnit = null;
-            _auctionShare = AuctionShareOf(draft);
-            _reductionTarget = null;
-            ApplyAllAiDistributions();
+            Open(ScenarioDraft.Import(await reader.ReadToEndAsync(), e.File.Name));
         }
         catch (ScenarioLoadException exception)
         {

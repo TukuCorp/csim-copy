@@ -1,3 +1,4 @@
+using CarbonSim.Data.Persistence;
 using CarbonSim.Engine.Domain;
 using CarbonSim.Engine.Market;
 using CarbonSim.Engine.Market.Exchange;
@@ -5,6 +6,9 @@ using CarbonSim.Engine.Run;
 using CarbonSim.Engine.Scenarios;
 using CarbonSim.Engine.Snapshot;
 using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace CarbonSim.Data.Tests;
 
@@ -73,6 +77,32 @@ public sealed class SavedRunKeepsTests
 
         afterReload.Should().Equal(played);
         played[0].Should().BeLessThan(played[1], "the first unit's allocation factor is lower");
+    }
+
+    [Fact]
+    public async Task A_run_saved_before_the_last_migration_is_kept_by_it()
+    {
+        using SqliteTestDatabase database = new();
+        SimulationSnapshot captured = Capture(OneSystemRun());
+        ImplementedAbatementSnapshot project = new(1, 0, "P1", 1, 1, 1, 1m);
+        SimulationSnapshot saved = captured with
+        {
+            Systems = [captured.Systems[0] with { Abatements = captured.Systems[0].Abatements with { Projects = [project] } }],
+        };
+
+        await database.SaveAndLoadAsync(saved);
+
+        using (CarbonSimDbContext context = database.CreateContext())
+        {
+            await context.GetService<IMigrator>().MigrateAsync("SystemsMultiple");
+            await context.Database.MigrateAsync();
+        }
+
+        using CarbonSimDbContext upgraded = database.CreateContext();
+        SimulationSnapshot? loaded = await new EfSimulationRepository(upgraded).LoadAsync(saved.Id);
+
+        loaded!.Systems[0].Abatements.Projects.Should().Equal(project);
+        loaded.Systems[0].Units.Should().OnlyContain(unit => unit.AllocationFactor == 1m, "older saves did not keep the factor");
     }
 
     private static SimulationRun OneSystemRun()

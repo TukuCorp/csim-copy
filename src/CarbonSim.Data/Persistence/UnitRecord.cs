@@ -24,6 +24,9 @@ public sealed class UnitRecord
     /// <summary>The most of its emissions the unit's abatement may remove; one is all of them.</summary>
     public decimal MaximumAbatementShare { get; set; } = 1m;
 
+    /// <summary>What the unit's share of its sector's free allocation is multiplied by; one for a save from before it was kept.</summary>
+    public decimal AllocationFactor { get; set; } = 1m;
+
     /// <summary>Whether a project that has run its life may be bought again.</summary>
     public bool AllowReimplement { get; set; }
 

@@ -2339,3 +2339,12 @@ Tests: 1,116 before, 1,090 after (27 removed, 1 walk restored). Removed, with th
 | Published-demo test | 931 s | 50 to 80 s |
 
 With an empty cache a run took 232 s. An earlier run (51723681820) failed once: `Each_console_action_reaches_the_players_screen` waited for a figure and then read it in a second step, and the page was redrawn in between. The figure is now read in the step that waits for it; 12 repeats of those walks passed.
+
+## Slop audit (2026-12-25)
+Goal: less code with the same behaviour, real bugs fixed test-first, no code file over 1,000 lines. Run files: `.coop/slop-audit/` (local only).
+
+- [x] Read every source file in `src/` and list findings with callers checked; a second agent tried to refute each one
+- [x] Bugs: two-system exercises (player screens, console, announcements, all-systems rule changes), what a saved run keeps, setup and console forms. 22 tests written first; they failed on the old code in CI run 51782402678
+- [x] `SimulationRun.cs` back under the cap (1,018 to 791 lines; rule changes moved to `RuleChanges.cs`)
+- [ ] Not done: repeats and dead code in engine, data, web host and screens. Tung ended the run early
+- [ ] Not done: `PlayerSession.cs` and `AdminSetup.razor` are still over 1,000 lines

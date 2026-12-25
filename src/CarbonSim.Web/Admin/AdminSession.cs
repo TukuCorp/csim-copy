@@ -15,6 +15,7 @@ using CarbonSim.Web.Player;
 using CarbonSim.Web.Simulations;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
@@ -540,7 +541,7 @@ public sealed class AdminSession : IAdminSession
         {
             if (_runs.Contains(id))
             {
-                inUse.Add(await _runs.ReadAsync(id, run => run.Simulation.Rules.CurrencyCode).ConfigureAwait(false));
+                inUse.UnionWith(await _runs.ReadAsync(id, run => run.Simulation.TradingSystems.Select(system => system.Parameters.CurrencyCode).ToList()).ConfigureAwait(false));
             }
         }
 
@@ -559,19 +560,12 @@ public sealed class AdminSession : IAdminSession
     {
         ArgumentNullException.ThrowIfNull(options);
 
-        if (!DatabaseProviders.IsKnown(options.Provider) || !string.Equals(options.Provider, DatabaseProviders.Sqlite, StringComparison.Ordinal))
+        if (!string.Equals(options.Provider, DatabaseProviders.Sqlite, StringComparison.OrdinalIgnoreCase))
         {
             return null;
         }
 
-        string path = options.ConnectionString.Trim();
-
-        const string prefix = "Data Source=";
-
-        if (path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-        {
-            path = path.Trim()[prefix.Length..].Trim();
-        }
+        string path = new SqliteConnectionStringBuilder(options.ConnectionString).DataSource;
 
         return File.Exists(path) ? new FileInfo(path).Length : null;
     }
@@ -660,7 +654,7 @@ public sealed class AdminSession : IAdminSession
         Simulation simulation = run.Simulation;
         Parameters parameters = books.Rules;
         int year = RunViews.YearOf(simulation);
-        Standing standing = new(simulation);
+        Standing standing = new(books);
 
         List<AdminSectorView> sectors =
         [
@@ -745,8 +739,8 @@ public sealed class AdminSession : IAdminSession
                 opportunities)
             {
                 AnnualOutput = unit.AnnualOutput,
-                AllowanceAllotted = simulation.Allocation.Years.Sum(vintage => simulation.Allotments.Allotted(unit, Product.Allowance(vintage))),
-                OffsetAllotted = simulation.Allotments.Allotted(unit, Product.Offset),
+                AllowanceAllotted = books.Allocation.Years.Sum(vintage => books.Allotments.Allotted(unit, Product.Allowance(vintage))),
+                OffsetAllotted = books.Allotments.Allotted(unit, Product.Offset),
             });
         }
 
