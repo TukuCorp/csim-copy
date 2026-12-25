@@ -340,7 +340,7 @@ public sealed class PlaywrightFeedbackTests : IClassFixture<PlaywrightHostFixtur
         return await notice.TextContentAsync() ?? string.Empty;
     }
 
-    /// <summary>The number a named metric shows, with its grouping and currency stripped off.</summary>
+    /// <summary>
     /// The year's allocation always grants offsets, so the row exists once the run's view has arrived;
     /// reading before it does would take "no row" for zero and set the wrong baseline.
     /// </summary>
