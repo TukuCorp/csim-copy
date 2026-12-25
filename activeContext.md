@@ -2318,9 +2318,16 @@ Swarm: four Codex lanes in csim-swarm/fx-* worktrees off main 1963e23 (briefs `f
 Goal: the `ci` workflow on main in half its 21 minutes or less (aim: a quarter) without losing a test that catches real bugs. Run files: `.coop/ci-speed/` (local only).
 
 - [x] Measure: per-step and per-test times, CI failures, tests that ever caught a mistake
-- [ ] Stop the published-demo test waiting 15 minutes for idle MSBuild processes (`scripts/run-demo.ps1`)
-- [ ] Migrate the SQLite test database once per process, copy it per test
-- [ ] Split the workflow into `format`, `suite` and `walks`, with NuGet and Chromium cached
-- [ ] Make a missing browser fail on CI instead of skipping the walks
-- [ ] Remove tests that repeat another test or cannot fail; restore the walk that never ran
+- [x] Stop the published-demo test waiting 15 minutes for idle MSBuild processes (`scripts/run-demo.ps1`)
+- [x] Migrate the SQLite test database once per process: tried and reverted, it saved nothing measurable (Data tests 252 s summed before, 244 s after)
+- [x] Split the workflow into `format`, `suite` and `walks`, with NuGet and Chromium cached
+- [x] Make a missing browser fail on CI instead of skipping the walks
+- [x] Remove tests that repeat another test or cannot fail; restore the walk that never ran
 - [ ] Three green runs on the branch, before and after recorded here; merge; main run green
+
+### Results
+Cause of the slow runs: `dotnet publish` in `scripts/run-demo.ps1` left MSBuild processes running that held the test's output pipe for 15 minutes. Same code, same runner image: 932 s with them, 49 s without (run 51717180600).
+
+Tests: 1,116 before, 1,090 after (27 removed, 1 walk restored). Removed, with the test that still covers it in brackets:
+- Engine (15): `CapPathTests` default path (`AllocationPlanTests` cap); `SectorFreeAllocationTests` without a share (`AllocationPlanTests` free share); `SimulationClockTests` notices fire once (the per-section count beside it); `AutomaticBankingTests` manual company banks the rest (`ManualSurrenderTests`); `AbatementOptionTests` carries its economics (`AbatementPortfolioTests`); `EntityGraphTests` waits to start (`SimulationClockTests`) and reports its parameters (constructor echo); `ParametersTests` pilot values are valid (the one-broken-field theory); `FidelityTests` calibration grid (asserted only that three rows were written); `AllOrNoneTests` fill-or-kill (`ExchangeTests`); `GovernmentReserveWithholdingTests` nothing withheld (`AuctionTests`); `ReserveToAuctionTests` default (`AuctionTests`) and whole reserve (merged into the next-year test); `OrderHistoryTests` year of an order (the restore test); `ReportingTests` first score test (merged into the glossary-definition one).
+- Web (12): `AdminScreensTests` pending year and `AdminActionsTests` fine (`AdminActionsTests`); `DashboardHistoryTests` which side (the one-row-per-order test); `ServerMaintenancePageTests` boxes exist (the tests that press them); `ConsoleFunctionsTests` page title (`CultureSwitchTests`) and moved forms are gone (removed feature); `LocalizationTests`, 3 (`VietnameseCompletenessTests`, `CultureCookieTests`); `TranslationOverrideTests` no override (the external-change test); `DriverYearTests` small bid (`AuctionBroadcastTests`); `ActorResolutionTests` other company (`HubAuthorizationTests`).

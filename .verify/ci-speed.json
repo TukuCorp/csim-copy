@@ -23,7 +23,7 @@
     },
     {
       "id": "data",
-      "claim": "the 33 database tests pass on databases copied from one migrated template",
+      "claim": "the 33 database tests pass",
       "run": "dotnet test tests/CarbonSim.Data.Tests --no-build --nologo",
       "expect_output": "Failed:\\s+0, Passed:\\s+33, Skipped:\\s+0",
       "timeout": 600
