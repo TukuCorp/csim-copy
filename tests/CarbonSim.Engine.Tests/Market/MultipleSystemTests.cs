@@ -1,3 +1,4 @@
+using CarbonSim.Engine.Allocation;
 using CarbonSim.Engine.Clock;
 using CarbonSim.Engine.Domain;
 using CarbonSim.Engine.Market;
@@ -185,6 +186,21 @@ public sealed class MultipleSystemTests
     }
 
     [Fact]
+    public void A_free_share_one_system_cannot_honour_moves_no_system()
+    {
+        // The south has already sold part of its later years forward, so it cannot give them all away.
+        Room room = Room.Build(southForwardShare: 0.20m);
+        SimulationRun run = room.Start();
+        AllocationPlan north = room.Simulation.ScopeFor(room.North).Allocation;
+        decimal granted = north.FreeAllocationFor(room.NorthCompany, 2);
+
+        Action change = () => run.ChangeFutureYears(new FutureYearChange { FreeAllocationShare = 1m });
+
+        change.Should().Throw<InvalidOperationException>();
+        north.FreeAllocationFor(room.NorthCompany, 2).Should().Be(granted, "the change was refused, so nothing moved");
+    }
+
+    [Fact]
     public void A_halt_the_clock_reaches_is_announced_once_for_the_whole_exercise()
     {
         Room room = Room.Build();
@@ -228,7 +244,7 @@ public sealed class MultipleSystemTests
 
         public Company SouthCompany { get; }
 
-        public static Room Build()
+        public static Room Build(decimal southForwardShare = 0m)
         {
             Sector power = new("Power", 1m, TestSimulation.PowerMenu);
             Sector cement = new("Cement", 1m, TestSimulation.CementMenu);
@@ -264,6 +280,7 @@ public sealed class MultipleSystemTests
             Parameters southRules = TestSimulation.Parameters() with
             {
                 Cap = SouthCap,
+                ForwardVintageShare = southForwardShare,
                 AuctionFloorPrice = 180m,
                 AuctionCeilingPrice = 400m,
             };
