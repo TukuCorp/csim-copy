@@ -34,7 +34,7 @@ public sealed class RoundTripTests
             run.Auctions,
             run.Bots);
 
-        SimulationSnapshot loaded = await SaveAndLoad(database, saved);
+        SimulationSnapshot loaded = await database.SaveAndLoadAsync(saved);
         RestoredSimulation restored = SimulationSnapshots.Restore(loaded, run.Time);
 
         LeaderboardDigest(restored.Simulation).Should().Equal(LeaderboardDigest(run.Simulation));
@@ -71,7 +71,7 @@ public sealed class RoundTripTests
             run.Auctions,
             run.Bots);
 
-        SimulationSnapshot loaded = await SaveAndLoad(database, saved);
+        SimulationSnapshot loaded = await database.SaveAndLoadAsync(saved);
         RestoredSimulation restored = SimulationSnapshots.Restore(loaded, run.Time);
 
         SimulationSnapshot recaptured = SimulationSnapshots.Capture(
@@ -102,7 +102,7 @@ public sealed class RoundTripTests
             },
         };
 
-        SimulationSnapshot loaded = await SaveAndLoad(database, saved);
+        SimulationSnapshot loaded = await database.SaveAndLoadAsync(saved);
 
         loaded.TradingSystem.Parameters.AiDifficulty.Should().Be(BotDifficulty.Hard);
     }
@@ -120,7 +120,7 @@ public sealed class RoundTripTests
             Clock = captured.Clock with { ResumeAt = resumeAt, AutoResumeAfterAuction = TimeSpan.FromSeconds(45) },
         };
 
-        SimulationSnapshot loaded = await SaveAndLoad(database, saved);
+        SimulationSnapshot loaded = await database.SaveAndLoadAsync(saved);
 
         loaded.Clock.ResumeAt.Should().Be(resumeAt);
         loaded.Clock.AutoResumeAfterAuction.Should().Be(TimeSpan.FromSeconds(45));
@@ -146,7 +146,7 @@ public sealed class RoundTripTests
             },
         };
 
-        SimulationSnapshot loaded = await SaveAndLoad(database, saved);
+        SimulationSnapshot loaded = await database.SaveAndLoadAsync(saved);
 
         loaded.TradingSystem.Parameters.AutomaticSurrender.Should().BeFalse();
         loaded.TradingSystem.Parameters.UnlimitedBanking.Should().BeTrue();
@@ -180,7 +180,7 @@ public sealed class RoundTripTests
             },
         };
 
-        SimulationSnapshot loaded = await SaveAndLoad(database, saved);
+        SimulationSnapshot loaded = await database.SaveAndLoadAsync(saved);
         ParametersSnapshot rules = loaded.TradingSystem.Parameters;
 
         rules.CarbonPenaltyMultiplier.Should().Be(3m);
@@ -212,7 +212,7 @@ public sealed class RoundTripTests
             Sectors = [captured.Sectors[0] with { EmissionVariationRange = 0.05m }, .. captured.Sectors.Skip(1)],
         };
 
-        SimulationSnapshot loaded = await SaveAndLoad(database, saved);
+        SimulationSnapshot loaded = await database.SaveAndLoadAsync(saved);
         ParametersSnapshot rules = loaded.TradingSystem.Parameters;
 
         rules.LinearCapReduction.Should().BeTrue();
@@ -236,7 +236,7 @@ public sealed class RoundTripTests
             Units = [captured.Units[0] with { MaximumAbatementShare = 0.3m, AllowReimplement = true }, .. captured.Units.Skip(1)],
         };
 
-        SimulationSnapshot loaded = await SaveAndLoad(database, saved);
+        SimulationSnapshot loaded = await database.SaveAndLoadAsync(saved);
 
         loaded.Units[0].MaximumAbatementShare.Should().Be(0.3m);
         loaded.Units[0].AllowReimplement.Should().BeTrue();
@@ -255,7 +255,7 @@ public sealed class RoundTripTests
 
         saved.Exchange.Books.SelectMany(book => book.ClosedOrders).Should().NotBeEmpty("a played year closes orders");
 
-        SimulationSnapshot loaded = await SaveAndLoad(database, saved);
+        SimulationSnapshot loaded = await database.SaveAndLoadAsync(saved);
 
         loaded.Exchange.Books.SelectMany(book => book.ClosedOrders)
             .Should().BeEquivalentTo(saved.Exchange.Books.SelectMany(book => book.ClosedOrders), options => options.WithStrictOrdering());
@@ -270,7 +270,7 @@ public sealed class RoundTripTests
         using SqliteTestDatabase database = new();
         TrainingRun run = TrainingRun.Start(Scenario);
 
-        SimulationSnapshot loaded = await SaveAndLoad(database, SimulationSnapshots.Capture(
+        SimulationSnapshot loaded = await database.SaveAndLoadAsync(SimulationSnapshots.Capture(
             run.Simulation, run.Clock, run.Exchange, run.Otc, run.Auctions, run.Bots));
         ParametersSnapshot rules = loaded.TradingSystem.Parameters;
 
@@ -308,7 +308,7 @@ public sealed class RoundTripTests
             Units = [captured.Units[0] with { AnnualOutput = 1_000_000m }, .. captured.Units.Skip(1)],
         };
 
-        SimulationSnapshot loaded = await SaveAndLoad(database, saved);
+        SimulationSnapshot loaded = await database.SaveAndLoadAsync(saved);
         ParametersSnapshot rules = loaded.TradingSystem.Parameters;
 
         rules.CurrencyCode.Should().Be("EUR");
@@ -341,7 +341,7 @@ public sealed class RoundTripTests
             },
         };
 
-        SimulationSnapshot loaded = await SaveAndLoad(database, saved);
+        SimulationSnapshot loaded = await database.SaveAndLoadAsync(saved);
 
         loaded.TradingSystem.Parameters.OffsetCarryOverLimit.Should().Be(1_500_000m);
         loaded.Compliance.Results.Should().NotBeEmpty();
@@ -363,7 +363,7 @@ public sealed class RoundTripTests
             },
         };
 
-        SimulationSnapshot loaded = await SaveAndLoad(database, saved);
+        SimulationSnapshot loaded = await database.SaveAndLoadAsync(saved);
 
         loaded.TradingSystem.Parameters.GovernmentReservePercent.Should().Be(0.15m);
     }
@@ -392,7 +392,7 @@ public sealed class RoundTripTests
             ]),
         };
 
-        SimulationSnapshot loaded = await SaveAndLoad(database, saved);
+        SimulationSnapshot loaded = await database.SaveAndLoadAsync(saved);
 
         OtcOfferSnapshot offer = loaded.Otc.Offers.Should().ContainSingle().Subject;
         offer.GroupId.Should().Be(42L);
@@ -416,7 +416,7 @@ public sealed class RoundTripTests
             run.Auctions,
             run.Bots);
 
-        SimulationSnapshot loaded = await SaveAndLoad(database, saved);
+        SimulationSnapshot loaded = await database.SaveAndLoadAsync(saved);
 
         // The restored clock carries on from the instant the snapshot was taken, so it gets wall
         // time starting there rather than sharing the original's provider, which is about to move.
@@ -477,7 +477,7 @@ public sealed class RoundTripTests
             summaries[0].CurrentYear.Should().Be(2);
         }
 
-        SimulationSnapshot loaded = await SaveAndLoad(database, later);
+        SimulationSnapshot loaded = await database.SaveAndLoadAsync(later);
 
         loaded.CurrentYear.Should().Be(2);
         loaded.Journal.Trades.Count.Should().Be(later.Journal.Trades.Count);
@@ -495,25 +495,6 @@ public sealed class RoundTripTests
         (await repository.LoadAsync(Guid.NewGuid())).Should().BeNull();
         (await repository.ListAsync()).Should().BeEmpty();
         (await repository.DeleteAsync(Guid.NewGuid())).Should().BeFalse();
-    }
-
-    private static async Task<SimulationSnapshot> SaveAndLoad(SqliteTestDatabase database, SimulationSnapshot snapshot)
-    {
-        await using (CarbonSimDbContext context = database.CreateContext())
-        {
-            EfSimulationRepository repository = new(context);
-            await repository.SaveAsync(snapshot);
-        }
-
-        await using (CarbonSimDbContext context = database.CreateContext())
-        {
-            EfSimulationRepository repository = new(context);
-            SimulationSnapshot? loaded = await repository.LoadAsync(snapshot.Id);
-
-            loaded.Should().NotBeNull();
-
-            return loaded!;
-        }
     }
 
     /// <summary>

@@ -250,6 +250,30 @@ public sealed class ServerRestartSessionTests
         lifetime.StopCalls.Should().Be(0);
     }
 
+    [Theory]
+    [InlineData("Sqlite", "Data Source={0}")]
+    [InlineData("sqlite", "Data Source={0}")]
+    [InlineData("Sqlite", "Data Source={0};Cache=Shared")]
+    public void The_database_size_is_read_however_the_host_writes_its_settings(string provider, string connection)
+    {
+        string path = Path.GetTempFileName();
+
+        try
+        {
+            File.WriteAllBytes(path, new byte[2048]);
+
+            AdminSession.DatabaseSizeBytes(new CarbonSim.Web.CarbonSimHostOptions
+            {
+                Provider = provider,
+                ConnectionString = string.Format(System.Globalization.CultureInfo.InvariantCulture, connection, path),
+            }).Should().Be(2048);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
     private static AdminSession Session(bool asAdministrator)
     {
         ServiceCollection services = [];

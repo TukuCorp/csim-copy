@@ -7,7 +7,7 @@ name: ci
 
 on:
   push:
-    branches: [main]
+    branches: [main, coop/slop-audit]
   pull_request:
 
 permissions:

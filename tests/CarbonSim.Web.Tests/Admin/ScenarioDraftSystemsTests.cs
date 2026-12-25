@@ -85,6 +85,14 @@ public sealed class ScenarioDraftSystemsTests
         draft.Systems.Should().BeEmpty();
     }
 
+    [Fact]
+    public void The_limit_on_offsets_from_other_systems_survives_the_setup_screen()
+    {
+        ScenarioDraft draft = ScenarioDraft.Parse(OneSystem.Replace("\"cap\":", "\"offsetsFromOtherSystemsLimit\": 0.05, \"cap\":", StringComparison.Ordinal));
+
+        ScenarioLoader.LoadJson(draft.ToJson(), "draft").Rules.OffsetsFromOtherSystemsLimit.Should().Be(0.05m);
+    }
+
     private const string OneSystem = """
         {
           "name": "Vietnam pilot",

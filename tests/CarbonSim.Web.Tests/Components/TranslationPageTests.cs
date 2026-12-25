@@ -5,6 +5,7 @@ using CarbonSim.Web.Localization;
 using CarbonSim.Web.Resources;
 using CarbonSim.Web.Tests;
 using FluentAssertions;
+using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 
@@ -116,6 +117,16 @@ public sealed class TranslationPageTests : TestContext
     private TranslationOverrideService Overrides() => Services.GetRequiredService<TranslationOverrideService>();
     private static IStringLocalizer<SharedStrings> Localizer(IServiceProvider services) =>
         services.GetRequiredService<IStringLocalizer<SharedStrings>>();
+
+    [Fact]
+    public void A_glossary_file_that_is_too_large_is_refused_with_a_message()
+    {
+        IRenderedComponent<AdminTranslations> page = RenderComponent<AdminTranslations>();
+
+        page.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromText(new string(' ', 300 * 1024), "glossary.json"));
+
+        page.Find("#glossary-notice").TextContent.Should().Contain(Localizer(Services)["GlossaryUploadTooLarge"].Value);
+    }
 }
 
 /// <summary>The player glossary: our own definitions of the domain vocabulary, both languages.</summary>

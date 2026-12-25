@@ -555,7 +555,7 @@ public sealed class AdminSession : IAdminSession
         return inUse;
     }
 
-    private static long? DatabaseSizeBytes(CarbonSimHostOptions options)
+    internal static long? DatabaseSizeBytes(CarbonSimHostOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
 
