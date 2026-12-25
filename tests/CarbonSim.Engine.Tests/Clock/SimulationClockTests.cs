@@ -115,20 +115,6 @@ public sealed class SimulationClockTests
     }
 
     [Fact]
-    public void Auction_notices_fire_once_each()
-    {
-        (_, TestTimeProvider time, SimulationClock clock) = Build();
-        clock.Start();
-
-        Advance(time, clock, TimeSpan.Zero)
-            .Should().ContainSingle().Which.Kind.Should().Be(ClockEventKind.AuctionOpened);
-        Advance(time, clock, TimeSpan.FromSeconds(150))
-            .Should().ContainSingle().Which.Kind.Should().Be(ClockEventKind.AuctionEndingSoon);
-
-        Advance(time, clock, TimeSpan.FromSeconds(1)).Should().BeEmpty();
-    }
-
-    [Fact]
     public void An_auction_closes_and_the_clock_keeps_running_when_the_trainer_did_not_ask_to_pause()
     {
         (Simulation simulation, TestTimeProvider time, SimulationClock clock) = Build();

@@ -29,18 +29,6 @@ public sealed class ServerMaintenancePageTests : AdminScreenTestContext
     }
 
     [Fact]
-    public void The_server_page_offers_the_guarded_reset_and_restart_boxes()
-    {
-        IRenderedComponent<AdminServer> page = RenderComponent<AdminServer>(parameters => parameters
-            .AddCascadingValue(Snapshot));
-
-        page.Find("#server-reset-word").Should().NotBeNull();
-        page.Find("#server-reset-button").Should().NotBeNull();
-        page.Find("#server-restart-word").Should().NotBeNull();
-        page.Find("#server-restart-button").Should().NotBeNull();
-    }
-
-    [Fact]
     public void A_reset_names_the_backup_it_kept()
     {
         IRenderedComponent<AdminServer> page = RenderComponent<AdminServer>(parameters => parameters

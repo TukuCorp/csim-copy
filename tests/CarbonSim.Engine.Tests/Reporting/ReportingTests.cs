@@ -166,24 +166,6 @@ public sealed class ReportingTests
     }
 
     [Fact]
-    public void A_company_score_is_the_money_it_spent_on_compliance_per_tonne_it_emitted()
-    {
-        (Simulation simulation, _, _) = Build();
-        Company company = simulation.FindCompany(1);
-        simulation.Cash.Charge(company, 1_000_000m, CashCategory.AuctionPurchase, "Bought what it needed");
-        simulation.Cash.Deposit(company, 900_000m, CashCategory.InstrumentSale, "Sold 10,000 t");
-        simulation.Cash.Charge(company, 400_000m, CashCategory.Penalty, "Shortfall");
-        simulation.Cash.Deposit(company, 900_000m, CashCategory.OperatingProfit, "A good year");
-
-        CompanyScore score = Scoring.ForYear(simulation, company, 1);
-
-        score.Emissions.Should().BeGreaterThan(0m);
-        score.CostOfCompliance.Should().Be(1_000_000m, "only the money spent on instruments is compliance cost");
-        score.MarginalCostOfCompliance.Should().Be(score.CostOfCompliance / score.Emissions);
-        score.PenaltyCash.Should().Be(0m, "no reconciliation has run");
-    }
-
-    [Fact]
     public void The_cost_of_compliance_is_expenditure_on_abatements_and_instruments_over_the_obligation()
     {
         // Glossary, Marginal Cost of Compliance: total monies expended on abatements and compliance
@@ -198,11 +180,13 @@ public sealed class ReportingTests
         simulation.Cash.Charge(company, 400_000m, CashCategory.Penalty, "Shortfall");
         simulation.Cash.Charge(company, 3_000m, CashCategory.Fine, "A fine");
         simulation.Cash.Charge(company, 7_000m, CashCategory.Interest, "Overdraft");
+        simulation.Cash.Deposit(company, 900_000m, CashCategory.OperatingProfit, "A good year");
 
         CompanyScore score = Scoring.ForYear(simulation, company, 1);
 
         score.CostOfCompliance.Should().Be(1_250_000m, "the three purchases, and nothing else");
         score.MarginalCostOfCompliance.Should().Be(1_250_000m / score.Emissions);
+        score.PenaltyCash.Should().Be(0m, "no reconciliation has run");
     }
 
     [Fact]

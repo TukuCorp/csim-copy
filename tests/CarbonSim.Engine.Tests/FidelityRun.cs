@@ -127,12 +127,7 @@ internal static class FidelityRun
 {
     public static FidelityMeasurements Play(
         BotDifficulty difficulty = BotDifficulty.Normal,
-        TimeSpan? tick = null,
-        // The administrator's "hand out offsets" action on top of the scenario's own offset supply,
-        // which is granted with each year's allocation. None by default: the shipped run is measured
-        // on the scenario as it ships; the calibration grid adds some to show the trade-off.
-        decimal offsetShareOfEmissions = 0m,
-        decimal lumpyOffsetShare = 0m)
+        TimeSpan? tick = null)
     {
         TimeSpan step = tick ?? TimeSpan.FromSeconds(30);
         Simulation simulation = ScenarioLoader.LoadFile(Path.Combine("scenarios", "vietnam-2024.json"));
@@ -160,8 +155,6 @@ internal static class FidelityRun
 
         for (int year = 1; year <= parameters.Years; year++)
         {
-            DisburseOffsets(simulation, standing, year, offsetShareOfEmissions, lumpyOffsetShare);
-
             decimal obligation = simulation.Companies.Sum(company => standing.Emissions(company, year));
             decimal offsetsGranted = simulation.Companies.Sum(company => simulation.Ledger.Held(company, Product.Offset));
             decimal abatement = simulation.Units.Sum(unit => simulation.Abatements.ReductionsFor(unit, year));
@@ -277,31 +270,6 @@ internal static class FidelityRun
         }
 
         return volume <= 0m ? 0m : weighted / volume;
-    }
-
-    /// <summary>Stands in for the administrator's "disburse offsets" action.</summary>
-    private static void DisburseOffsets(
-        Simulation simulation,
-        Standing standing,
-        int year,
-        decimal shareOfEmissions,
-        decimal lumpyShare)
-    {
-        foreach (Company company in simulation.Companies)
-        {
-            decimal emissions = standing.Emissions(company, year);
-            decimal volume = emissions * shareOfEmissions;
-
-            if (company.Id % 5 == 0)
-            {
-                volume += emissions * lumpyShare;
-            }
-
-            if (volume > 0m)
-            {
-                simulation.Ledger.Grant(company, Product.Offset, Math.Round(volume, 0, MidpointRounding.AwayFromZero));
-            }
-        }
     }
 
     private static FidelityMeasurements Measure(

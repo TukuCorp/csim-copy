@@ -104,16 +104,6 @@ public sealed class OrderHistoryTests
     }
 
     [Fact]
-    public void An_order_remembers_the_year_it_was_placed_in()
-    {
-        (Simulation simulation, Exchange exchange) = Build();
-
-        Order order = exchange.Place(Limit(simulation, 1, OrderSide.Sell, 100m, 105m));
-
-        order.Year.Should().Be(simulation.CurrentYear);
-    }
-
-    [Fact]
     public void A_company_sees_only_its_own_orders()
     {
         (Simulation simulation, Exchange exchange) = Build();

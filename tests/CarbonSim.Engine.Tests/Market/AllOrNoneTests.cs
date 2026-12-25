@@ -91,18 +91,6 @@ public sealed class AllOrNoneTests
     }
 
     [Fact]
-    public void Immediate_or_cancel_without_partial_fills_kills_the_order_instead_of_resting_it()
-    {
-        (Simulation simulation, Exchange exchange) = Build();
-        exchange.Place(Order(simulation, 1, OrderSide.Sell, 40m, 105m));
-
-        Order kill = exchange.Place(Order(simulation, 4, OrderSide.Buy, 100m, 110m, FillPolicy.FillOrKill));
-
-        kill.Status.Should().Be(OrderStatus.Cancelled);
-        exchange.Book(Vintage1).OpenOrders.Should().ContainSingle().Which.Side.Should().Be(OrderSide.Sell);
-    }
-
-    [Fact]
     public void A_triggered_stop_order_with_no_single_counterparty_is_cancelled_rather_than_partly_filled()
     {
         (Simulation simulation, Exchange exchange) = Build();

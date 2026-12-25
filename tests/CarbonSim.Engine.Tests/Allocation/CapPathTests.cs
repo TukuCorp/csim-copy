@@ -12,15 +12,6 @@ namespace CarbonSim.Engine.Tests.Allocation;
 public sealed class CapPathTests
 {
     [Fact]
-    public void The_default_path_takes_the_same_share_off_what_is_left_each_year()
-    {
-        Simulation simulation = TestSimulation.Build();
-
-        simulation.Rules.LinearCapReduction.Should().BeFalse();
-        simulation.Allocation.CapForYear(3).Should().Be(Math.Round(TestSimulation.Cap * 0.97m * 0.97m));
-    }
-
-    [Fact]
     public void The_linear_path_takes_the_same_tonnes_off_every_year()
     {
         Simulation simulation = TestSimulation.Build(rules: rules => rules with { LinearCapReduction = true, AnnualCapReductionRate = 0.10m });

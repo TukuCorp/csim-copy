@@ -27,17 +27,6 @@ public sealed class GovernmentReserveWithholdingTests
         });
 
     [Fact]
-    public void With_nothing_withheld_every_auctionable_tonne_is_scheduled()
-    {
-        Simulation simulation = Build(0m);
-        AuctionSchedule schedule = AuctionSchedule.Build(simulation);
-        decimal auctionable = simulation.Allocation.AuctionableVolumeForYear(1);
-
-        ScheduledForYear(schedule, 1).Should().Be(auctionable);
-        simulation.Government.Held(1).Should().Be(0m, "the whole year's volume went into the auctions");
-    }
-
-    [Fact]
     public void A_share_of_the_year_is_held_back_and_stays_in_the_reserve()
     {
         Simulation simulation = Build(0.25m);

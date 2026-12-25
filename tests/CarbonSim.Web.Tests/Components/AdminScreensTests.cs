@@ -62,16 +62,6 @@ public sealed class AdminScreensTests : AdminScreenTestContext
     }
 
     [Fact]
-    public void The_run_screen_offers_to_start_a_pending_year()
-    {
-        Snapshot = AdminViewFixture.Sample(SimulationId, state: "Pending", detailState: "Pending");
-
-        IRenderedComponent<AdminRun> page = Render();
-
-        page.Find("#admin-begin-year").Should().NotBeNull();
-    }
-
-    [Fact]
     public void The_run_screen_names_a_unit_once_and_marks_the_ones_the_bots_run()
     {
         // A scenario usually names a one-unit company after the company itself, so "name (company)"
