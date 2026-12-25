@@ -1,8 +1,10 @@
+using AngleSharp.Dom;
 using Bunit;
 using CarbonSim.Web.Admin;
 using CarbonSim.Web.Components.Admin;
 using CarbonSim.Web.Components.Shared;
 using FluentAssertions;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 
 namespace CarbonSim.Web.Tests.Components;
@@ -37,7 +39,7 @@ public sealed class StaleConsoleFormTests : AdminScreenTestContext
 
         page.Find("#abatement-option").Change("1");
         page.Find("#abatement-unit").Change("2");
-        page.Find("#admin-add-abatement").Click();
+        page.Find("#abatement-option").Closest("section")!.QuerySelector("button")!.Click();
 
         Session.Actions.Should().ContainSingle().Which.Should().StartWith("abatement:2:0");
     }
@@ -45,13 +47,14 @@ public sealed class StaleConsoleFormTests : AdminScreenTestContext
     [Fact]
     public void A_growth_band_that_was_applied_is_the_one_the_next_change_starts_from()
     {
-        IRenderedComponent<AdminModifications> page = RenderComponent<AdminModifications>(parameters => parameters
-            .AddCascadingValue(Snapshot)
-            .Add(component => component.SimulationId, SimulationId));
+        IRenderedComponent<CascadingValue<AdminSnapshot>> page = RenderComponent<CascadingValue<AdminSnapshot>>(parameters => parameters
+            .Add(cascade => cascade.Value, Snapshot)
+            .AddChildContent<AdminModifications>(child => child.Add(component => component.SimulationId, SimulationId)));
         AdminRunDetail run = Snapshot.Run!;
         AdminGrowthView changed = run.Parameters.BausGrowth[0] with { MinAnnualRate = 0.11m, MaxAnnualRate = 0.12m };
 
-        page.SetParametersAndRender(parameters => parameters.AddCascadingValue(
+        page.SetParametersAndRender(parameters => parameters.Add(
+            cascade => cascade.Value,
             Snapshot with { Run = run with { Parameters = run.Parameters with { BausGrowth = [changed, .. run.Parameters.BausGrowth.Skip(1)] } } }));
 
         page.Find("#future-growth-0-min").GetAttribute("placeholder").Should().Be(Display.Percent(0.11m));
