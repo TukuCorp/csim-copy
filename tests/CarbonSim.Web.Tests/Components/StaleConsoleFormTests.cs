@@ -47,6 +47,7 @@ public sealed class StaleConsoleFormTests : AdminScreenTestContext
     [Fact]
     public void A_growth_band_that_was_applied_is_the_one_the_next_change_starts_from()
     {
+        Snapshot = Snapshot with { Run = Snapshot.Run! with { FutureYears = [new AdminFutureYearView(2, 950_000m, 0.9m, 855_000m, 95_000m, 0m)] } };
         IRenderedComponent<CascadingValue<AdminSnapshot>> page = RenderComponent<CascadingValue<AdminSnapshot>>(parameters => parameters
             .Add(cascade => cascade.Value, Snapshot)
             .AddChildContent<AdminModifications>(child => child.Add(component => component.SimulationId, SimulationId)));
