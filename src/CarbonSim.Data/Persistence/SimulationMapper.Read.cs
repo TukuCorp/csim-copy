@@ -213,7 +213,10 @@ public static partial class SimulationMapper
                 .Select(balance => new LedgerBalanceSnapshot(
                     balance.CompanyId,
                     new ProductSnapshot(balance.ProductKind, balance.Vintage),
-                    balance.Volume)),
+                    balance.Volume)
+                {
+                    OriginSystemId = balance.OriginSystemId,
+                }),
         ];
 
         List<VintageVolumeSnapshot> reserve =
@@ -337,6 +340,7 @@ public static partial class SimulationMapper
                         ])
                     {
                         MaximumAbatementShare = unit.MaximumAbatementShare,
+                        AllocationFactor = unit.AllocationFactor,
                         AllowReimplement = unit.AllowReimplement,
                         AnnualOutput = unit.AnnualOutput,
                     }),
@@ -369,6 +373,7 @@ public static partial class SimulationMapper
                     .. run.ImplementedAbatements
                         .OrderBy(project => project.UnitId)
                         .ThenBy(project => project.OptionIndex)
+                        .ThenBy(project => project.ImplementedIn)
                         .Select(project => new ImplementedAbatementSnapshot(
                             project.UnitId,
                             project.OptionIndex,

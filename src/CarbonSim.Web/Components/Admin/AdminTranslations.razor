@@ -208,5 +208,9 @@
         {
             _glossaryNotice = new ConsoleNotice(string.Join(" ", exception.Errors), IsError: true);
         }
+        catch (IOException)
+        {
+            _glossaryNotice = new ConsoleNotice(Strings["GlossaryUploadTooLarge"], IsError: true);
+        }
     }
 }

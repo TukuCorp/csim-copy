@@ -718,6 +718,7 @@
   <data name="GlossaryFile" xml:space="preserve"><value>Glossary file</value></data>
   <data name="GlossaryFileHint" xml:space="preserve"><value>Download the glossary to edit it, then upload it back. Each language lists its terms and what they mean.</value></data>
   <data name="GlossaryUploaded" xml:space="preserve"><value>Glossary uploaded; the player glossary shows it.</value></data>
+  <data name="GlossaryUploadTooLarge" xml:space="preserve"><value>That file is larger than a glossary can be (256 KB).</value></data>
   <data name="DownloadDatabase" xml:space="preserve"><value>Download the database</value></data>
   <data name="DownloadDatabaseHint" xml:space="preserve"><value>A consistent copy taken while the host keeps writing. Restarting the server and resetting the database are guarded below: each asks for its confirmation word first.</value></data>
   <data name="AllocationMethod" xml:space="preserve"><value>Allocation method</value></data>

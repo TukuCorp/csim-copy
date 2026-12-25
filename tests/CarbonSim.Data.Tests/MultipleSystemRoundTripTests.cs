@@ -39,7 +39,7 @@ public sealed class MultipleSystemRoundTripTests
 
         saved.Systems.Should().HaveCount(2);
 
-        SimulationSnapshot loaded = await SaveAndLoad(database, saved);
+        SimulationSnapshot loaded = await database.SaveAndLoadAsync(saved);
         RestoredSimulation restored = SimulationSnapshots.Restore(loaded, time);
 
         loaded.Systems.Should().HaveCount(2);
@@ -79,21 +79,6 @@ public sealed class MultipleSystemRoundTripTests
         simulation.TradingSystem.Name.Should().Be("One system");
         simulation.Companies.Should().ContainSingle();
         simulation.Companies[0].System.Should().BeSameAs(simulation.TradingSystem);
-    }
-
-    private static async Task<SimulationSnapshot> SaveAndLoad(SqliteTestDatabase database, SimulationSnapshot snapshot)
-    {
-        using (CarbonSimDbContext context = database.CreateContext())
-        {
-            await new EfSimulationRepository(context).SaveAsync(snapshot);
-        }
-
-        using (CarbonSimDbContext context = database.CreateContext())
-        {
-            SimulationSnapshot? loaded = await new EfSimulationRepository(context).LoadAsync(snapshot.Id);
-
-            return loaded ?? throw new InvalidOperationException("The saved run did not load back.");
-        }
     }
 
     private const string Rules = """

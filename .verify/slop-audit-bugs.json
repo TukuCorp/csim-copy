@@ -1,0 +1,18 @@
+{
+  "task": "slop audit: bugs found on the way",
+  "claims": [
+    {
+      "id": "red-before",
+      "claim": "the 22 new tests, and only those, failed on the old code (CI run on a1620f0)",
+      "run": "python -X utf8 .verify/checks/red_on_ci.py 51782402678 .verify/checks/slop-audit-bugs.txt",
+      "timeout": 120
+    },
+    {
+      "id": "green-after",
+      "claim": "CI passes on this commit: format, zero build warnings, and every test, the 22 among them",
+      "run": "python -X utf8 .verify/checks/green_on_ci.py HEAD",
+      "expect_output": "failed=0 passed=1[01]\\d\\d ",
+      "timeout": 120
+    }
+  ]
+}

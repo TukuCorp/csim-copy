@@ -96,9 +96,9 @@ else
                             string maxId = $"future-growth-{g}-max";
 
                             <tr>
-                                <td>@growth.Sector</td>
-                                <td><label class="sr-only" for="@minId">@Strings["AdminMinimumRate"]</label><input id="@minId" type="text" inputmode="decimal" placeholder="@Display.Percent(growth.CurrentMin)" @bind="growth.MinPercent" @bind:culture="CultureInfo.CurrentCulture" /></td>
-                                <td><label class="sr-only" for="@maxId">@Strings["AdminMaximumRate"]</label><input id="@maxId" type="text" inputmode="decimal" placeholder="@Display.Percent(growth.CurrentMax)" @bind="growth.MaxPercent" @bind:culture="CultureInfo.CurrentCulture" /></td>
+                                <td>@growth.InForce.Sector</td>
+                                <td><label class="sr-only" for="@minId">@Strings["AdminMinimumRate"]</label><input id="@minId" type="text" inputmode="decimal" placeholder="@Display.Percent(growth.InForce.MinAnnualRate)" @bind="growth.MinPercent" @bind:culture="CultureInfo.CurrentCulture" /></td>
+                                <td><label class="sr-only" for="@maxId">@Strings["AdminMaximumRate"]</label><input id="@maxId" type="text" inputmode="decimal" placeholder="@Display.Percent(growth.InForce.MaxAnnualRate)" @bind="growth.MaxPercent" @bind:culture="CultureInfo.CurrentCulture" /></td>
                             </tr>
                         }
                     </tbody>
@@ -172,10 +172,11 @@ else
             _ceiling = run.Parameters.AuctionCeilingPrice;
         }
 
-        // One growth row per sector, kept across refreshes so what the trainer typed stays put.
-        if (_futureGrowth.Count != run.Parameters.BausGrowth.Count)
+        // One growth row per sector, kept across refreshes so what the trainer typed stays put until
+        // the bands in force change under it.
+        if (!_futureGrowth.Select(growth => growth.InForce).SequenceEqual(run.Parameters.BausGrowth))
         {
-            _futureGrowth = [.. run.Parameters.BausGrowth.Select(growth => new FutureGrowth(growth.Sector, growth.MinAnnualRate, growth.MaxAnnualRate))];
+            _futureGrowth = [.. run.Parameters.BausGrowth.Select(growth => new FutureGrowth(growth))];
         }
 
         // The modifications open on the rules in force, in per cent as the trainer reads them.
@@ -207,7 +208,7 @@ else
             [
                 .. _futureGrowth
                     .Where(growth => growth.MinPercent is not null && growth.MaxPercent is not null)
-                    .Select(growth => new SectorBausGrowth(growth.Sector, growth.MinPercent!.Value / 100m, growth.MaxPercent!.Value / 100m)),
+                    .Select(growth => new SectorBausGrowth(growth.InForce.Sector, growth.MinPercent!.Value / 100m, growth.MaxPercent!.Value / 100m)),
             ],
         };
 
@@ -225,13 +226,9 @@ else
             notice => _rulesNotice = notice);
 
     /// <summary>One sector's row in the growth modification: the band in force, and what the trainer typed.</summary>
-    private sealed class FutureGrowth(string sector, decimal currentMin, decimal currentMax)
+    private sealed class FutureGrowth(AdminGrowthView inForce)
     {
-        public string Sector { get; } = sector;
-
-        public decimal CurrentMin { get; } = currentMin;
-
-        public decimal CurrentMax { get; } = currentMax;
+        public AdminGrowthView InForce { get; } = inForce;
 
         public decimal? MinPercent { get; set; }
 

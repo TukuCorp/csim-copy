@@ -718,6 +718,7 @@
   <data name="GlossaryFile" xml:space="preserve"><value>Tệp thuật ngữ</value></data>
   <data name="GlossaryFileHint" xml:space="preserve"><value>Tải tệp thuật ngữ về để sửa rồi tải lên lại. Mỗi ngôn ngữ liệt kê thuật ngữ và nghĩa của nó.</value></data>
   <data name="GlossaryUploaded" xml:space="preserve"><value>Đã tải tệp thuật ngữ lên; trang thuật ngữ của người chơi sẽ hiển thị nội dung này.</value></data>
+  <data name="GlossaryUploadTooLarge" xml:space="preserve"><value>Tệp này lớn hơn mức cho phép của bảng thuật ngữ (256 KB).</value></data>
   <data name="DownloadDatabase" xml:space="preserve"><value>Tải cơ sở dữ liệu</value></data>
   <data name="DownloadDatabaseHint" xml:space="preserve"><value>Bản sao nhất quán, lấy trong lúc máy chủ vẫn đang ghi. Khởi động lại máy chủ và đặt lại cơ sở dữ liệu được giữ ở bên dưới: mỗi việc đều hỏi từ xác nhận trước.</value></data>
   <data name="AllocationMethod" xml:space="preserve"><value>Phương thức phân bổ</value></data>

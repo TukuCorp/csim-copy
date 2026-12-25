@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using FluentAssertions;
 using Microsoft.Playwright;
 
@@ -41,8 +42,9 @@ public sealed class PlaywrightVietnamTests : IClassFixture<PlaywrightHostFixture
         // Vietnamese way.
         await page.WaitUntilInteractiveAsync();
         await ExpectHeadingAsync(page, "Bảng điều khiển");
-        (await page.TextContentAsync("body") ?? string.Empty)
-            .Should().MatchRegex(@"\d{1,3}(\.\d{3})+", "Vietnamese figures use a dot as the thousands separator");
+        // The figures arrive with the player's view, which can land after the heading does; Vietnamese
+        // groups thousands with a dot.
+        await page.GetByText(new Regex(@"\d{1,3}(\.\d{3})+")).First.WaitForAsync();
 
         // The auction screen speaks Vietnamese and understands a volume of one thousand written 1.000.
         await page.GotoAsync($"{_host.BaseUrl}/run/{runId}/auction");

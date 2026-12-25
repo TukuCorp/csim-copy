@@ -138,7 +138,8 @@ internal sealed class ImplementedAbatementRecordConfiguration : IEntityTypeConfi
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.ToTable("ImplementedAbatements");
-        builder.HasKey(project => new { project.SimulationId, project.UnitId, project.OptionIndex });
+        // The year is in the key because a unit may buy the same project again once it has run out.
+        builder.HasKey(project => new { project.SimulationId, project.UnitId, project.OptionIndex, project.ImplementedIn });
         builder.Property(project => project.OptionCode).IsRequired().HasMaxLength(60);
 
         builder

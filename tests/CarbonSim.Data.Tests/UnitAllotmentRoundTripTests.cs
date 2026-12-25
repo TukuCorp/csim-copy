@@ -96,7 +96,7 @@ public sealed class UnitAllotmentRoundTripTests
             run.Otc,
             run.Auctions,
             run.Bots);
-        SimulationSnapshot loaded = await SaveAndLoad(database, saved);
+        SimulationSnapshot loaded = await database.SaveAndLoadAsync(saved);
         RestoredSimulation restored = SimulationSnapshots.Restore(loaded, new TestTimeProvider());
 
         Unit replayedFrom = restored.Simulation.FindUnit(from.Id);
@@ -106,22 +106,5 @@ public sealed class UnitAllotmentRoundTripTests
         restored.Simulation.Allotments.Allotted(replayedTo, vintage).Should().Be(
             simulation.Allotments.Allotted(to, vintage),
             "the tonnage the transfer moved onto the second unit is still there after the reload");
-    }
-
-    private static async Task<SimulationSnapshot> SaveAndLoad(SqliteTestDatabase database, SimulationSnapshot snapshot)
-    {
-        await using (CarbonSimDbContext context = database.CreateContext())
-        {
-            await new EfSimulationRepository(context).SaveAsync(snapshot);
-        }
-
-        await using (CarbonSimDbContext context = database.CreateContext())
-        {
-            SimulationSnapshot? loaded = await new EfSimulationRepository(context).LoadAsync(snapshot.Id);
-
-            loaded.Should().NotBeNull();
-
-            return loaded!;
-        }
     }
 }

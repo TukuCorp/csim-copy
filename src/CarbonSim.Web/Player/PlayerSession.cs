@@ -330,20 +330,20 @@ public sealed class PlayerSession : IPlayerSession
             company.Sector.Name,
             company.Owner.Name,
             company.Owner.Kind == PlayerKind.Ai,
-            BuildFinance(simulation, company, year, started),
-            BuildCompliance(simulation, company, year, started),
-            BuildPosition(simulation, standing, company, year, started),
-            BuildUnits(simulation, standing, company, year, started),
-            BuildAbatements(simulation, company, year, PlayerView.PointIn(year, parameters.YearLength, yearOver ? TimeSpan.Zero : run.Clock.TimeLeftInYear)),
-            BuildAuctions(simulation, run, company),
+            BuildFinance(books, company, year, started),
+            BuildCompliance(books, company, year, started),
+            BuildPosition(books, standing, company, year, started),
+            BuildUnits(books, standing, company, year, started),
+            BuildAbatements(books, company, year, PlayerView.PointIn(year, parameters.YearLength, yearOver ? TimeSpan.Zero : run.Clock.TimeLeftInYear)),
+            BuildAuctions(books, run, company),
             started ? BuildAuction(run.MarketsOf(company).Auctions.ForSection(year, run.Clock.CurrentAuction), company) : null,
             started ? AuctionableForYear(run, company, year) : 0m,
-            BuildBooks(simulation, run, company, tradable),
+            BuildBooks(books, run, company, tradable),
             tradable,
             BuildCounterparties(run, books, company),
             BuildOffersToAnswer(run, company),
             BuildMyOffers(run, company),
-            BuildHoldings(simulation, company, tradable),
+            BuildHoldings(books, company, tradable),
             parameters.LeaderboardVisible ? BuildLeaderboard(run, books, company) : [],
             BuildSystemInfo(run, books, parameters, year, started),
             // The room reads the room's lines; a line addressed to one company is that company's, which
@@ -362,9 +362,9 @@ public sealed class PlayerSession : IPlayerSession
                 ? [.. Enumerable.Range(1, year).Select(each => new LeaderboardYearView(each, BuildLeaderboardYear(run, books, company, each)))]
                 : [],
             Surrender = started && books.Compliance.For(company, year) is null
-                ? BuildSurrender(simulation, standing, company, year)
+                ? BuildSurrender(books, standing, company, year)
                 : null,
-            UnitHoldings = BuildUnitHoldings(simulation, standing, company, year, tradable, started),
+            UnitHoldings = BuildUnitHoldings(books, standing, company, year, tradable, started),
         };
     }
 
@@ -680,6 +680,7 @@ public sealed class PlayerSession : IPlayerSession
         IReadOnlyList<ProductView> tradable)
     {
         List<ProductBookView> books = [];
+        int system = simulation.TradingSystem.Id;
         decimal floor = simulation.Rules.AuctionFloorPrice;
 
         foreach (ProductView view in tradable)
@@ -694,7 +695,7 @@ public sealed class PlayerSession : IPlayerSession
             // the earlier take of the first twelve orders hid the selling side of a busy book
             // entirely.
             BookLevelsView levels = run.Shared(
-                $"book-levels:{view.Key}",
+                $"book-levels:{system}:{view.Key}",
                 () => new BookLevelsView(
                     Bids: (IReadOnlyList<BookLevelView>)
                     [
@@ -721,7 +722,7 @@ public sealed class PlayerSession : IPlayerSession
             ];
 
             IReadOnlyList<MarketTrade> recentTrades = run.Shared(
-                $"book-trades:{view.Key}",
+                $"book-trades:{system}:{view.Key}",
                 () => (IReadOnlyList<MarketTrade>)
                 [
                     .. simulation.Journal.Trades
@@ -730,8 +731,8 @@ public sealed class PlayerSession : IPlayerSession
                 ]);
             IReadOnlyList<TradeRow> recent =
                 [.. recentTrades.Reverse().Select(trade => ToRow(trade, company))];
-            LastTrades last = run.Shared($"last-trades:{view.Key}", () => LastTradesOf(simulation, product));
-            BookActivity activity = run.Shared($"book-activity:{view.Key}", () => ActivityOf(book));
+            LastTrades last = run.Shared($"last-trades:{system}:{view.Key}", () => LastTradesOf(simulation, product));
+            BookActivity activity = run.Shared($"book-activity:{system}:{view.Key}", () => ActivityOf(book));
 
             books.Add(new ProductBookView(
                 view,
@@ -745,7 +746,7 @@ public sealed class PlayerSession : IPlayerSession
                 levels.Asks,
                 myOrders,
                 recent,
-                run.Shared($"book-prices:{view.Key}", () => MonthPrices(simulation, product)))
+                run.Shared($"book-prices:{system}:{view.Key}", () => MonthPrices(simulation, product)))
             {
                 OtcLastTrade = last.Otc,
                 MarketLastTrade = last.Market,
@@ -821,7 +822,7 @@ public sealed class PlayerSession : IPlayerSession
         // come first and the bots after them by sector, so a trainer looking for a counterparty
         // finds the other humans before the machines.
         IReadOnlyList<CounterpartyView> all = run.Shared(
-            "counterparties",
+            $"counterparties:{books.TradingSystem.Id}",
             () => (IReadOnlyList<CounterpartyView>)
             [
                 .. run.ScopeFor(company.System).Units
@@ -951,7 +952,7 @@ public sealed class PlayerSession : IPlayerSession
         // The ranking touches every company in the run, so it is built once per change and shared;
         // only the "is this mine" flag is per player, and that is set as the rows are handed out.
         IReadOnlyList<LeaderboardEntry> ranked = run.Shared(
-            "leaderboard",
+            $"leaderboard:{books.TradingSystem.Id}",
             () => (IReadOnlyList<LeaderboardEntry>)Leaderboard.Rank(books));
 
         return Rows(ranked, company);
@@ -960,7 +961,7 @@ public sealed class PlayerSession : IPlayerSession
     private static IReadOnlyList<LeaderboardRow> BuildLeaderboardYear(HostedRun run, ISystemScope books, Company company, int year)
     {
         IReadOnlyList<LeaderboardEntry> ranked = run.Shared(
-            $"leaderboard:{year}",
+            $"leaderboard:{books.TradingSystem.Id}:{year}",
             () => (IReadOnlyList<LeaderboardEntry>)Leaderboard.RankYear(books, year));
 
         return Rows(ranked, company);
@@ -996,7 +997,7 @@ public sealed class PlayerSession : IPlayerSession
     {
         // The system report walks every company and unit, so it is built once per change and the
         // same answer is handed to every player; before the first year starts nothing is reported.
-        return run.Shared("system-info", () => BuildSystemInfoCore(books, parameters, year, started));
+        return run.Shared($"system-info:{books.TradingSystem.Id}", () => BuildSystemInfoCore(books, parameters, year, started));
     }
 
     private static SystemInfoView BuildSystemInfoCore(

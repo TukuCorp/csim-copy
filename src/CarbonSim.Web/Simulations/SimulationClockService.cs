@@ -494,7 +494,7 @@ public sealed class SimulationClockService : BackgroundService
         IStringLocalizer<SharedStrings> strings = scope.ServiceProvider.GetRequiredService<IStringLocalizer<SharedStrings>>();
         IHubContext<SimulationHub, ISimulationClient> hub =
             scope.ServiceProvider.GetRequiredService<IHubContext<SimulationHub, ISimulationClient>>();
-        ChatEntry? line = null;
+        List<ChatEntry> lines = [];
 
         await ApplyAsync(
             simulationId,
@@ -504,29 +504,33 @@ public sealed class SimulationClockService : BackgroundService
                 Simulation simulation = run.Simulation;
                 int next = simulation.CurrentYear + 1;
 
-                line = new ChatEntry(
+                // Each system has its own cap, so each gets its line, named where there is more than one.
+                lines.AddRange(simulation.Scopes.Select(system => new ChatEntry(
                     simulation.CurrentYear,
                     "Administrator",
-                    Bilingual.Both(
+                    (simulation.Scopes.Count > 1 ? $"{system.TradingSystem.Name}: " : string.Empty) + Bilingual.Both(
                         strings,
                         "FutureYearsChangedLine",
                         next,
-                        Display.Tonnes(simulation.Allocation.CapForYear(next)),
-                        Display.Percent(simulation.Rules.AnnualCapReductionRate),
-                        Display.Percent(simulation.Rules.FreeAllocationShareFor(next))));
-                run.Chat.Add(line);
+                        Display.Tonnes(system.Allocation.CapForYear(next)),
+                        Display.Percent(system.Rules.AnnualCapReductionRate),
+                        Display.Percent(system.Rules.FreeAllocationShareFor(next))))));
+                run.Chat.AddRange(lines);
 
                 return facts;
             },
             cancellationToken: cancellationToken).ConfigureAwait(false);
 
-        ChatEntry announced = line ?? throw new InvalidOperationException("The change was not recorded.");
         string group = SimulationGroups.For(simulationId);
 
         await hub.Clients.Group(group).ParametersChanged(cancellationToken).ConfigureAwait(false);
-        await hub.Clients.Group(group)
-            .MessageReceived(announced.From, announced.Text, announced.Year, cancellationToken)
-            .ConfigureAwait(false);
+
+        foreach (ChatEntry line in lines)
+        {
+            await hub.Clients.Group(group)
+                .MessageReceived(line.From, line.Text, line.Year, cancellationToken)
+                .ConfigureAwait(false);
+        }
     }
 
     /// <summary>The trainer moves a stopped clock to another point of the live year.</summary>

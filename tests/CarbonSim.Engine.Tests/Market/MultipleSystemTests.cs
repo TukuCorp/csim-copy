@@ -1,3 +1,5 @@
+using CarbonSim.Engine.Allocation;
+using CarbonSim.Engine.Clock;
 using CarbonSim.Engine.Domain;
 using CarbonSim.Engine.Market;
 using CarbonSim.Engine.Market.Exchange;
@@ -140,6 +142,74 @@ public sealed class MultipleSystemTests
         south.Compliance.Results.Should().NotContain(result => ReferenceEquals(result.Company, room.NorthCompany));
     }
 
+    [Fact]
+    public void A_collar_one_system_cannot_take_moves_no_system()
+    {
+        Room room = Room.Build();
+        SimulationRun run = room.Start();
+
+        // A 170 ceiling fits the north's floor of 100 and not the south's of 180.
+        Action change = () => run.ChangeCollar(null, 170m);
+
+        change.Should().Throw<ArgumentOutOfRangeException>();
+        room.North.Parameters.AuctionCeilingPrice.Should().Be(300m, "the change was refused, so nothing moved");
+    }
+
+    [Fact]
+    public void A_collar_change_reports_the_bids_it_released_in_every_system()
+    {
+        Room room = Room.Build();
+        SimulationRun run = room.Start();
+        room.Bid(run, room.NorthCompany, 150m, 100_000m);
+        room.Bid(run, room.SouthCompany, 210m, 60_000m);
+
+        CollarChange change = run.ChangeCollar(250m, null).Collar!;
+
+        change.BidsReleased.Select(released => released.Bid.Unit.Company).Should().BeEquivalentTo([room.NorthCompany, room.SouthCompany]);
+    }
+
+    [Fact]
+    public void A_growth_band_for_a_sector_of_one_system_leaves_the_others_as_they_were()
+    {
+        Room room = Room.Build();
+        SimulationRun run = room.Start();
+
+        run.ChangeFutureYears(new FutureYearChange { Growth = [new SectorBausGrowth("Cement", 0.5m, 0.5m)] });
+
+        TradingSystemScope south = room.Simulation.ScopeFor(room.South);
+        south.Allocation.BausEmissionsFor(room.SouthCompany, 2).Should().Be(south.Allocation.BausEmissionsFor(room.SouthCompany, 1) * 1.5m);
+
+        Action unknown = () => run.ChangeFutureYears(new FutureYearChange { Cap = 1_000m, Growth = [new SectorBausGrowth("Paper", 0m, 0m)] });
+
+        unknown.Should().Throw<ArgumentOutOfRangeException>("no system has that sector");
+        room.Simulation.ScopeFor(room.North).Allocation.CapForYear(2).Should().NotBe(1_000m);
+    }
+
+    [Fact]
+    public void A_free_share_one_system_cannot_honour_moves_no_system()
+    {
+        // The south has already sold part of its later years forward, so it cannot give them all away.
+        Room room = Room.Build(southForwardShare: 0.20m);
+        SimulationRun run = room.Start();
+        AllocationPlan north = room.Simulation.ScopeFor(room.North).Allocation;
+        decimal granted = north.FreeAllocationFor(room.NorthCompany, 2);
+
+        Action change = () => run.ChangeFutureYears(new FutureYearChange { FreeAllocationShare = 1m });
+
+        change.Should().Throw<InvalidOperationException>();
+        north.FreeAllocationFor(room.NorthCompany, 2).Should().Be(granted, "the change was refused, so nothing moved");
+    }
+
+    [Fact]
+    public void A_halt_the_clock_reaches_is_announced_once_for_the_whole_exercise()
+    {
+        Room room = Room.Build();
+        SimulationRun run = room.Start();
+        run.RequestHalt(TimeSpan.FromMinutes(3));
+
+        room.CloseFirstWindow(run).Notices.Should().ContainSingle(notice => notice.Kind == ClockEventKind.TradingHalted);
+    }
+
     /// <summary>
     /// Two systems and their companies, built hand-made so the test reads as the shape it is testing:
     /// north is small, expensive and short; south is large, cheap and slightly long.
@@ -174,7 +244,7 @@ public sealed class MultipleSystemTests
 
         public Company SouthCompany { get; }
 
-        public static Room Build()
+        public static Room Build(decimal southForwardShare = 0m)
         {
             Sector power = new("Power", 1m, TestSimulation.PowerMenu);
             Sector cement = new("Cement", 1m, TestSimulation.CementMenu);
@@ -210,6 +280,7 @@ public sealed class MultipleSystemTests
             Parameters southRules = TestSimulation.Parameters() with
             {
                 Cap = SouthCap,
+                ForwardVintageShare = southForwardShare,
                 AuctionFloorPrice = 180m,
                 AuctionCeilingPrice = 400m,
             };
@@ -237,11 +308,11 @@ public sealed class MultipleSystemTests
         public void Bid(SimulationRun run, Company company, decimal price, decimal volume) =>
             run.Bid(company.Units[0], 1, price, volume);
 
-        public void CloseFirstWindow(SimulationRun run)
+        public RunResult CloseFirstWindow(SimulationRun run)
         {
             _time.Advance(TimeSpan.FromMinutes(3));
 
-            run.Advance();
+            return run.Advance();
         }
     }
 }

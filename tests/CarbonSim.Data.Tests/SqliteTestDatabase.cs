@@ -1,4 +1,6 @@
 using CarbonSim.Data;
+using CarbonSim.Data.Persistence;
+using CarbonSim.Engine.Snapshot;
 using Microsoft.EntityFrameworkCore;
 
 namespace CarbonSim.Data.Tests;
@@ -26,6 +28,22 @@ internal sealed class SqliteTestDatabase : IDisposable
 
     /// <summary>A context on the same database file; callers dispose it.</summary>
     public CarbonSimDbContext CreateContext() => new(Options);
+
+    /// <summary>Saves a run and reads it back through a second context, as a restarted host would.</summary>
+    public async Task<SimulationSnapshot> SaveAndLoadAsync(SimulationSnapshot snapshot)
+    {
+        using (CarbonSimDbContext context = CreateContext())
+        {
+            await new EfSimulationRepository(context).SaveAsync(snapshot);
+        }
+
+        using (CarbonSimDbContext context = CreateContext())
+        {
+            SimulationSnapshot? loaded = await new EfSimulationRepository(context).LoadAsync(snapshot.Id);
+
+            return loaded ?? throw new InvalidOperationException("The saved run did not load back.");
+        }
+    }
 
     public void Dispose()
     {
