@@ -2331,3 +2331,11 @@ Cause of the slow runs: `dotnet publish` in `scripts/run-demo.ps1` left MSBuild 
 Tests: 1,116 before, 1,090 after (27 removed, 1 walk restored). Removed, with the test that still covers it in brackets:
 - Engine (15): `CapPathTests` default path (`AllocationPlanTests` cap); `SectorFreeAllocationTests` without a share (`AllocationPlanTests` free share); `SimulationClockTests` notices fire once (the per-section count beside it); `AutomaticBankingTests` manual company banks the rest (`ManualSurrenderTests`); `AbatementOptionTests` carries its economics (`AbatementPortfolioTests`); `EntityGraphTests` waits to start (`SimulationClockTests`) and reports its parameters (constructor echo); `ParametersTests` pilot values are valid (the one-broken-field theory); `FidelityTests` calibration grid (asserted only that three rows were written); `AllOrNoneTests` fill-or-kill (`ExchangeTests`); `GovernmentReserveWithholdingTests` nothing withheld (`AuctionTests`); `ReserveToAuctionTests` default (`AuctionTests`) and whole reserve (merged into the next-year test); `OrderHistoryTests` year of an order (the restore test); `ReportingTests` first score test (merged into the glossary-definition one).
 - Web (12): `AdminScreensTests` pending year and `AdminActionsTests` fine (`AdminActionsTests`); `DashboardHistoryTests` which side (the one-row-per-order test); `ServerMaintenancePageTests` boxes exist (the tests that press them); `ConsoleFunctionsTests` page title (`CultureSwitchTests`) and moved forms are gone (removed feature); `LocalizationTests`, 3 (`VietnameseCompletenessTests`, `CultureCookieTests`); `TranslationOverrideTests` no override (the external-change test); `DriverYearTests` small bid (`AuctionBroadcastTests`); `ActorResolutionTests` other company (`HubAuthorizationTests`).
+
+| | Before (run 51195525573, 22 Dec) | After (run 51725161269, three runs in a row) |
+|---|---|---|
+| Wall time | 1,264 s (21m04s) | 200 s, 190 s, 184 s |
+| Tests | 1,116 | 1,090 |
+| Published-demo test | 931 s | 50 to 80 s |
+
+With an empty cache a run took 232 s. An earlier run (51723681820) failed once: `Each_console_action_reaches_the_players_screen` waited for a figure and then read it in a second step, and the page was redrawn in between. The figure is now read in the step that waits for it; 12 repeats of those walks passed.
