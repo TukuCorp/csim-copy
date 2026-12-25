@@ -341,8 +341,6 @@ public sealed class PlaywrightFeedbackTests : IClassFixture<PlaywrightHostFixtur
     }
 
     /// <summary>The number a named metric shows, with its grouping and currency stripped off.</summary>
-    /// <summary>The offsets the holdings table shows as held, zero when the company has none.</summary>
-    /// <summary>
     /// The year's allocation always grants offsets, so the row exists once the run's view has arrived;
     /// reading before it does would take "no row" for zero and set the wrong baseline.
     /// </summary>
