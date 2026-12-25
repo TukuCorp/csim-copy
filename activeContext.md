@@ -2323,7 +2323,7 @@ Goal: the `ci` workflow on main in half its 21 minutes or less (aim: a quarter) 
 - [x] Split the workflow into `format`, `suite` and `walks`, with NuGet and Chromium cached
 - [x] Make a missing browser fail on CI instead of skipping the walks
 - [x] Remove tests that repeat another test or cannot fail; restore the walk that never ran
-- [ ] Three green runs on the branch, before and after recorded here; merge; main run green
+- [x] Three green runs on the branch, before and after recorded here; merged (ae90b9e); main green in 221 s and 224 s
 
 ### Results
 Cause of the slow runs: `dotnet publish` in `scripts/run-demo.ps1` left MSBuild processes running that held the test's output pipe for 15 minutes. Same code, same runner image: 932 s with them, 49 s without (run 51717180600).
