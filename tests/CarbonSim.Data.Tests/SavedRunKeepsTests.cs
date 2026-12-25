@@ -27,7 +27,7 @@ public sealed class SavedRunKeepsTests
         ledger.Grant(north, Product.Offset, 100m);
         ledger.GrantOffsetsFrom(north, south, 400m);
 
-        run.PlaceOrder(new OrderRequest(north.Units[0], Product.Offset, OrderSide.Sell, OrderKind.Limit, 300m, 200m));
+        run.PlaceOrder(new OrderRequest(north.Units[0], Product.Offset, OrderSide.Sell, OrderKind.Limit, 300m, 100m));
 
         SimulationSnapshot saved = SimulationSnapshots.Capture(run.Simulation, run.Clock, run.Markets, run.Bots);
         saved.Systems[0].Ledger.Escrowed.Where(row => row.Volume > 0m && row.Product == ProductSnapshot.Offset)
