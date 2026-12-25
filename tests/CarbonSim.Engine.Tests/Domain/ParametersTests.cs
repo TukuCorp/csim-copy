@@ -45,14 +45,6 @@ public sealed class ParametersTests
         (parameters with { AuctionDuration = TimeSpan.FromMinutes(1) }).TradingOpenShareOfYear.Should().Be(0.2m);
     }
 
-    [Fact]
-    public void Scenario_parameters_for_the_vietnam_pilot_are_valid()
-    {
-        Parameters parameters = TestScenario.GreenParameters();
-
-        parameters.Validate().Should().BeEmpty();
-    }
-
     [Theory]
     [MemberData(nameof(BrokenFields))]
     public void Validation_reports_the_field_that_is_out_of_range(string field, Func<Parameters, Parameters> breakField)

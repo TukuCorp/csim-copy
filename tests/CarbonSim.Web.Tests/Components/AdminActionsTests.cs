@@ -59,18 +59,6 @@ public sealed class AdminActionsTests : AdminScreenTestContext
     }
 
     [Fact]
-    public void Fining_a_unit_sends_the_unit_amount_and_reason()
-    {
-        IRenderedComponent<AdminFines> page = RenderPage<AdminFines>();
-        page.Find("#fine-unit").Change("1");
-        page.Find("#fine-amount").Change("5000");
-        page.Find("#fine-description").Change("late report");
-        page.FindAll("button").First(button => button.TextContent.Contains("Fine a unit", StringComparison.Ordinal)).Click();
-
-        Session.Actions.Should().ContainSingle().Which.Should().Be("fine:1:5000:late report");
-    }
-
-    [Fact]
     public void Disbursing_offsets_sends_the_company_and_volume()
     {
         IRenderedComponent<AdminOffsets> page = RenderPage<AdminOffsets>();

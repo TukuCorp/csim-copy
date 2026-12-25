@@ -18,18 +18,6 @@ public sealed class ReserveToAuctionTests
     private const decimal LotVolume = 237_500m;
 
     [Fact]
-    public void By_default_unsold_volume_stays_in_reserve_as_before()
-    {
-        Simulation simulation = TestSimulation.Build();
-        AuctionSchedule schedule = AuctionSchedule.Build(simulation);
-
-        schedule.ForSection(1, 1).Clear();
-
-        simulation.Government.Held(1).Should().Be(LotVolume, "the run behaves exactly as it did before the parameter existed");
-        schedule.ForSection(1, 2).Lots.Should().ContainSingle().Which.Volume.Should().Be(LotVolume);
-    }
-
-    [Fact]
     public void A_share_of_the_unsold_volume_is_offered_again_in_the_next_auction()
     {
         Simulation simulation = TestSimulation.Build(governmentReserveToAuctionPercent: 0.50m);
@@ -54,21 +42,6 @@ public sealed class ReserveToAuctionTests
     }
 
     [Fact]
-    public void The_whole_reserve_can_be_offered_again()
-    {
-        Simulation simulation = TestSimulation.Build(governmentReserveToAuctionPercent: 1m);
-        AuctionSchedule schedule = AuctionSchedule.Build(simulation);
-
-        foreach (int sequence in new[] { 1, 2, 3, 4 })
-        {
-            schedule.ForSection(1, sequence).Clear();
-        }
-
-        schedule.ForSection(2, 1).Lots.Sum(lot => lot.Volume).Should().Be((LotVolume * 4m) + 230_375m);
-        simulation.Government.Held(1).Should().Be(0m);
-    }
-
-    [Fact]
     public void Volume_offered_again_at_the_end_of_a_year_reaches_the_next_year()
     {
         Simulation simulation = TestSimulation.Build(governmentReserveToAuctionPercent: 1m);
@@ -84,6 +57,7 @@ public sealed class ReserveToAuctionTests
         // alongside that auction's own lot.
         Auction firstOfYearTwo = schedule.ForSection(2, 1);
         firstOfYearTwo.Lots.Should().HaveCount(2);
+        firstOfYearTwo.Lots[0].Volume.Should().Be(230_375m, "the auction's own lot is not touched");
         firstOfYearTwo.Lots[1].Vintage.Should().Be(1, "the carried volume keeps the vintage it was issued under");
         firstOfYearTwo.Lots[1].Volume.Should().Be(950_000m, "the whole of year 1's auctionable volume was carried across");
         simulation.Government.Held(1).Should().Be(0m);

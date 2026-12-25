@@ -64,7 +64,9 @@ New-Item -ItemType Directory -Force -Path $DataDir, $logDir | Out-Null
 
 if (-not $NoPublish) {
     Write-Host "Publishing to $PublishDir ..."
-    & dotnet publish (Join-Path $root 'src\CarbonSim.Web\CarbonSim.Web.csproj') -c Release -o $PublishDir --nologo -v q
+    # Build servers outlive the publish by up to 15 minutes and hold on to this script's output, so
+    # whoever reads that through a pipe, as the launcher test does, would wait for them.
+    & dotnet publish (Join-Path $root 'src\CarbonSim.Web\CarbonSim.Web.csproj') -c Release -o $PublishDir --nologo -v q --disable-build-servers
     if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed with exit code $LASTEXITCODE." }
 }
 

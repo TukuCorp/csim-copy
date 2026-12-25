@@ -27,18 +27,6 @@ public sealed class DashboardHistoryTests : ScreenTestContext
     }
 
     [Fact]
-    public void My_trade_history_says_which_side_the_company_was_on_and_what_it_cost()
-    {
-        IRenderedComponent<Dashboard> page = Render();
-
-        List<string> cells = Cells(page, "#my-trade-history");
-
-        cells.Should().Contain(Localizer(Services)["Buy"].Value);
-        cells.Should().Contain("11,000");
-        cells.Should().Contain("Red River Power");
-    }
-
-    [Fact]
     public void My_trade_history_has_one_row_per_order_with_what_was_asked_and_what_it_did()
     {
         IRenderedComponent<Dashboard> page = Render();

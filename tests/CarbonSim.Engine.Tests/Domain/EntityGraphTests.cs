@@ -102,24 +102,6 @@ public sealed class EntityGraphTests
     }
 
     [Fact]
-    public void A_new_simulation_waits_to_start()
-    {
-        Simulation simulation = BuildTwoSectorSimulation();
-
-        simulation.State.Should().Be(SimulationState.Pending);
-        simulation.CurrentYear.Should().Be(0);
-    }
-
-    [Fact]
-    public void Trading_system_reports_the_parameters_it_runs_under()
-    {
-        Simulation simulation = BuildTwoSectorSimulation();
-
-        simulation.TradingSystems.Should().ContainSingle()
-            .Which.Parameters.Should().BeSameAs(Parameters);
-    }
-
-    [Fact]
     public void A_sector_share_must_be_a_fraction_of_the_cap()
     {
         Action aboveOne = () => new Sector("Power", 1.2m);

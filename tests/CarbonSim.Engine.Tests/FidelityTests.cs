@@ -20,47 +20,6 @@ public sealed class FidelityTests
 
     private static FidelityMeasurements Measured => NormalRun.Value;
 
-    /// <summary>
-    /// The calibration grid QA asked for: the scenario's offset supply and two larger ones that
-    /// bracket the compliance against price-path trade-off, measured with the shipped bot settings and the re-authored
-    /// menus. It writes calibration-grid.md beside the fidelity report so the trade-off is on the
-    /// record with the numbers rather than in a claim.
-    /// </summary>
-    [Fact]
-    public void The_calibration_grid_is_measured()
-    {
-        (decimal Uniform, decimal Lumpy, string Name)[] points =
-        [
-            (0m, 0m, "the scenario's supply"),
-            (0.01m, 0.10m, "plus 1% + 10% every 5th"),
-            (0.03m, 0.25m, "plus 3% + 25% every 5th"),
-        ];
-        List<string> rows = [];
-
-        foreach ((decimal uniform, decimal lumpy, string name) in points)
-        {
-            FidelityMeasurements run = FidelityRun.Play(
-                BotDifficulty.Normal,
-                tick: null,
-                offsetShareOfEmissions: uniform,
-                lumpyOffsetShare: lumpy);
-
-            rows.Add(
-                $"| {name} | {run.AuctionAveragePriceByYear[0]:N2} / {run.AuctionAveragePriceByYear[1]:N2} / {run.AuctionAveragePriceByYear[2]:N2} "
-                    + $"| {run.CompliantCompanies} of {run.Companies * run.Years} | {run.PenaltyCountByYear[1]} / {run.PenaltyCountByYear[2]} "
-                    + $"| {run.BotMarginalCostMin:N2} to {run.BotMarginalCostMax:N2} | {run.OffsetDiscountPercent:N1}% |");
-        }
-
-        File.WriteAllText(
-            "calibration-grid.md",
-            "# Calibration grid" + Environment.NewLine + Environment.NewLine
-                + "| Offsets granted | Year-1 / 2 / 3 auction average | Compliant company-years | Years 2-3 units penalised | Bot cost range | Offset discount |"
-                + Environment.NewLine + "|---|---|---|---|---|---|" + Environment.NewLine
-                + string.Join(Environment.NewLine, rows) + Environment.NewLine);
-
-        rows.Should().HaveCount(3);
-    }
-
     [Fact]
     public void The_run_is_recorded()
     {

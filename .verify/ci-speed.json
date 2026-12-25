@@ -1,0 +1,53 @@
+{
+  "task": "ci speed and test purge",
+  "claims": [
+    {
+      "id": "build",
+      "claim": "the solution builds with zero warnings after the deletions",
+      "run": "dotnet build CarbonSim.sln -c Debug --nologo",
+      "expect_output": "0 Warning\\(s\\)",
+      "timeout": 900
+    },
+    {
+      "id": "format",
+      "claim": "house style is clean",
+      "run": "dotnet format CarbonSim.sln --verify-no-changes --no-restore",
+      "timeout": 600
+    },
+    {
+      "id": "engine",
+      "claim": "the engine suite passes with the 15 audited tests gone (548 before)",
+      "run": "dotnet test tests/CarbonSim.Engine.Tests --no-build --nologo",
+      "expect_output": "Failed:\\s+0, Passed:\\s+533, Skipped:\\s+0",
+      "timeout": 600
+    },
+    {
+      "id": "data",
+      "claim": "the 33 database tests pass",
+      "run": "dotnet test tests/CarbonSim.Data.Tests --no-build --nologo",
+      "expect_output": "Failed:\\s+0, Passed:\\s+33, Skipped:\\s+0",
+      "timeout": 600
+    },
+    {
+      "id": "web",
+      "claim": "the web suite without a browser passes",
+      "run": "dotnet test tests/CarbonSim.Web.Tests --no-build --nologo --filter \"FullyQualifiedName!~Playwright&FullyQualifiedName!~PublishedDemo\"",
+      "expect_output": "Failed:\\s+0, Passed:\\s+\\d+, Skipped:\\s+1",
+      "timeout": 600
+    },
+    {
+      "id": "published-demo",
+      "claim": "the published-demo test finishes without waiting 15 minutes for idle build processes",
+      "run": "dotnet test tests/CarbonSim.Web.Tests --no-build --nologo --filter FullyQualifiedName~PublishedDemo",
+      "expect_output": "Failed:\\s+0, Passed:\\s+[1-9]\\d*, Skipped:\\s+0",
+      "timeout": 420
+    },
+    {
+      "id": "restored-walk",
+      "claim": "the feedback walks pass, including the one that had never run",
+      "run": "dotnet test tests/CarbonSim.Web.Tests --no-build --nologo --filter FullyQualifiedName~PlaywrightFeedback",
+      "expect_output": "Failed:\\s+0, Passed:\\s+4, Skipped:\\s+0",
+      "timeout": 420
+    }
+  ]
+}

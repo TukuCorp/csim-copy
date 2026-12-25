@@ -50,9 +50,10 @@ public sealed class WaitingRefreshTests : ScreenTestContext
         Session.FrontDoor = new FrontDoorView("Lan", "Delta Power", IsAdministrator: false, running.Id);
         NavigationManager navigation = Services.GetRequiredService<NavigationManager>();
 
-        RenderComponent<Waiting>();
+        IRenderedComponent<Waiting> page = RenderComponent<Waiting>();
+        int before = page.RenderCount;
         // Several refreshes go by: the screen has seen the run under way more than once.
-        Thread.Sleep(TimeSpan.FromMilliseconds(150));
+        page.WaitForState(() => page.RenderCount > before + 2, TimeSpan.FromSeconds(5));
 
         navigation.Uri.Should().NotContain("/dashboard", "only the moment trading opens moves the screen");
     }

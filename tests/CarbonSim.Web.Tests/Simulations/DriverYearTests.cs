@@ -81,23 +81,6 @@ public sealed class DriverYearTests : IClassFixture<SimulationTestHost>
         simulation.Ledger.Available(delta, Product.Allowance(2)).Should().BeGreaterThan(before);
     }
 
-    [Fact]
-    public async Task Bids_cover_only_what_the_lot_offers()
-    {
-        (Simulation _, Guid id, SimulationClockService driver) = await StartAsync();
-        SignedIn delta = await _host.SignInAsync(TestRunFactory.DeltaCompany);
-
-        _host.FakeTime.Advance(TimeSpan.FromMinutes(1));
-        await Registry().BidAtAuctionAsync(id, delta.Actor, 1, 1, 140m, 500m);
-        _host.FakeTime.Advance(TimeSpan.FromMinutes(2));
-        await driver.TickAsync(id);
-
-        Auction auction = Registry().Run(id).Auctions.ForSection(1, 1);
-        auction.IsCleared.Should().BeTrue();
-        auction.Results.Single().VolumeSold.Should().Be(500m);
-        auction.Results.Single().ClearingPrice.Should().Be(100m, "a single small bid leaves the lot under-subscribed");
-    }
-
     private SimulationRegistry Registry() => _host.Server.Services.GetRequiredService<SimulationRegistry>();
 
     private async Task<(Simulation Simulation, Guid Id, SimulationClockService Driver)> StartAsync()

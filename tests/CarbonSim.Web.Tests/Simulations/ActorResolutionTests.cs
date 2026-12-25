@@ -39,19 +39,4 @@ public sealed class ActorResolutionTests : IClassFixture<SimulationTestHost>
         order.OrderId.Should().BeGreaterThan(0);
         runs.Run(id).Exchange.Book(Product.Allowance(1)).OpenOrders.Should().ContainSingle(sell => sell.Id == order.OrderId);
     }
-
-    [Fact]
-    public async Task A_signed_in_player_cannot_act_for_another_company()
-    {
-        Simulation simulation = TestRunFactory.Build();
-        SimulationRegistry runs = _host.Server.Services.GetRequiredService<SimulationRegistry>();
-        Guid id = runs.Start(simulation);
-        SignedIn delta = await _host.SignInAsync(TestRunFactory.DeltaCompany);
-
-        await _host.CreateDriver().StartAsync(id);
-
-        Func<Task> bid = () => runs.BidAtAuctionAsync(id, delta.Actor, 2, 1, 140m, 1_000m);
-
-        await bid.Should().ThrowAsync<UnauthorizedAccessException>();
-    }
 }

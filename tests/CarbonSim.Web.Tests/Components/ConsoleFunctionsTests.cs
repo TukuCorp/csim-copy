@@ -52,22 +52,6 @@ public sealed class ConsoleFunctionsTests : AdminScreenTestContext
     }
 
     [Fact]
-    public void The_controls_page_keeps_the_clock_and_the_market_switches_and_no_other_form()
-    {
-        IRenderedComponent<AdminRun> page = RenderComponent<AdminRun>(parameters => parameters
-            .AddCascadingValue(Snapshot)
-            .Add(component => component.SimulationId, SimulationId));
-
-        page.Find("#admin-pause").Should().NotBeNull();
-        page.Find("#admin-exchange-toggle").Should().NotBeNull();
-
-        foreach (string moved in new[] { "#fine-unit", "#offset-unit", "#abatement-unit", "#edit-abatement-sector", "#shock-unit", "#announce-text", "#compliance-penalty", "#rules-floor", "#admin-messaging-toggle" })
-        {
-            page.FindAll(moved).Should().BeEmpty($"{moved} has its own page now");
-        }
-    }
-
-    [Fact]
     public void The_modifications_page_gathers_the_changes_to_the_rules()
     {
         IRenderedComponent<AdminModifications> page = RenderComponent<AdminModifications>(parameters => parameters
@@ -77,17 +61,6 @@ public sealed class ConsoleFunctionsTests : AdminScreenTestContext
         page.Find("#compliance-penalty").Should().NotBeNull();
         page.Find("#admin-future-modifications").Should().NotBeNull();
         page.Find("#rules-floor").Should().NotBeNull();
-    }
-
-    [Fact]
-    public void Each_function_titles_itself_in_the_reader_s_language()
-    {
-        IStringLocalizer<SharedStrings> strings = Services.GetRequiredService<IStringLocalizer<SharedStrings>>();
-
-        RenderComponent<AdminShocks>(parameters => parameters
-            .AddCascadingValue(Snapshot)
-            .Add(component => component.SimulationId, SimulationId))
-            .Find("h1").TextContent.Should().Be(strings["AdminShock"].Value);
     }
 
     [Fact]

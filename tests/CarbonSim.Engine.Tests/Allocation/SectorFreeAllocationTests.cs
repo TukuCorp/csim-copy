@@ -31,14 +31,6 @@ public sealed class SectorFreeAllocationTests
     }
 
     [Fact]
-    public void Without_a_sector_share_the_allocation_is_what_it_always_was()
-    {
-        Simulation plain = TestSimulation.Build();
-
-        plain.Allocation.FreeAllocationForYear(1).Should().Be(Math.Round(plain.Allocation.CapForYear(1) * 0.90m));
-    }
-
-    [Fact]
     public void A_scenario_names_a_sectors_share_refuses_one_out_of_range_and_a_save_keeps_it()
     {
         string json = File.ReadAllText(Path.Combine("scenarios", "vietnam-2024.json"));

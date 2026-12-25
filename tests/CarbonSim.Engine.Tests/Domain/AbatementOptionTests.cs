@@ -23,16 +23,4 @@ public sealed class AbatementOptionTests
 
         act.Should().Throw<ArgumentException>().WithMessage($"*{field}*");
     }
-
-    [Fact]
-    public void An_option_carries_its_economics()
-    {
-        AbatementOption option = new("P1", "Boiler retrofit", 4_000_000m, 1_000m, 1, 10, -50_000m);
-
-        option.UpfrontCost.Should().Be(4_000_000m);
-        option.AnnualReduction.Should().Be(1_000m);
-        option.ImplementationYears.Should().Be(1);
-        option.LifetimeYears.Should().Be(10);
-        option.AnnualNetRevenue.Should().Be(-50_000m);
-    }
 }

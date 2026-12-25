@@ -1,6 +1,8 @@
-# The local gate, run on every push and pull request: zero-warning build, house style, and the
-# whole suite with the Playwright walks running for real. Windows, because that is the machine the
-# demo is hosted on and the launcher test drives Windows PowerShell.
+# The gate, run on every push to main and every pull request: zero-warning build, house style, and the
+# whole suite with the Playwright walks running for real. The tests run on Windows, because that is the
+# machine the demo is hosted on and the launcher test drives Windows PowerShell. They are split in two
+# by one filter and its exact opposite, so a new test always lands in one of the jobs (one with
+# "Playwright" in its name has to live in CarbonSim.Web.Tests, the only project the walks job runs).
 name: ci
 
 on:
@@ -8,10 +10,13 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
-  gate:
-    runs-on: windows-latest
-    timeout-minutes: 45
+  format:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
 
@@ -22,22 +27,59 @@ jobs:
       - name: Restore
         run: dotnet restore CarbonSim.sln
 
-      - name: Build
-        run: dotnet build CarbonSim.sln --no-restore -c Debug
-
       - name: Format
         run: dotnet format CarbonSim.sln --verify-no-changes --no-restore
+
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Engine, data and web, with the published demo.
+          - name: suite
+            project: CarbonSim.sln
+            filter: FullyQualifiedName!~Playwright
+          # The browser walks, which run one class at a time.
+          - name: walks
+            project: tests/CarbonSim.Web.Tests
+            filter: FullyQualifiedName~Playwright
+    name: ${{ matrix.name }}
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      NUGET_PACKAGES: D:\nuget
+      PLAYWRIGHT_BROWSERS_PATH: D:\ms-playwright
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Cache packages and browser
+        uses: actions/cache@v6
+        with:
+          path: |
+            D:\nuget
+            D:\ms-playwright
+          key: windows-${{ hashFiles('Directory.Packages.props', '**/*.csproj') }}
+
+      - name: Restore
+        run: dotnet restore ${{ matrix.project }}
+
+      - name: Build
+        run: dotnet build ${{ matrix.project }} --no-restore -c Debug
 
       - name: Install Chromium for Playwright
         shell: pwsh
         run: tests/CarbonSim.Web.Tests/bin/Debug/net10.0/playwright.ps1 install chromium
 
       - name: Test
-        run: dotnet test CarbonSim.sln --no-build --logger trx --results-directory TestResults
+        run: dotnet test ${{ matrix.project }} --no-build --filter "${{ matrix.filter }}" --logger trx --results-directory TestResults
 
       - name: Keep test results
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: test-results
+          name: test-results-${{ matrix.name }}
           path: TestResults

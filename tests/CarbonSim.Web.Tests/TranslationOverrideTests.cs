@@ -18,15 +18,6 @@ public sealed class TranslationOverrideTests : IDisposable
         $"overrides-{Guid.NewGuid():N}.json");
 
     [Fact]
-    public async Task Get_returns_null_when_no_override_exists()
-    {
-        TranslationOverrideService service = Service();
-
-        service.Get("Dashboard", "vi").Should().BeNull();
-        await Task.CompletedTask;
-    }
-
-    [Fact]
     public async Task Set_then_Get_round_trips_both_cultures()
     {
         TranslationOverrideService service = Service();

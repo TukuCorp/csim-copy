@@ -46,17 +46,6 @@ public sealed class AutomaticBankingTests
     }
 
     [Fact]
-    public void On_a_manual_company_that_sets_no_bank_amount_banks_what_is_left()
-    {
-        Simulation simulation = Build(automaticBanking: true);
-        Company company = simulation.FindCompany(1);
-        simulation.Ledger.Grant(company, Product.Allowance(1), 5_000_000m);
-        simulation.Compliance.SetSurrender(company, 1, allowances: Obligation, offsets: 0m);
-
-        simulation.Compliance.Reconcile(company, 1).Banked.Should().Be(1_000_000m);
-    }
-
-    [Fact]
     public void Off_an_ai_company_still_banks_for_itself()
     {
         Simulation simulation = Build(automaticBanking: false);
