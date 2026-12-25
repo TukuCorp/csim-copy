@@ -90,6 +90,7 @@ public sealed class PlaywrightFeedbackTests : IClassFixture<PlaywrightHostFixtur
         await context.CloseAsync();
     }
 
+    [PlaywrightFact]
     public async Task The_waiting_screen_knows_the_run_is_under_way_and_the_exchange_reads_as_three_markets()
     {
         await _host.StartSeededYearAsync();
@@ -105,7 +106,7 @@ public sealed class PlaywrightFeedbackTests : IClassFixture<PlaywrightHostFixtur
         await page.WaitForFunctionAsync("() => document.body.innerText.includes('Simulation under way')");
 
         await page.GotoAsync($"{_host.BaseUrl}/run/{runId}/exchange");
-        await page.WaitUntilInteractiveAsync();
+        await page.WaitForSelectorAsync("#market-summary");
 
         foreach (string heading in new[] { "Allowance auction", "Exchange market", "OTC market" })
         {

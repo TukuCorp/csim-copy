@@ -99,6 +99,7 @@ public sealed class GlossaryServiceTests : IDisposable
     [Fact]
     public void The_player_glossary_shows_the_uploaded_file()
     {
+        using CultureScope culture = new("en");
         using TestContext context = new();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
         context.Services.AddLocalization();
