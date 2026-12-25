@@ -106,16 +106,13 @@ public sealed class PlaywrightFeedbackTests : IClassFixture<PlaywrightHostFixtur
         await page.WaitForFunctionAsync("() => document.body.innerText.includes('Simulation under way')");
 
         await page.GotoAsync($"{_host.BaseUrl}/run/{runId}/exchange");
-        await page.WaitForSelectorAsync("#market-summary");
 
         foreach (string heading in new[] { "Allowance auction", "Exchange market", "OTC market" })
         {
-            ILocator group = page.Locator("h3", new PageLocatorOptions { HasTextString = heading });
-
-            (await group.CountAsync()).Should().Be(1, $"the strip groups {heading}");
+            await Assertions.Expect(page.Locator("h3", new PageLocatorOptions { HasTextString = heading })).ToHaveCountAsync(1);
         }
 
-        (await page.TextContentAsync("body")).Should().Contain("OTC best price");
+        await Assertions.Expect(page.Locator("body")).ToContainTextAsync("OTC best price");
 
         await context.CloseAsync();
     }
@@ -345,38 +342,31 @@ public sealed class PlaywrightFeedbackTests : IClassFixture<PlaywrightHostFixtur
 
     /// <summary>The number a named metric shows, with its grouping and currency stripped off.</summary>
     /// <summary>The offsets the holdings table shows as held, zero when the company has none.</summary>
-    private static async Task<decimal> OffsetsHeldAsync(IPage page)
+    /// <summary>
+    /// The year's allocation always grants offsets, so the row exists once the run's view has arrived;
+    /// reading before it does would take "no row" for zero and set the wrong baseline.
+    /// </summary>
+    private static Task<decimal> OffsetsHeldAsync(IPage page) => NumberAsync(
+        page,
+        "() => { const row = [...document.querySelectorAll('table.grid tr')].find(row => row.innerText.startsWith('Offset'));"
+            + " return [...(row?.querySelectorAll('td') ?? [])].at(-1)?.textContent.replace(/[^0-9.]/g, ''); }");
+
+    /// <summary>A figure in the top bar, which appears only once the run's view has arrived.</summary>
+    private static Task<decimal> MoneyAsync(IPage page, string label) => NumberAsync(
+        page,
+        "label => { const wanted = label.toLowerCase();"
+            + " const row = [...document.querySelectorAll('dt')].find(dt => dt.textContent.trim().toLowerCase().startsWith(wanted));"
+            + " return row?.parentElement?.querySelector('dd')?.textContent.replace(/[^0-9.]/g, ''); }",
+        label);
+
+    /// <summary>
+    /// Waits for a figure and reads it in one step: the circuit replaces the prerendered page when it
+    /// connects, so a figure waited for first and read second can be gone in between.
+    /// </summary>
+    private static async Task<decimal> NumberAsync(IPage page, string script, string? argument = null)
     {
-        // The year's allocation always grants offsets, so the row exists once the run's view has
-        // arrived; reading before it does would take "no row" for zero and set the wrong baseline.
-        await page.WaitForFunctionAsync(
-            "() => [...document.querySelectorAll('table.grid tr')].some(row => row.innerText.startsWith('Offset'))",
-            null,
-            new PageWaitForFunctionOptions { Timeout = 30000 });
+        IJSHandle figure = await page.WaitForFunctionAsync(script, argument);
 
-        string held = await page.EvaluateAsync<string>(
-            "() => { const row = [...document.querySelectorAll('table.grid tr')].find(row => row.innerText.startsWith('Offset'));"
-                + " const cells = row ? [...row.querySelectorAll('td')] : []; return cells.length ? cells[cells.length - 1].textContent.replace(/[^0-9.]/g, '') : '0'; }");
-
-        return decimal.Parse(held, CultureInfo.InvariantCulture);
-    }
-
-    private static async Task<decimal> MoneyAsync(IPage page, string label)
-    {
-        // The figures live in the top bar, which appears only once the run's view has arrived.
-        await page.WaitForSelectorAsync(".topbar dl.metrics dt");
-
-        string[] found = await page.EvaluateAsync<string[]>(
-            "label => { const wanted = label.toLowerCase();"
-                + " const labels = [...document.querySelectorAll('dt')].map(dt => dt.textContent.trim());"
-                + " const row = [...document.querySelectorAll('dt')].find(dt => dt.textContent.trim().toLowerCase().startsWith(wanted));"
-                + " const text = row?.parentElement?.querySelector('dd')?.textContent ?? '';"
-                + " return [text.replace(/[^0-9.]/g, ''), labels.join(' | ')]; }",
-            label);
-
-        found[0].Should().NotBeNullOrWhiteSpace(
-            $"the {label} metric is on the page with a number; its labels are: {found[1]}");
-
-        return decimal.Parse(found[0], System.Globalization.CultureInfo.InvariantCulture);
+        return decimal.Parse(await figure.JsonValueAsync<string>(), CultureInfo.InvariantCulture);
     }
 }
