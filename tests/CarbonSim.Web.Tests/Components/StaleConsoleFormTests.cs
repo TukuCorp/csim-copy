@@ -54,9 +54,14 @@ public sealed class StaleConsoleFormTests : AdminScreenTestContext
         AdminRunDetail run = Snapshot.Run!;
         AdminGrowthView changed = run.Parameters.BausGrowth[0] with { MinAnnualRate = 0.11m, MaxAnnualRate = 0.12m };
 
-        page.SetParametersAndRender(parameters => parameters.Add(
-            cascade => cascade.Value,
-            Snapshot with { Run = run with { Parameters = run.Parameters with { BausGrowth = [changed, .. run.Parameters.BausGrowth.Skip(1)] } } }));
+        page.Find("#future-growth-0-min").GetAttribute("placeholder").Should().NotBe(Display.Percent(0.11m));
+
+        // The cascade drops its child content whenever its parameters are set, so the page is handed over again.
+        page.SetParametersAndRender(parameters => parameters
+            .Add(
+                cascade => cascade.Value,
+                Snapshot with { Run = run with { Parameters = run.Parameters with { BausGrowth = [changed, .. run.Parameters.BausGrowth.Skip(1)] } } })
+            .AddChildContent<AdminModifications>(child => child.Add(component => component.SimulationId, SimulationId)));
 
         page.Find("#future-growth-0-min").GetAttribute("placeholder").Should().Be(Display.Percent(0.11m));
     }
