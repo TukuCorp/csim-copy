@@ -47,15 +47,15 @@ public sealed class OrderOutcomeTests : IClassFixture<SimulationTestHost>
         (Guid id, SignedIn delta, SignedIn redRiver, Simulation simulation, _) = await StartedAsync();
 
         simulation.Ledger.Grant(simulation.FindCompany(1), Product.Allowance(1), 200m);
-        await Session(delta.AccountId).PlaceOrderAsync(id, 1, "Vintage 1", "Sell", "Limit", 100m, 110m, null, "AllowPartial");
-        await Session(delta.AccountId).PlaceOrderAsync(id, 1, "Vintage 1", "Sell", "Limit", 100m, 112m, null, "AllowPartial");
-        await Session(redRiver.AccountId).PlaceOrderAsync(id, 2, "Vintage 1", "Buy", "StopLoss", 100m, null, 110m, "AllowPartial");
+        await Session(delta.AccountId).PlaceOrderAsync(id, 1, "Vintage 1", "Sell", "Limit", 100m, 105m, null, "AllowPartial");
+        await Session(delta.AccountId).PlaceOrderAsync(id, 1, "Vintage 1", "Sell", "Limit", 100m, 107m, null, "AllowPartial");
+        await Session(redRiver.AccountId).PlaceOrderAsync(id, 2, "Vintage 1", "Buy", "StopLoss", 100m, null, 105m, "AllowPartial");
 
         OrderOutcome outcome = await Session(redRiver.AccountId)
             .PlaceOrderAsync(id, 2, "Vintage 1", "Buy", "Market", 100m, null, null, "AllowPartial");
 
         outcome.Filled.Should().Be(100m);
-        outcome.AveragePrice.Should().Be(110m, "the stop it triggered bought at 112 and is another order");
+        outcome.AveragePrice.Should().Be(105m, "the stop it triggered bought at 107 and is another order");
     }
 
     [Fact]
