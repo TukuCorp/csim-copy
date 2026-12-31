@@ -62,13 +62,7 @@ public sealed class EfAccountStore(CarbonSimDbContext context) : IAccountStore
         string normalized = Normalize(email);
         string? company = string.IsNullOrWhiteSpace(companyName) ? null : companyName.Trim();
 
-        if (await _context.Accounts.AnyAsync(account => account.Email == normalized, cancellationToken).ConfigureAwait(false))
-        {
-            return null;
-        }
-
-        if (company is not null
-            && await _context.Accounts.AnyAsync(account => account.CompanyName == company, cancellationToken).ConfigureAwait(false))
+        if (await IsTakenAsync(normalized, company, cancellationToken).ConfigureAwait(false))
         {
             return null;
         }
