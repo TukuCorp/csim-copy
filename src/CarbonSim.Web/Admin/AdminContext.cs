@@ -1,3 +1,5 @@
+using CarbonSim.Web.Player;
+
 namespace CarbonSim.Web.Admin;
 
 /// <summary>
@@ -11,13 +13,7 @@ public static class AdminRoute
 
     public static Guid? SimulationId(string? uri)
     {
-        if (string.IsNullOrWhiteSpace(uri) || !Uri.TryCreate(uri, UriKind.RelativeOrAbsolute, out Uri? parsed))
-        {
-            return null;
-        }
-
-        string path = parsed.IsAbsoluteUri ? parsed.AbsolutePath : uri;
-        string[] parts = path.Trim('/').Split('/', StringSplitOptions.RemoveEmptyEntries);
+        string[] parts = RunRoute.Segments(uri);
 
         return parts.Length >= 3
             && string.Equals(parts[0], Prefix, StringComparison.OrdinalIgnoreCase)

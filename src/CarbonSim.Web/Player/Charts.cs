@@ -156,36 +156,34 @@ public static class Charts
     }
 
     /// <summary>Operating profit with and without the abatement the company has committed to.</summary>
-    public static string NetProfit(decimal normalOperatingProfit, decimal withAbatement, string normalLabel, string abatementLabel)
-    {
-        return JsonSerializer.Serialize(
+    public static string NetProfit(decimal normalOperatingProfit, decimal withAbatement, string normalLabel, string abatementLabel) =>
+        SidewaysBars(
+            [abatementLabel, normalLabel],
             new
             {
-                grid = new { left = 168, right = 24, top = 16, bottom = 28 },
-                tooltip = new { trigger = "axis", axisPointer = new { type = "shadow" } },
-                xAxis = new { type = "value", axisLabel = new { show = false }, splitLine = new { show = false } },
-                yAxis = new
-                {
-                    type = "category",
-                    data = new[] { abatementLabel, normalLabel },
-                    axisLabel = new { fontSize = 10, width = 150, overflow = "break" },
-                },
-                series = new object[]
-                {
-                    new
-                    {
-                        type = "bar",
-                        data = new[] { withAbatement, normalOperatingProfit },
-                        itemStyle = new { color = Blue },
-                        barMaxWidth = 28,
-                    },
-                },
-            },
-            Options);
-    }
+                type = "bar",
+                data = new[] { withAbatement, normalOperatingProfit },
+                itemStyle = new { color = Blue },
+                barMaxWidth = 28,
+            });
 
     /// <summary>The company's cost per tonne to date beside the average of the board.</summary>
-    public static string Comparison(decimal mine, decimal average, string mineLabel, string averageLabel)
+    public static string Comparison(decimal mine, decimal average, string mineLabel, string averageLabel) =>
+        SidewaysBars(
+            [averageLabel, mineLabel],
+            new
+            {
+                type = "bar",
+                data = new object[]
+                {
+                    new { value = average, itemStyle = new { color = Amber } },
+                    new { value = mine, itemStyle = new { color = Blue } },
+                },
+                barMaxWidth = 28,
+            });
+
+    /// <summary>One series of bars lying on their side, with the labels down the left.</summary>
+    private static string SidewaysBars(string[] labels, object series)
     {
         return JsonSerializer.Serialize(
             new
@@ -196,22 +194,10 @@ public static class Charts
                 yAxis = new
                 {
                     type = "category",
-                    data = new[] { averageLabel, mineLabel },
+                    data = labels,
                     axisLabel = new { fontSize = 10, width = 150, overflow = "break" },
                 },
-                series = new object[]
-                {
-                    new
-                    {
-                        type = "bar",
-                        data = new object[]
-                        {
-                            new { value = average, itemStyle = new { color = Amber } },
-                            new { value = mine, itemStyle = new { color = Blue } },
-                        },
-                        barMaxWidth = 28,
-                    },
-                },
+                series = new[] { series },
             },
             Options);
     }

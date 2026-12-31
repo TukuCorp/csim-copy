@@ -23,9 +23,6 @@ internal static class CultureEndpoints
         string? redirect,
         TranslationOverrideService overrides)
     {
-        ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(overrides);
-
         // A language the trainer added on the console is as good as the two the host ships with.
         string chosen = culture is not null && overrides.Languages().Contains(culture, StringComparer.OrdinalIgnoreCase)
             ? culture.ToLowerInvariant()
@@ -42,15 +39,6 @@ internal static class CultureEndpoints
                 Expires = DateTimeOffset.UtcNow.AddYears(1),
             });
 
-        return Results.Redirect(LocalPath(redirect));
+        return Results.Redirect(SignInEndpoints.LocalPath(redirect));
     }
-
-    /// <summary>Only a path inside this host is followed, so the switch cannot be used to bounce elsewhere.</summary>
-    private static string LocalPath(string? redirect) =>
-        redirect is { Length: > 1 } value
-            && value[0] == '/'
-            && value[1] != '/'
-            && value[1] != '\\'
-                ? value
-                : "/";
 }

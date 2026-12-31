@@ -68,9 +68,7 @@ public sealed class GlossaryService
     private readonly object _gate = new();
     private readonly string _path;
     private readonly TranslationOverrideService _overrides;
-    // A sentinel no file can have, so the first read always loads: with no file there is no glossary of the host's own.
-    private long _checkedLength = long.MinValue;
-    private DateTime _checkedWrite = DateTime.MinValue;
+    private (long Length, DateTime Written) _checked = FileStamp.Never;
     private Dictionary<string, List<GlossaryEntry>> _entries = new(StringComparer.OrdinalIgnoreCase);
 
     public GlossaryService(
@@ -150,10 +148,8 @@ public sealed class GlossaryService
             Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
             File.WriteAllText(_path, JsonSerializer.Serialize(ToLines(normalized), Json));
 
-            FileInfo info = new(_path);
             _entries = normalized;
-            _checkedLength = info.Length;
-            _checkedWrite = info.LastWriteTimeUtc;
+            _checked = FileStamp.Of(_path);
         }
     }
 
@@ -189,30 +185,21 @@ public sealed class GlossaryService
 
     private void RefreshLocked()
     {
-        long length = -1;
-        DateTime written = DateTime.MinValue;
+        (long Length, DateTime Written) now = FileStamp.Of(_path);
 
-        if (File.Exists(_path))
-        {
-            FileInfo info = new(_path);
-            length = info.Length;
-            written = info.LastWriteTimeUtc;
-        }
-
-        if (length == _checkedLength && written == _checkedWrite)
+        if (now == _checked)
         {
             return;
         }
 
         _entries = new Dictionary<string, List<GlossaryEntry>>(StringComparer.OrdinalIgnoreCase);
 
-        if (length >= 0)
+        if (now.Length >= 0)
         {
             _entries = Parse(File.ReadAllText(_path)).Parsed;
         }
 
-        _checkedLength = length;
-        _checkedWrite = written;
+        _checked = now;
     }
 
     private static Dictionary<string, List<GlossaryLine>> ToLines(Dictionary<string, List<GlossaryEntry>> glossary) =>

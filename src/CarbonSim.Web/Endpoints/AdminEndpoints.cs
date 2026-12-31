@@ -49,7 +49,7 @@ internal static class AdminEndpoints
     {
         IReadOnlyList<PlayerAccount> accounts = await store.ListAsync(cancellationToken).ConfigureAwait(false);
 
-        return Results.Ok(accounts.Select(AdminAccountResponse.From).ToArray());
+        return Results.Ok(accounts.Select(AccountResponse.From).ToArray());
     }
 
     private static async Task<IResult> ListRunsAsync(IAdminSession admin, CancellationToken cancellationToken)
@@ -99,8 +99,6 @@ internal static class AdminEndpoints
         IAdminSession admin,
         CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(admin);
-
         try
         {
             ResetDatabaseResult result = await admin
@@ -130,9 +128,6 @@ internal static class AdminEndpoints
         IHostApplicationLifetime lifetime,
         CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(admin);
-        ArgumentNullException.ThrowIfNull(lifetime);
-
         try
         {
             // The word is checked now, so a wrong one is refused with the response; the stop itself

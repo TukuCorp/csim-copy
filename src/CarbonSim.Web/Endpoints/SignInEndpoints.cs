@@ -43,8 +43,6 @@ internal static class SignInEndpoints
         string? status,
         HttpContext context)
     {
-        ArgumentNullException.ThrowIfNull(context);
-
         AntiforgeryTokenSet tokens = antiforgery.GetAndStoreTokens(context);
         IReadOnlyList<string> companies = await roster.ListUnclaimedAsync().ConfigureAwait(false);
         string hidden = Hidden(tokens);
@@ -124,8 +122,6 @@ internal static class SignInEndpoints
         [FromForm] string? returnUrl,
         HttpContext context)
     {
-        ArgumentNullException.ThrowIfNull(context);
-
         AccountOutcome outcome = await accounts
             .LoginAsync(new LoginRequest { Email = email ?? string.Empty, Password = password ?? string.Empty })
             .ConfigureAwait(false);
@@ -149,8 +145,6 @@ internal static class SignInEndpoints
         [FromForm] string? registrationPin,
         HttpContext context)
     {
-        ArgumentNullException.ThrowIfNull(context);
-
         AccountOutcome outcome = await accounts
             .RegisterAsync(new RegisterAccountRequest
             {
@@ -205,8 +199,6 @@ internal static class SignInEndpoints
 
     private static async Task<IResult> SignOutAsync(HttpContext context)
     {
-        ArgumentNullException.ThrowIfNull(context);
-
         await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme).ConfigureAwait(false);
 
         return Results.Redirect("/sign-in");
@@ -226,7 +218,8 @@ internal static class SignInEndpoints
 
     private static string Encode(string? value) => WebUtility.HtmlEncode(value ?? string.Empty);
 
-    private static string LocalPath(string? redirect) =>
+    /// <summary>Only a path inside this host is followed, so a link here cannot be used to bounce elsewhere.</summary>
+    internal static string LocalPath(string? redirect) =>
         redirect is { Length: > 1 } value && value[0] == '/' && value[1] != '/' && value[1] != '\\'
             ? value
             : "/";

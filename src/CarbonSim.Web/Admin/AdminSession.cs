@@ -768,7 +768,6 @@ public sealed class AdminSession : IAdminSession
             simulation.State == SimulationState.YearEnded && simulation.CurrentYear >= parameters.Years)
         {
             TotalOffsetsAvailable = report.TotalOffsetsAvailable,
-            SystemName = books.TradingSystem.Name,
             Systems =
             [
                 .. simulation.Scopes.Select(scope => new AdminSystemView(
@@ -778,10 +777,6 @@ public sealed class AdminSession : IAdminSession
                     scope.Companies.Count,
                     scope.Units.Count)),
             ],
-            OffsetsFromThisSystemThisYear = report.ThisYear.OffsetsFromThisSystem,
-            OffsetsFromOtherSystemsThisYear = report.ThisYear.OffsetsFromOtherSystems,
-            AverageOffsetPriceThisSystem = report.ThisYear.AverageOffsetPriceThisSystem,
-            AverageOffsetPriceOtherSystems = report.ThisYear.AverageOffsetPriceOtherSystems,
             ReserveWithheldThisYear = report.ReserveWithheldThisYear,
             ReserveWithheldToDate = report.ReserveWithheldToDate,
             RuleChanges = [.. run.RuleChanges],
