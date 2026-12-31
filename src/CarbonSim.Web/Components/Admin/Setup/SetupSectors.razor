@@ -1,0 +1,127 @@
+@inherits SetupSection
+@using CarbonSim.Engine.Bots
+@inject IStringLocalizer<SharedStrings> Strings
+
+<section class="card wide" tabindex="0">
+    <h2>@Strings["AdminSectorsAndAbatement"]</h2>
+    @for (int s = 0; s < Draft.Sectors.Count; s++)
+    {
+        DraftSector sector = Draft.Sectors[s];
+        string sectorNameId = $"setup-sector-{s}-name";
+        string sectorShareId = $"setup-sector-{s}-share";
+        string sectorFreeShareId = $"setup-sector-{s}-free-share";
+        string sectorVariationId = $"setup-sector-{s}-variation";
+
+        <fieldset class="card">
+            <label for="@sectorNameId">@Strings["AdminSectorName"]<input id="@sectorNameId" type="text" @bind="sector.Name" /></label>
+            <label for="@sectorShareId">@Strings["AdminEmissionShare"]<input id="@sectorShareId" type="text" inputmode="decimal" step="0.01" @bind="sector.EmissionShare" @bind:culture="CultureInfo.CurrentCulture" /></label>
+            <label for="@sectorFreeShareId">@Strings["FreeAllowanceSectorAllocation"]<input id="@sectorFreeShareId" type="text" inputmode="decimal" placeholder="@PercentText.Text(Draft.Parameters.FreeAllocationShare)" value="@PercentText.Text(sector.FreeAllocationShare)" @onchange="e => PercentText.ReadOptional(e.Value?.ToString(), v => sector.FreeAllocationShare = v)" /></label>
+            <label for="@sectorVariationId">@Strings["EmissionVariationRange"]<input id="@sectorVariationId" type="text" inputmode="decimal" placeholder="@PercentText.Text(Draft.Parameters.EmissionVariationRange ?? 0m)" value="@PercentText.Text(sector.EmissionVariationRange)" @onchange="e => PercentText.ReadOptional(e.Value?.ToString(), v => sector.EmissionVariationRange = v)" /></label>
+            @* An intensity target replaces the sector cake: benchmark tonnes per unit of
+               output times each unit output below. The AI share is deterministic: Apply
+               hands the first companies in draft order to the bots. *@
+            <label for="@($"setup-sector-{s}-benchmark")">@Strings["IntensityBenchmark"]<input id="@($"setup-sector-{s}-benchmark")" type="text" inputmode="decimal" @bind="sector.IntensityBenchmark" @bind:culture="CultureInfo.CurrentCulture" /></label>
+            <label for="@($"setup-sector-{s}-ai-share")">@Strings["AiShare"]<input id="@($"setup-sector-{s}-ai-share")" type="text" inputmode="decimal" placeholder="@PercentText.Text(0m)" value="@PercentText.Text(sector.AiShare)" @onchange="e => PercentText.ReadOptional(e.Value?.ToString(), v => sector.AiShare = v)" /></label>
+            <label for="@($"setup-sector-{s}-ai-difficulty")">@Strings["AIDifficulty"]
+                <select id="@($"setup-sector-{s}-ai-difficulty")" value="@sector.AiDifficulty" @onchange="e => sector.AiDifficulty = string.IsNullOrWhiteSpace(e.Value?.ToString()) ? null : e.Value?.ToString()">
+                    <option value="">@Strings["ExerciseDefault"]</option>
+                    @foreach (BotDifficulty level in Enum.GetValues<BotDifficulty>())
+                    {
+                        <option value="@level">@Strings["AiDifficulty" + level]</option>
+                    }
+                </select>
+            </label>
+            <button class="button ghost small-button" id="@($"setup-sector-{s}-apply-ai")" @onclick="() => ApplyAiDistribution(Draft, sector)">@Strings["ApplyAiDistribution"]</button>
+
+            <AbatementOptionsTable Options="sector.AbatementOptions" IdPrefix="@($"setup-abatement-{s}")" OnRemove="option => sector.AbatementOptions.Remove(option)" />
+
+            <button class="button ghost small-button" @onclick="() => sector.AbatementOptions.Add(new DraftAbatementOption())">@Strings["AdminAddOption"]</button>
+        </fieldset>
+    }
+</section>
+
+<section class="card wide" tabindex="0">
+    @* A new sector starts with no share of the cap and no projects: the trainer gives it a share
+       (the shares must still add up to 100%) and at least one abatement option before creating. *@
+    <div class="segments">
+        <label for="setup-new-sector-name">@Strings["AdminSectorName"]<input id="setup-new-sector-name" type="text" @bind="_newSectorName" /></label>
+        <button class="button ghost small-button" id="setup-add-sector" disabled="@string.IsNullOrWhiteSpace(_newSectorName)" @onclick="AddSector">@Strings["AddNewSector"]</button>
+    </div>
+</section>
+
+<section class="card wide" tabindex="0">
+    <h2>@Strings["AdminGrowth"]</h2>
+    <table class="grid">
+        <thead>
+            <tr>
+                <th>@Strings["Sector"]</th>
+                <th>@Strings["AdminMinimumRate"]</th>
+                <th>@Strings["AdminMaximumRate"]</th>
+            </tr>
+        </thead>
+        <tbody>
+            @for (int g = 0; g < Draft.Parameters.BausGrowthBySector.Count; g++)
+            {
+                DraftGrowth growth = Draft.Parameters.BausGrowthBySector[g];
+                string growthMinId = $"setup-growth-{g}-min";
+                string growthMaxId = $"setup-growth-{g}-max";
+
+                <tr>
+                    <td>@growth.Sector</td>
+                    <td><label class="sr-only" for="@growthMinId">@Strings["AdminMinimumRate"]</label><input id="@growthMinId" type="text" inputmode="decimal" step="0.01" @bind="growth.MinAnnualRate" @bind:culture="CultureInfo.CurrentCulture" /></td>
+                    <td><label class="sr-only" for="@growthMaxId">@Strings["AdminMaximumRate"]</label><input id="@growthMaxId" type="text" inputmode="decimal" step="0.01" @bind="growth.MaxAnnualRate" @bind:culture="CultureInfo.CurrentCulture" /></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</section>
+
+@code {
+    private string _newSectorName = string.Empty;
+
+    /// <summary>Hands every sector's AI share to the draft.</summary>
+    internal static void ApplyAiDistributions(ScenarioDraft draft)
+    {
+        foreach (DraftSector sector in draft.Sectors)
+        {
+            ApplyAiDistribution(draft, sector);
+        }
+    }
+
+    /// <summary>
+    /// Hands the sector AI share to the draft: the first companies in draft order go to the
+    /// bots, the rest stay with people. Deterministic by construction, because the loader hands
+    /// out ids in file order: the lowest ids go first. Assumption: a share of a count that does
+    /// not divide rounds to the nearest whole company.
+    /// </summary>
+    private static void ApplyAiDistribution(ScenarioDraft draft, DraftSector sector)
+    {
+        if (string.IsNullOrWhiteSpace(sector.Name) || sector.AiShare is not { } share)
+        {
+            return;
+        }
+
+        List<DraftCompany> inSector = [.. draft.Companies.Where(company => company.Sector == sector.Name)];
+        int bots = Math.Clamp((int)Math.Round(share * inSector.Count, MidpointRounding.AwayFromZero), 0, inSector.Count);
+
+        for (int index = 0; index < inSector.Count; index++)
+        {
+            inSector[index].OwnerKind = index < bots ? "ai" : "human";
+        }
+    }
+
+    /// <summary>Adds a sector with no share yet, and a growth band for it, so the draft still covers every sector.</summary>
+    private void AddSector()
+    {
+        string name = _newSectorName.Trim();
+
+        if (name.Length == 0 || Draft.Sectors.Any(sector => sector.Name == name))
+        {
+            return;
+        }
+
+        Draft.Sectors.Add(new DraftSector { Name = name, EmissionShare = 0m });
+        Draft.Parameters.BausGrowthBySector.Add(new DraftGrowth { Sector = name, MinAnnualRate = 0m, MaxAnnualRate = 0m });
+        _newSectorName = string.Empty;
+    }
+}

@@ -1,0 +1,220 @@
+@inherits SetupSection
+@using CarbonSim.Engine.Bots
+@using CarbonSim.Engine.Domain
+@using CarbonSim.Web.Currency
+@inject IStringLocalizer<SharedStrings> Strings
+@inject ExerciseCurrencyCatalog CurrencyCatalog
+
+<section class="card wide" tabindex="0">
+    <h2>@Strings["AdminParameters"]</h2>
+    <dl class="metrics">
+        @* Every field carries an id its label points at, and the shares are written as the
+           percentages a trainer reads on the console: a fraction behind, a percentage on
+           screen, either "3" or "3%" accepted. *@
+        <div><dt><label for="setup-name">@Strings["AdminName"]</label></dt><dd><input id="setup-name" type="text" @bind="Draft.Name" /></dd></div>
+        <div><dt><label for="setup-seed">@Strings["AdminSeed"]</label></dt><dd><input id="setup-seed" type="text" inputmode="decimal" @bind="Draft.Seed" @bind:culture="CultureInfo.CurrentCulture" /></dd></div>
+        <div><dt><label for="setup-cap">@Strings["Cap"]</label></dt><dd><input id="setup-cap" type="text" inputmode="decimal" @bind="Draft.Parameters.Cap" @bind:culture="CultureInfo.CurrentCulture" /></dd></div>
+        <PercentField Id="setup-reduction" Label="AnnualCapReductionRate" Value="Draft.Parameters.AnnualCapReductionRate" ValueChanged="SetRate" />
+        @* The original asks for the reduction the last year should reach; the engine runs on a
+           yearly rate, so the target is turned into the rate shown beside it, on the chosen path. *@
+        <PercentField Id="setup-reduction-target" Label="TargetEmissionsReductionsAtEndOfSimulation" Value="ReductionTarget()" ValueChanged="SetReductionTarget" Hint="@Strings["SetupTargetRate_X", PercentText.Text(Draft.Parameters.AnnualCapReductionRate)]" HintId="setup-reduction-target-rate" />
+        <CheckField Id="setup-linear-cap" Label="LinearCapReduction" Value="@(Draft.Parameters.LinearCapReduction ?? false)" ValueChanged="SetLinear" />
+        <PercentField Id="setup-free" Label="FreeAllocationShare" @bind-Value="Draft.Parameters.FreeAllocationShare" />
+        <div>
+            <dt><label for="setup-free-by-year">@Strings["FreeAllocationShareByYear"]</label></dt>
+            <dd>
+                <input id="setup-free-by-year" type="text" value="@PercentText.ListText(Draft.Parameters.FreeAllocationShareByYear)" @onchange="e => Draft.Parameters.FreeAllocationShareByYear = PercentText.ReadList(e.Value?.ToString())" />
+                <span class="muted small hint">@Strings["SetupListHint"]</span>
+            </dd>
+        </div>
+        <PercentField Id="setup-reserve-to-auction" Label="GovernmentReserveToAuctionPercent" @bind-Value="Draft.Parameters.GovernmentReserveToAuctionPercent" />
+        <PercentField Id="setup-reserve-withheld" Label="GovernmentReservePercent" @bind-Value="Draft.Parameters.GovernmentReservePercent" />
+        <PercentField Id="setup-forward-vintage" Label="ForwardVintageShare" @bind-Value="Draft.Parameters.ForwardVintageShare" />
+        <div>
+            <dt><label for="setup-forward-schedule">@Strings["ScheduleOfSalesByVintage"]</label></dt>
+            <dd>
+                <input id="setup-forward-schedule" type="text" value="@PercentText.ListText(Draft.Parameters.ForwardVintageShares)" @onchange="e => Draft.Parameters.ForwardVintageShares = PercentText.ReadList(e.Value?.ToString())" />
+                <span class="muted small hint">@Strings["SetupScheduleHint"]</span>
+            </dd>
+        </div>
+        <CheckField Id="setup-exchange-access" Label="AdminExchangeAccess" Value="@(Draft.Parameters.ExchangeAccess ?? true)" ValueChanged="on => Draft.Parameters.ExchangeAccess = on" />
+        <CheckField Id="setup-otc-access" Label="AdminOtcAccess" Value="@(Draft.Parameters.OtcAccess ?? true)" ValueChanged="on => Draft.Parameters.OtcAccess = on" />
+        <CheckField Id="setup-leaderboard-visible" Label="AdminLeaderboardVisible" Value="@(Draft.Parameters.LeaderboardVisible ?? true)" ValueChanged="on => Draft.Parameters.LeaderboardVisible = on" />
+        <CheckField Id="setup-ai-trade-assistance" Label="AdminAiTradeAssistance" Value="@(Draft.Parameters.AiTradeAssistance ?? false)" ValueChanged="on => Draft.Parameters.AiTradeAssistance = on" />
+        <CheckField Id="setup-pause-after-auction" Label="AdminPauseAfterAuction" Value="@(Draft.Parameters.PauseAfterAuction ?? false)" ValueChanged="on => Draft.Parameters.PauseAfterAuction = on" />
+        <div>
+            <dt><label for="setup-auto-resume">@Strings["AutoResumeAfterAuctionSeconds"]</label></dt>
+            <dd><input id="setup-auto-resume" type="text" inputmode="decimal" @bind="Draft.Parameters.AutoResumeAfterAuctionSeconds" @bind:culture="CultureInfo.CurrentCulture" /></dd>
+        </div>
+        <CheckField Id="setup-automatic-surrender" Label="AdminAutomaticSurrender" Value="@(Draft.Parameters.AutomaticSurrender ?? true)" ValueChanged="on => Draft.Parameters.AutomaticSurrender = on" />
+        <CheckField Id="setup-unlimited-banking" Label="AdminUnlimitedBanking" Value="@(Draft.Parameters.UnlimitedBanking ?? false)" ValueChanged="on => Draft.Parameters.UnlimitedBanking = on" />
+        <CheckField Id="setup-automatic-banking" Label="AutomaticAllowanceBanking" Value="@(Draft.Parameters.AutomaticBanking ?? true)" ValueChanged="on => Draft.Parameters.AutomaticBanking = on" />
+        <CheckField Id="setup-unlimited-budget" Label="UnlimitedBudget" Value="@(Draft.Parameters.UnlimitedBudget ?? false)" ValueChanged="on => Draft.Parameters.UnlimitedBudget = on" />
+        <div>
+            <dt><label for="setup-ai-difficulty">@Strings["AIDifficulty"]</label></dt>
+            <dd>
+                <select id="setup-ai-difficulty" value="@Difficulty(Draft.Parameters.AiDifficulty)" @onchange="e => Draft.Parameters.AiDifficulty = e.Value?.ToString()">
+                    @foreach (BotDifficulty level in Enum.GetValues<BotDifficulty>())
+                    {
+                        <option value="@level">@Strings["AiDifficulty" + level]</option>
+                    }
+                </select>
+            </dd>
+        </div>
+        <div><dt><label for="setup-years">@Strings["NumberOfYears"]</label></dt><dd><input id="setup-years" type="text" inputmode="decimal" @bind="Draft.Parameters.Years" @bind:culture="CultureInfo.CurrentCulture" @bind:after="FitRateToTarget" /></dd></div>
+        <PercentField Id="setup-offset-limit" Label="OffsetUsageLimit" @bind-Value="Draft.Parameters.OffsetUsageLimit" />
+        <PercentField Id="setup-banking-limit" Label="BankingLimit" @bind-Value="Draft.Parameters.BankingLimit" />
+        @* A blank box leaves the limit off, which is how every run played before it existed. *@
+        <div>
+            <dt><label for="setup-offset-carry-over">@Strings["OffsetCarryOverLimit"]</label></dt>
+            <dd>
+                <input id="setup-offset-carry-over" type="text" inputmode="decimal" @bind="Draft.Parameters.OffsetCarryOverLimit" @bind:culture="CultureInfo.CurrentCulture" />
+                <span class="muted small hint">@Strings["SetupOffsetCarryOverHint"]</span>
+            </dd>
+        </div>
+        <div><dt><label for="setup-penalty">@Strings["PenaltyPerTonne"]</label></dt><dd><input id="setup-penalty" type="text" inputmode="decimal" @bind="Draft.Parameters.PenaltyPerTonne" @bind:culture="CultureInfo.CurrentCulture" /></dd></div>
+        <div><dt><label for="setup-penalty-multiplier">@Strings["CarbonPenaltyMultiplier"]</label></dt><dd><input id="setup-penalty-multiplier" type="text" inputmode="decimal" @bind="Draft.Parameters.CarbonPenaltyMultiplier" @bind:culture="CultureInfo.CurrentCulture" /></dd></div>
+        <div><dt><label for="setup-penalty-debit">@Strings["PenaltyAllowanceDebit"]</label></dt><dd><input id="setup-penalty-debit" type="text" inputmode="decimal" @bind="Draft.Parameters.PenaltyAllowanceDebit" @bind:culture="CultureInfo.CurrentCulture" /></dd></div>
+        <div><dt><label for="setup-floor">@Strings["AuctionFloorPrice"]</label></dt><dd><input id="setup-floor" type="text" inputmode="decimal" @bind="Draft.Parameters.AuctionFloorPrice" @bind:culture="CultureInfo.CurrentCulture" /></dd></div>
+        <div><dt><label for="setup-ceiling">@Strings["AuctionCeilingPrice"]</label></dt><dd><input id="setup-ceiling" type="text" inputmode="decimal" @bind="Draft.Parameters.AuctionCeilingPrice" @bind:culture="CultureInfo.CurrentCulture" /></dd></div>
+        <div><dt><label for="setup-auctions">@Strings["AuctionsPerYear"]</label></dt><dd><input id="setup-auctions" type="text" inputmode="decimal" @bind="Draft.Parameters.AuctionsPerYear" @bind:culture="CultureInfo.CurrentCulture" @bind:after="FitAuctionWindow" /></dd></div>
+        <div><dt><label for="setup-year-length">@Strings["DurationOfYear_mins"]</label></dt><dd><input id="setup-year-length" type="text" inputmode="decimal" @bind="Draft.Parameters.YearLengthMinutes" @bind:culture="CultureInfo.CurrentCulture" @bind:after="FitAuctionWindow" /></dd></div>
+        @* The original sets the auction window as a share of the year; the scenario file keeps it
+           in minutes, so the share is what the trainer types and the minutes follow it. The gap
+           between auctions is what the year's equal sections leave after each window. *@
+        <PercentField Id="setup-auction-share" Label="AuctionOpenDurationPercentage" Value="_auctionShare" ValueChanged="SetAuctionShare" />
+        <div><dt>@Strings["IntervalTimeBetweenAuctions_mins"]</dt><dd id="setup-auction-gap">@AuctionGap()</dd></div>
+        <PercentField Id="setup-volatility" Label="VolatilityBand" @bind-Value="Draft.Parameters.VolatilityBand" />
+        <PercentField Id="setup-market-order-limit" Label="MarketOrderVariationLimitPercent" @bind-Value="Draft.Parameters.MarketOrderVariationLimit" Optional="true" Placeholder="@PercentText.Text(Draft.Parameters.VolatilityBand)" />
+        <PercentField Id="setup-emission-variation" Label="EmissionVariationRange" @bind-Value="Draft.Parameters.EmissionVariationRange" Optional="true" />
+        <PercentField Id="setup-interest" Label="InterestRate" @bind-Value="Draft.Parameters.OverdraftInterestRate" />
+        @* One exercise, one money: the code and sign travel with the run, so a later
+           exercise may play in dong while this one stays in dollars. Empty boxes take
+           the host display currency the page opened with. *@
+        <div>
+            <dt><label for="setup-currency-code">@Strings["CurrencyCode"]</label></dt>
+            <dd>
+                @* The console's own list of currencies (admin #38); picking one takes its sign. *@
+                <select id="setup-currency-code" @bind="Draft.Parameters.CurrencyCode" @bind:after="ApplyCurrency">
+                    @foreach (ExerciseCurrency currency in Currencies())
+                    {
+                        <option value="@currency.Code">@currency.Label</option>
+                    }
+                </select>
+            </dd>
+        </div>
+        <div>
+            <dt><label for="setup-currency-symbol">@Strings["CurrencySymbol"]</label></dt>
+            <dd><input id="setup-currency-symbol" type="text" placeholder="@Display.Currency.Symbol" @bind="Draft.Parameters.CurrencySymbol" /></dd>
+        </div>
+    </dl>
+</section>
+
+@code {
+    private decimal? _auctionShare;
+    private decimal? _reductionTarget;
+
+    /// <summary>
+    /// The currencies the console offers, plus the draft's own code where the list no longer carries
+    /// it, so opening an old draft shows its money rather than silently switching the exercise to
+    /// whichever currency happens to be first.
+    /// </summary>
+    private IReadOnlyList<ExerciseCurrency> Currencies()
+    {
+        IReadOnlyList<ExerciseCurrency> entries = CurrencyCatalog.Entries();
+        string? chosen = Draft.Parameters.CurrencyCode;
+
+        return chosen is { Length: > 0 } code
+            && entries.All(entry => !string.Equals(entry.Code, code, StringComparison.OrdinalIgnoreCase))
+                ? [.. entries, new ExerciseCurrency(code, Draft.Parameters.CurrencySymbol ?? string.Empty, 2)]
+                : entries;
+    }
+
+    /// <summary>Takes the sign of the currency the trainer picked; the sign stays editable beside it.</summary>
+    private void ApplyCurrency()
+    {
+        if (CurrencyCatalog.Find(Draft.Parameters.CurrencyCode) is { } currency)
+        {
+            Draft.Parameters.CurrencySymbol = currency.Symbol;
+        }
+    }
+
+    protected override void OnDraftOpened()
+    {
+        _auctionShare = AuctionShareOf(Draft);
+        _reductionTarget = null;
+    }
+
+    private static decimal? AuctionShareOf(ScenarioDraft draft) =>
+        draft.Parameters is { YearLengthMinutes: { } year and > 0m, AuctionsPerYear: { } auctions and > 0, AuctionDurationMinutes: { } window }
+            ? window * auctions / year
+            : null;
+
+    /// <summary>The reduction by the last year the yearly rate reaches, on the path chosen.</summary>
+    private decimal? ReductionTarget()
+    {
+        if (Draft.Parameters is not { AnnualCapReductionRate: { } rate, Years: { } years and > 1 } parameters)
+        {
+            return null;
+        }
+
+        return _reductionTarget ?? (parameters.LinearCapReduction == true
+            ? rate * (years - 1)
+            : 1m - (decimal)Math.Pow((double)(1m - rate), years - 1));
+    }
+
+    /// <summary>A rate typed directly replaces any target, which then follows the rate.</summary>
+    private void SetRate(decimal? rate)
+    {
+        _reductionTarget = null;
+        Draft.Parameters.AnnualCapReductionRate = rate;
+    }
+
+    private void SetReductionTarget(decimal? target)
+    {
+        _reductionTarget = target;
+        FitRateToTarget();
+    }
+
+    private void SetLinear(bool linear)
+    {
+        Draft.Parameters.LinearCapReduction = linear;
+        FitRateToTarget();
+    }
+
+    /// <summary>Works the yearly rate out from the target the trainer typed, when they typed one.</summary>
+    private void FitRateToTarget()
+    {
+        if (Draft.Parameters is { Years: { } years } parameters && _reductionTarget is { } target and >= 0m and < 1m)
+        {
+            parameters.AnnualCapReductionRate = Parameters.AnnualRateForTarget(target, years, parameters.LinearCapReduction == true);
+        }
+    }
+
+    private void SetAuctionShare(decimal? share)
+    {
+        _auctionShare = share;
+        FitAuctionWindow();
+    }
+
+    /// <summary>Sizes each auction window so the auctions together are open for the share the trainer set.</summary>
+    private void FitAuctionWindow()
+    {
+        if (Draft.Parameters is { YearLengthMinutes: { } year and > 0m, AuctionsPerYear: { } auctions and > 0 } parameters && _auctionShare is { } share)
+        {
+            parameters.AuctionDurationMinutes = share * year / auctions;
+        }
+    }
+
+    /// <summary>The minutes between one auction closing and the next opening.</summary>
+    private string AuctionGap() =>
+        Draft.Parameters is { YearLengthMinutes: { } year and > 0m, AuctionsPerYear: { } auctions and > 0, AuctionDurationMinutes: { } window }
+            ? ((year / auctions) - window).ToString("0.##", CultureInfo.CurrentCulture)
+            : "-";
+
+    /// <summary>The level the select shows: a scenario that never names one plays at Normal.</summary>
+    private static string Difficulty(string? named) =>
+        Enum.TryParse(named, ignoreCase: true, out BotDifficulty level) && Enum.IsDefined(level)
+            ? level.ToString()
+            : nameof(BotDifficulty.Normal);
+}

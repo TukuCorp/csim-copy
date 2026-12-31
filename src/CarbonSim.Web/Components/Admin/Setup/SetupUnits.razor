@@ -1,0 +1,122 @@
+@inherits SetupSection
+@inject IStringLocalizer<SharedStrings> Strings
+
+<section class="card wide" tabindex="0">
+    <h2>@Strings["Units"]</h2>
+
+    <table class="grid">
+        <thead>
+            <tr>
+                <th>@Strings["Company"]</th>
+                <th>@Strings["UnitName"]</th>
+                <th>@Strings["BaselineEmissions"]</th>
+                <th>@Strings["NormalOperatingProfit"]</th>
+                <th>@Strings["AnnualOutput"]</th>
+                <th>@Strings["MaximumQuantityOfAbatement"]</th>
+                <th>@Strings["AllowReimplement"]</th>
+                <th></th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @for (int c = 0; c < Draft.Companies.Count; c++)
+            {
+                DraftCompany company = Draft.Companies[c];
+
+                for (int u = 0; u < company.Units.Count; u++)
+                {
+                    DraftUnit unit = company.Units[u];
+                    string unitId = $"setup-unit-{c}-{u}";
+
+                    <tr>
+                        <td>@company.Name</td>
+                        <td><label class="sr-only" for="@(unitId + "-name")">@Strings["UnitName"]</label><input id="@(unitId + "-name")" type="text" @bind="unit.Name" /></td>
+                        <td><label class="sr-only" for="@(unitId + "-baseline")">@Strings["BaselineEmissions"]</label><input id="@(unitId + "-baseline")" type="text" inputmode="decimal" @bind="unit.BaselineEmissions" @bind:culture="CultureInfo.CurrentCulture" /></td>
+                        <td><label class="sr-only" for="@(unitId + "-profit")">@Strings["NormalOperatingProfit"]</label><input id="@(unitId + "-profit")" type="text" inputmode="decimal" @bind="unit.NormalOperatingProfit" @bind:culture="CultureInfo.CurrentCulture" /></td>
+                        <td><label class="sr-only" for="@(unitId + "-output")">@Strings["AnnualOutput"]</label><input id="@(unitId + "-output")" type="text" inputmode="decimal" @bind="unit.AnnualOutput" @bind:culture="CultureInfo.CurrentCulture" /></td>
+                        <td><label class="sr-only" for="@(unitId + "-max-abatement")">@Strings["MaximumQuantityOfAbatement"]</label><input id="@(unitId + "-max-abatement")" type="text" inputmode="decimal" placeholder="100%" value="@PercentText.Text(unit.MaximumAbatementShare)" @onchange="e => PercentText.ReadOptional(e.Value?.ToString(), v => unit.MaximumAbatementShare = v)" /></td>
+                        <td><label class="sr-only" for="@(unitId + "-reimplement")">@Strings["AllowReimplement"]</label><input id="@(unitId + "-reimplement")" type="checkbox" checked="@(unit.AllowReimplement ?? false)" @onchange="e => unit.AllowReimplement = e.Value is true" /></td>
+                        <td><button class="button ghost small-button" id="@(unitId + "-abatement")" @onclick="() => ToggleUnitAbatement(unit)">@Strings["UnitAbatementConfiguration"] (@(unit.AbatementOptions?.Count ?? 0))</button></td>
+                        <td><button class="button ghost small-button" id="@(unitId + "-delete")" @onclick="() => company.Units.Remove(unit)">@Strings["DeleteUnit"]</button></td>
+                    </tr>
+
+                    if (_openUnit == unit)
+                    {
+                        List<DraftAbatementOption> own = unit.AbatementOptions ?? [];
+
+                        <tr>
+                            <td colspan="9">
+                                <h3>@Strings["UnitAbatementConfigurationFor_X", unit.Name ?? string.Empty]</h3>
+                                <p class="muted small">@Strings["UnitAbatementHint"]</p>
+                                <AbatementOptionsTable Options="own" IdPrefix="@($"{unitId}-abatement")" OnRemove="option => RemoveUnitOption(unit, option)" />
+                                <button class="button ghost small-button" id="@(unitId + "-add-option")" @onclick="() => (unit.AbatementOptions ??= []).Add(new DraftAbatementOption())">@Strings["AdminAddOption"]</button>
+                            </td>
+                        </tr>
+                    }
+                }
+            }
+        </tbody>
+    </table>
+    <div class="segments">
+        <label for="setup-new-unit-company">
+            @Strings["Company"]
+            <select id="setup-new-unit-company" @bind="NewUnitCompany">
+                @for (int c = 0; c < Draft.Companies.Count; c++)
+                {
+                    <option value="@c">@Draft.Companies[c].Name</option>
+                }
+            </select>
+        </label>
+        <label for="setup-new-unit-name">@Strings["UnitName"]<input id="setup-new-unit-name" type="text" @bind="_newUnitName" /></label>
+        <button class="button ghost small-button" id="setup-add-unit" disabled="@(string.IsNullOrWhiteSpace(_newUnitName) || Draft.Companies.Count == 0)" @onclick="AddUnit">@Strings["AddUnit"]</button>
+    </div>
+</section>
+
+@code {
+    private string _newUnitName = string.Empty;
+    private DraftCompany? _newUnitCompany;
+    private DraftUnit? _openUnit;
+
+    protected override void OnDraftOpened()
+    {
+        _openUnit = null;
+        _newUnitCompany = null;
+    }
+
+    /// <summary>
+    /// Where the company chosen for a new unit stands in the list. The company itself is what is kept,
+    /// so deleting another one does not move the choice; one that is gone falls back to the first.
+    /// </summary>
+    private int NewUnitCompany
+    {
+        get => _newUnitCompany is null ? 0 : Math.Max(0, Draft.Companies.IndexOf(_newUnitCompany));
+        set => _newUnitCompany = Draft.Companies.ElementAtOrDefault(value);
+    }
+
+    /// <summary>Adds a unit to the chosen company; its emissions and profit are typed in the row it arrives in.</summary>
+    private void AddUnit()
+    {
+        string name = _newUnitName.Trim();
+
+        if (name.Length == 0 || Draft.Companies.Count == 0)
+        {
+            return;
+        }
+
+        Draft.Companies[NewUnitCompany].Units.Add(new DraftUnit { Name = name });
+        _newUnitName = string.Empty;
+    }
+
+    private void ToggleUnitAbatement(DraftUnit unit) => _openUnit = _openUnit == unit ? null : unit;
+
+    /// <summary>Takes a project off a unit's own menu; a unit with none left goes back to its sector menu only.</summary>
+    private static void RemoveUnitOption(DraftUnit unit, DraftAbatementOption option)
+    {
+        unit.AbatementOptions?.Remove(option);
+
+        if (unit.AbatementOptions is { Count: 0 })
+        {
+            unit.AbatementOptions = null;
+        }
+    }
+}

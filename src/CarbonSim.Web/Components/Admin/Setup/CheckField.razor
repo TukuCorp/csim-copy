@@ -1,0 +1,17 @@
+@inject IStringLocalizer<SharedStrings> Strings
+
+<div>
+    <dt><label for="@Id">@Strings[Label]</label></dt>
+    <dd><input id="@Id" type="checkbox" checked="@Value" @onchange="e => ValueChanged.InvokeAsync(e.Value is true)" /></dd>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = string.Empty;
+
+    /// <summary>The resource key of the label.</summary>
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+
+    [Parameter] public bool Value { get; set; }
+
+    [Parameter] public EventCallback<bool> ValueChanged { get; set; }
+}

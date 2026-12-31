@@ -1,0 +1,43 @@
+@inject IStringLocalizer<SharedStrings> Strings
+
+<table class="grid">
+    <thead>
+        <tr>
+            <th>@Strings["AdminAbatementCode"]</th>
+            <th>@Strings["AdminAbatementName"]</th>
+            <th>@Strings["AdminReductionShare"]</th>
+            <th>@Strings["AdminUpfrontPerTonne"]</th>
+            <th>@Strings["AdminNetRevenuePerTonne"]</th>
+            <th>@Strings["AdminImplementationYears"]</th>
+            <th>@Strings["AdminLifetimeYears"]</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @for (int o = 0; o < Options.Count; o++)
+        {
+            DraftAbatementOption option = Options[o];
+            string optionId = $"{IdPrefix}-{o}";
+
+            <tr>
+                <td><label class="sr-only" for="@(optionId + "-code")">@Strings["AdminAbatementCode"]</label><input id="@(optionId + "-code")" type="text" @bind="option.Code" /></td>
+                <td><label class="sr-only" for="@(optionId + "-name")">@Strings["AdminAbatementName"]</label><input id="@(optionId + "-name")" type="text" @bind="option.Name" /></td>
+                <td><label class="sr-only" for="@(optionId + "-reduction")">@Strings["AdminReductionShare"]</label><input id="@(optionId + "-reduction")" type="text" inputmode="decimal" @bind="option.AnnualReductionShare" @bind:culture="CultureInfo.CurrentCulture" /></td>
+                <td><label class="sr-only" for="@(optionId + "-upfront")">@Strings["AdminUpfrontPerTonne"]</label><input id="@(optionId + "-upfront")" type="text" inputmode="decimal" @bind="option.UpfrontCostPerTonne" @bind:culture="CultureInfo.CurrentCulture" /></td>
+                <td><label class="sr-only" for="@(optionId + "-revenue")">@Strings["AdminNetRevenuePerTonne"]</label><input id="@(optionId + "-revenue")" type="text" inputmode="decimal" @bind="option.AnnualNetRevenuePerTonne" @bind:culture="CultureInfo.CurrentCulture" /></td>
+                <td><label class="sr-only" for="@(optionId + "-implementation")">@Strings["AdminImplementationYears"]</label><input id="@(optionId + "-implementation")" type="text" inputmode="decimal" @bind="option.ImplementationYears" @bind:culture="CultureInfo.CurrentCulture" /></td>
+                <td><label class="sr-only" for="@(optionId + "-lifetime")">@Strings["AdminLifetimeYears"]</label><input id="@(optionId + "-lifetime")" type="text" inputmode="decimal" @bind="option.LifetimeYears" @bind:culture="CultureInfo.CurrentCulture" /></td>
+                <td><button class="button ghost small-button" @onclick="() => OnRemove.InvokeAsync(option)">@Strings["AdminRemove"]</button></td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<DraftAbatementOption> Options { get; set; } = [];
+
+    /// <summary>What every box's id starts with, so two tables on one screen keep their own.</summary>
+    [Parameter, EditorRequired] public string IdPrefix { get; set; } = string.Empty;
+
+    [Parameter] public EventCallback<DraftAbatementOption> OnRemove { get; set; }
+}

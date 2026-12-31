@@ -1,0 +1,36 @@
+{
+  "task": "split the setup page and hold the line cap",
+  "claims": [
+    {
+      "id": "build-clean",
+      "claim": "the solution builds with no warnings",
+      "run": "dotnet build CarbonSim.sln -c Debug -nodeReuse:false",
+      "expect_output": "\\b0 Warning\\(s\\)",
+      "timeout": 900
+    },
+    {
+      "id": "house-style",
+      "claim": "the house style holds",
+      "run": "dotnet format CarbonSim.sln --verify-no-changes --no-restore",
+      "timeout": 900
+    },
+    {
+      "id": "web-suite",
+      "claim": "the web suite passes without the browser walks, which run on CI",
+      "run": "dotnet test tests/CarbonSim.Web.Tests -c Debug --no-build --filter 'FullyQualifiedName!~Playwright&FullyQualifiedName!~PublishedDemo'",
+      "expect_output": "Passed!\\s+- Failed:\\s+0",
+      "timeout": 1500
+    },
+    {
+      "id": "no-test-edited",
+      "claim": "no existing test, expected figure or golden file changed",
+      "run": "git diff --exit-code --stat --diff-filter=MDR origin/main -- tests"
+    },
+    {
+      "id": "line-cap",
+      "claim": "no hand-written source file is over 1,000 lines, and a test holds it",
+      "run": "dotnet test tests/CarbonSim.Web.Tests -c Debug --no-build --filter 'FullyQualifiedName~FileSizeTests'",
+      "expect_output": "Passed:\\s+[1-9]"
+    }
+  ]
+}
