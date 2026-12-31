@@ -1,16 +1,8 @@
 @page "/admin/run/{SimulationId:guid}/markets"
 @layout AdminLayout
-@inject IStringLocalizer<SharedStrings> Strings
+@inherits AdminRunPage
 
-@if (Run is not { } run)
-{
-    <p class="muted">@Strings["AdminSelectRunHint"]</p>
-}
-else
-{
-    <PageTitle>@Strings["LiveMarkets"]</PageTitle>
-    <h1>@Strings["LiveMarkets"]</h1>
-
+<AdminRunScreen Run="Run" Title="@Strings["LiveMarkets"]" Context="run">
     <div class="cards">
         <section class="card wide" tabindex="0">
             <h2>@Strings["LiveAllowanceAuctionUpdates"]</h2>
@@ -85,12 +77,4 @@ else
             </table>
         </section>
     </div>
-}
-
-@code {
-    [CascadingParameter] private AdminSnapshot? Snapshot { get; set; }
-
-    [Parameter] public Guid SimulationId { get; set; }
-
-    private AdminRunDetail? Run => Snapshot?.RunId == SimulationId ? Snapshot?.Run : null;
-}
+</AdminRunScreen>

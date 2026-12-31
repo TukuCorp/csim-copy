@@ -826,12 +826,7 @@ else
 
     private void ApplyAllAiDistributions()
     {
-        if (Draft is null)
-        {
-            return;
-        }
-
-        foreach (DraftSector sector in Draft.Sectors)
+        foreach (DraftSector sector in Draft?.Sectors ?? [])
         {
             ApplyAiDistribution(sector);
         }

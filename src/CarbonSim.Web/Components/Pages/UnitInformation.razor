@@ -1,5 +1,5 @@
 @page "/run/{SimulationId:guid}/units"
-@inject IStringLocalizer<SharedStrings> Strings
+@inherits PlayerPage
 
 <PageTitle>@Strings["UnitInformation"]</PageTitle>
 <h1>@Strings["UnitInformation"]</h1>
@@ -24,12 +24,4 @@ else
             <TemplateColumn Title="@Strings["Shutdown"]" Context="row">@(row.ShutDownThisYear ? Strings["Shutdown"] : Strings["None"])</TemplateColumn>
         </QuickGrid>
     </section>
-}
-
-@code {
-    [CascadingParameter] private PlayerScreenSnapshot? Screen { get; set; }
-
-    [Parameter] public Guid SimulationId { get; set; }
-
-    private PlayerView? View => Screen?.View;
 }

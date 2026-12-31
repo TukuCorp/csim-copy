@@ -1,16 +1,8 @@
 @page "/admin/run/{SimulationId:guid}/surrender"
 @layout AdminLayout
-@inject IStringLocalizer<SharedStrings> Strings
+@inherits AdminRunPage
 
-@if (Run is not { } run)
-{
-    <p class="muted">@Strings["AdminSelectRunHint"]</p>
-}
-else
-{
-    <PageTitle>@Strings["AdminSurrenderStatus"]</PageTitle>
-    <h1>@Strings["AdminSurrenderStatus"]</h1>
-
+<AdminRunScreen Run="Run" Title="@Strings["AdminSurrenderStatus"]" Context="run">
     <section class="card wide" tabindex="0">
         @if (!Manual(run))
         {
@@ -69,15 +61,9 @@ else
             </tbody>
         </table>
     </section>
-}
+</AdminRunScreen>
 
 @code {
-    [CascadingParameter] private AdminSnapshot? Snapshot { get; set; }
-
-    [Parameter] public Guid SimulationId { get; set; }
-
-    private AdminRunDetail? Run => Snapshot?.RunId == SimulationId ? Snapshot?.Run : null;
-
     /// <summary>Manual surrender is on when any company has a surrender of its own to set.</summary>
     private static bool Manual(AdminRunDetail run) => run.Surrender.Any(row => row.HasSetSurrender is not null);
 }

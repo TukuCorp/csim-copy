@@ -1,5 +1,5 @@
 @page "/run/{SimulationId:guid}/abatement"
-@inject IStringLocalizer<SharedStrings> Strings
+@inherits PlayerPage
 @inject PlayerContext Context
 
 <PageTitle>@Strings["Abatement"]</PageTitle>
@@ -101,12 +101,6 @@ else
 }
 
 @code {
-    [CascadingParameter] private PlayerScreenSnapshot? Screen { get; set; }
-
-    [Parameter] public Guid SimulationId { get; set; }
-
-    private PlayerView? View => Screen?.View;
-
     // The original opens the table over the simulation; the lifetime view is the one players switch to.
     private bool _lifetime;
 

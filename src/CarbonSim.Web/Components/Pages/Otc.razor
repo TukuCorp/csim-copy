@@ -1,5 +1,5 @@
 @page "/run/{SimulationId:guid}/otc"
-@inject IStringLocalizer<SharedStrings> Strings
+@inherits PlayerPage
 @inject PlayerContext Context
 
 <PageTitle>@Strings["OtcMarket"]</PageTitle>
@@ -134,10 +134,6 @@ else
 }
 
 @code {
-    [CascadingParameter] private PlayerScreenSnapshot? Screen { get; set; }
-
-    [Parameter] public Guid SimulationId { get; set; }
-
     /// <summary>What the company has free to offer of a product: held, less what is already set aside.</summary>
     private static decimal OnHand(PlayerView view, ProductView product) =>
         view.Holdings.FirstOrDefault(holding => holding.Product.Key == product.Key)?.Available ?? 0m;
@@ -149,8 +145,6 @@ else
     private decimal _volume = 1_000m;
     private decimal? _price;
     private string _counterpartyFilter = string.Empty;
-
-    private PlayerView? View => Screen?.View;
 
     /// <summary>
     /// The units an offer may be addressed to, named once each and narrowed by whatever the player
@@ -199,16 +193,12 @@ else
         _buyerUnitIds = [.. Ids(args.Value)];
     }
 
-    /// <summary>The partner ids in whatever shape the change event carries them (a list, one value, or JSON).</summary>
+    /// <summary>The partner ids in whatever shape the change event carries them (a list or one value).</summary>
     private static IEnumerable<int> Ids(object? value) => value switch
     {
         null => [],
         string text => [.. text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(TryId).OfType<int>()],
-        System.Text.Json.JsonElement { ValueKind: System.Text.Json.JsonValueKind.Array } array =>
-            [.. array.EnumerateArray().Select(item => TryId(item.ToString())).OfType<int>()],
-        System.Text.Json.JsonElement element => Ids(element.ToString()),
         IEnumerable<string> values => [.. values.Select(TryId).OfType<int>()],
-        IEnumerable<int> numbers => numbers,
         _ => [],
     };
 

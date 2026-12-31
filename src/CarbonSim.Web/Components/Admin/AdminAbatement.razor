@@ -3,15 +3,7 @@
 @inherits AdminFunctionPage
 @using CarbonSim.Engine.Domain
 
-@if (Run is not { } run)
-{
-    <p class="muted">@Strings["AdminSelectRunHint"]</p>
-}
-else
-{
-    <PageTitle>@Strings["AdminAddAbatement"]</PageTitle>
-    <h1>@Strings["AdminAddAbatement"]</h1>
-
+<AdminRunScreen Run="Run" Title="@Strings["AdminAddAbatement"]" Context="run">
     <div class="cards">
         <section class="card">
             <h2>@Strings["AdminAddAbatement"]</h2>
@@ -34,10 +26,7 @@ else
                 </select>
             </label>
             <button class="button" @onclick="AddAbatementAsync">@Strings["AdminAddAbatement"]</button>
-            @if (_abatementNotice is { } abatement)
-            {
-                <p class="notice @(abatement.IsError ? "notice-error" : "notice-status")" role="status">@abatement.Text</p>
-            }
+            <NoticeLine Notice="_abatementNotice" />
         </section>
 
         @* A sector's project added or changed while the run is under way: the terms apply to what is
@@ -71,13 +60,10 @@ else
             <label for="edit-abatement-implementation">@Strings["AdminImplementationYears"]<input id="edit-abatement-implementation" type="text" inputmode="decimal" @bind="_editForm.ImplementationYears" @bind:culture="CultureInfo.CurrentCulture" /></label>
             <label for="edit-abatement-lifetime">@Strings["AdminLifetimeYears"]<input id="edit-abatement-lifetime" type="text" inputmode="decimal" @bind="_editForm.LifetimeYears" @bind:culture="CultureInfo.CurrentCulture" /></label>
             <button class="button" id="admin-save-abatement" @onclick="SaveAbatementOptionAsync">@Strings["AdminSave"]</button>
-            @if (_editNotice is { } edit)
-            {
-                <p class="notice @(edit.IsError ? "notice-error" : "notice-status")" role="status">@edit.Text</p>
-            }
+            <NoticeLine Notice="_editNotice" />
         </section>
     </div>
-}
+</AdminRunScreen>
 
 @code {
     private ConsoleNotice? _abatementNotice;

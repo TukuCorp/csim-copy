@@ -2,15 +2,7 @@
 @layout AdminLayout
 @inherits AdminFunctionPage
 
-@if (Run is not { } run)
-{
-    <p class="muted">@Strings["AdminSelectRunHint"]</p>
-}
-else
-{
-    <PageTitle>@Strings["AdminIssueFine"]</PageTitle>
-    <h1>@Strings["AdminIssueFine"]</h1>
-
+<AdminRunScreen Run="Run" Title="@Strings["AdminIssueFine"]" Context="run">
     <div class="cards">
         <section class="card">
             <h2>@Strings["AdminIssueFine"]</h2>
@@ -26,13 +18,10 @@ else
             <label for="fine-amount">@Strings["AdminFineAmount"]<input id="fine-amount" type="text" inputmode="decimal" @bind="_fineAmount" @bind:culture="CultureInfo.CurrentCulture" /></label>
             <label for="fine-description">@Strings["AdminFineDescription"]<input id="fine-description" type="text" @bind="_fineDescription" /></label>
             <button class="button" @onclick="IssueFineAsync">@Strings["AdminIssueFine"]</button>
-            @if (_fineNotice is { } fine)
-            {
-                <p class="notice @(fine.IsError ? "notice-error" : "notice-status")" role="status">@fine.Text</p>
-            }
+            <NoticeLine Notice="_fineNotice" />
         </section>
     </div>
-}
+</AdminRunScreen>
 
 @code {
     private ConsoleNotice? _fineNotice;

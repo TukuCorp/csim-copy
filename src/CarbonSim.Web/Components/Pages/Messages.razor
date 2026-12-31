@@ -1,5 +1,5 @@
 @page "/run/{SimulationId:guid}/messages"
-@inject IStringLocalizer<SharedStrings> Strings
+@inherits PlayerPage
 @inject PlayerContext Context
 
 <PageTitle>@Strings["MessageLog"]</PageTitle>
@@ -42,13 +42,7 @@ else
 }
 
 @code {
-    [CascadingParameter] private PlayerScreenSnapshot? Screen { get; set; }
-
-    [Parameter] public Guid SimulationId { get; set; }
-
     private string _text = string.Empty;
-
-    private PlayerView? View => Screen?.View;
 
     private async Task SendAsync()
     {

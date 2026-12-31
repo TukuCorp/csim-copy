@@ -52,10 +52,7 @@ else
                     }
                 </tbody>
             </table>
-            @if (_notice is { } notice)
-            {
-                <p class="notice @(notice.IsError ? "notice-error" : "notice-status")" id="currency-notice" role="status">@notice.Text</p>
-            }
+            <NoticeLine Notice="_notice" Id="currency-notice" />
         </section>
 
         <section class="card" tabindex="0">
@@ -97,8 +94,6 @@ else
 
         public int Decimals { get; set; }
     }
-
-    private sealed record ConsoleNotice(string Text, bool IsError);
 
     protected override async Task OnInitializedAsync()
     {

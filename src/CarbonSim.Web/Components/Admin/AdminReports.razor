@@ -1,17 +1,9 @@
 @page "/admin/run/{SimulationId:guid}/reports"
 @layout AdminLayout
-@inject IStringLocalizer<SharedStrings> Strings
+@inherits AdminRunPage
 @using CarbonSim.Engine.Reporting
 
-@if (Run is not { } run)
-{
-    <p class="muted">@Strings["AdminSelectRunHint"]</p>
-}
-else
-{
-    <PageTitle>@Strings["AdminReports"]</PageTitle>
-    <h1>@Strings["AdminReports"]</h1>
-
+<AdminRunScreen Run="Run" Title="@Strings["AdminReports"]" Context="run">
     <div class="cards">
         <section class="card wide" tabindex="0">
             <h2>@Strings["SystemReport"]</h2>
@@ -199,15 +191,9 @@ else
             </table>
         </section>
     </div>
-}
+</AdminRunScreen>
 
 @code {
-    [CascadingParameter] private AdminSnapshot? Snapshot { get; set; }
-
-    [Parameter] public Guid SimulationId { get; set; }
-
-    private AdminRunDetail? Run => Snapshot?.RunId == SimulationId ? Snapshot?.Run : null;
-
     private string Csv(string report) => $"/api/admin/runs/{SimulationId:D}/reports/{report}.csv";
 
     private string? _reportCompany;

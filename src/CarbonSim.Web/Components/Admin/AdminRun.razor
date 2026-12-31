@@ -2,15 +2,7 @@
 @layout AdminLayout
 @inherits AdminFunctionPage
 
-@if (Run is not { } run)
-{
-    <p class="muted">@Strings["AdminSelectRunHint"]</p>
-}
-else
-{
-    <PageTitle>@run.Name</PageTitle>
-    <h1>@run.Name</h1>
-
+<AdminRunScreen Run="Run" Title="@Run?.Name" Context="run">
     <div class="cards">
         <section class="card wide" tabindex="0">
             <dl class="metrics">
@@ -99,10 +91,7 @@ else
                     <span class="muted small" id="admin-clock-hint">@Strings["SetClockNeedsPause"]</span>
                 }
             </div>
-            @if (_clockNotice is { } clock)
-            {
-                <p class="notice @(clock.IsError ? "notice-error" : "notice-status")" role="status">@clock.Text</p>
-            }
+            <NoticeLine Notice="_clockNotice" />
 
             <label>
                 @Strings["AdminHaltWarn"]
@@ -111,31 +100,10 @@ else
 
             @* The phased exercise's switches, movable inside a year: closing a market cancels what is
                resting in it, so the button is the whole story. *@
-            <p>
-                @Strings["AdminExchangeAccess"]:
-                <strong id="admin-exchange-state">@(run.ExchangeAccess ? Strings["AdminOn"] : Strings["AdminOff"])</strong>
-                <button class="button small-button" id="admin-exchange-toggle" @onclick="() => SetAccessAsync(exchange: !run.ExchangeAccess)">
-                    @(run.ExchangeAccess ? Strings["AdminExchangeSwitchOff"] : Strings["AdminExchangeSwitchOn"])
-                </button>
-            </p>
-            <p>
-                @Strings["AdminOtcAccess"]:
-                <strong id="admin-otc-state">@(run.OtcAccess ? Strings["AdminOn"] : Strings["AdminOff"])</strong>
-                <button class="button small-button" id="admin-otc-toggle" @onclick="() => SetAccessAsync(otc: !run.OtcAccess)">
-                    @(run.OtcAccess ? Strings["AdminOtcSwitchOff"] : Strings["AdminOtcSwitchOn"])
-                </button>
-            </p>
-            <p>
-                @Strings["AdminLeaderboardVisible"]:
-                <strong id="admin-leaderboard-state">@(run.LeaderboardVisible ? Strings["AdminOn"] : Strings["AdminOff"])</strong>
-                <button class="button small-button" id="admin-leaderboard-toggle" @onclick="() => SetAccessAsync(leaderboard: !run.LeaderboardVisible)">
-                    @(run.LeaderboardVisible ? Strings["AdminLeaderboardSwitchOff"] : Strings["AdminLeaderboardSwitchOn"])
-                </button>
-            </p>
-            @if (_accessNotice is { } access)
-            {
-                <p class="notice @(access.IsError ? "notice-error" : "notice-status")" role="status">@access.Text</p>
-            }
+            @AccessSwitch("exchange", "AdminExchangeAccess", run.ExchangeAccess, "AdminExchangeSwitchOff", "AdminExchangeSwitchOn", () => SetAccessAsync(exchange: !run.ExchangeAccess))
+            @AccessSwitch("otc", "AdminOtcAccess", run.OtcAccess, "AdminOtcSwitchOff", "AdminOtcSwitchOn", () => SetAccessAsync(otc: !run.OtcAccess))
+            @AccessSwitch("leaderboard", "AdminLeaderboardVisible", run.LeaderboardVisible, "AdminLeaderboardSwitchOff", "AdminLeaderboardSwitchOn", () => SetAccessAsync(leaderboard: !run.LeaderboardVisible))
+            <NoticeLine Notice="_accessNotice" />
         </section>
 
         <section class="card wide" tabindex="0">
@@ -158,9 +126,19 @@ else
             </dl>
         </section>
     </div>
-}
+</AdminRunScreen>
 
 @code {
+    /// <summary>One switch: its label, where it stands, and the button that turns it the other way.</summary>
+    private RenderFragment AccessSwitch(string id, string label, bool on, string switchOff, string switchOn, Func<Task> turn) =>
+        @<p>
+            @Strings[label]:
+            <strong id="admin-@(id)-state">@(on ? Strings["AdminOn"] : Strings["AdminOff"])</strong>
+            <button class="button small-button" id="admin-@(id)-toggle" @onclick="turn">
+                @Strings[on ? switchOff : switchOn]
+            </button>
+        </p>;
+
     private double? _warnSeconds;
     private ConsoleNotice? _accessNotice;
     private ConsoleNotice? _clockNotice;

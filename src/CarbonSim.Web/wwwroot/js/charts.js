@@ -33,9 +33,5 @@ export function dispose(element) {
         delete element.carbonResize;
     }
 
-    const chart = echarts.getInstanceByDom(element);
-
-    if (chart) {
-        chart.dispose();
-    }
+    echarts.getInstanceByDom(element)?.dispose();
 }

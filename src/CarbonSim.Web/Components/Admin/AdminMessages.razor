@@ -2,15 +2,7 @@
 @layout AdminLayout
 @inherits AdminFunctionPage
 
-@if (Run is not { } run)
-{
-    <p class="muted">@Strings["AdminSelectRunHint"]</p>
-}
-else
-{
-    <PageTitle>@Strings["AdminAnnouncement"]</PageTitle>
-    <h1>@Strings["AdminAnnouncement"]</h1>
-
+<AdminRunScreen Run="Run" Title="@Strings["AdminAnnouncement"]" Context="run">
     <div class="cards">
         <section class="card" id="admin-announcement">
             <h2>@Strings["AdminAnnouncement"]</h2>
@@ -26,10 +18,7 @@ else
             </label>
             <label for="announce-text">@Strings["Message"]<textarea id="announce-text" rows="2" @bind="_announceText"></textarea></label>
             <button class="button" id="admin-announce" disabled="@string.IsNullOrWhiteSpace(_announceText)" @onclick="AnnounceAsync">@Strings["Send"]</button>
-            @if (_announceNotice is { } announce)
-            {
-                <p class="notice @(announce.IsError ? "notice-error" : "notice-status")" role="status">@announce.Text</p>
-            }
+            <NoticeLine Notice="_announceNotice" />
         </section>
 
         <section class="card" id="admin-messaging">
@@ -43,14 +32,11 @@ else
                     @(run.MessagingEnabled ? Strings["AdminSwitchOff"] : Strings["AdminSwitchOn"])
                 </button>
             </p>
-            @if (_messagingNotice is { } messaging)
-            {
-                <p class="notice @(messaging.IsError ? "notice-error" : "notice-status")" role="status">@messaging.Text</p>
-            }
+            <NoticeLine Notice="_messagingNotice" />
         </section>
 
     </div>
-}
+</AdminRunScreen>
 
 @code {
     private ConsoleNotice? _messagingNotice;

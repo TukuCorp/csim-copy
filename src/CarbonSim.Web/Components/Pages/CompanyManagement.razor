@@ -1,5 +1,5 @@
 @page "/run/{SimulationId:guid}/company"
-@inject IStringLocalizer<SharedStrings> Strings
+@inherits PlayerPage
 @inject PlayerContext Context
 
 <PageTitle>@Strings["CompanyManagement"]</PageTitle>
@@ -143,12 +143,6 @@ else
 }
 
 @code {
-    [CascadingParameter] private PlayerScreenSnapshot? Screen { get; set; }
-
-    [Parameter] public Guid SimulationId { get; set; }
-
-    private PlayerView? View => Screen?.View;
-
     private string _product = ProductView.Offset.Key;
     private int _fromUnitId;
     private int _toUnitId;

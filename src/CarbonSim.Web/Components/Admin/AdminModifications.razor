@@ -5,15 +5,7 @@
 @using CarbonSim.Engine.Run
 @using CarbonSim.Web.Simulations
 
-@if (Run is not { } run)
-{
-    <p class="muted">@Strings["AdminSelectRunHint"]</p>
-}
-else
-{
-    <PageTitle>@Strings["SystemModifications"]</PageTitle>
-    <h1>@Strings["SystemModifications"]</h1>
-
+<AdminRunScreen Run="Run" Title="@Strings["SystemModifications"]" Context="run">
     <div class="cards">
         <section class="card">
             <h2>@Strings["SystemModifications"]</h2>
@@ -31,10 +23,7 @@ else
                 <input id="compliance-penalty" type="text" inputmode="decimal" @bind="_penalty" @bind:culture="CultureInfo.CurrentCulture" />
             </label>
             <button class="button" id="admin-change-compliance" @onclick="ChangeComplianceAsync">@Strings["AdminApply"]</button>
-            @if (_complianceNotice is { } compliance)
-            {
-                <p class="notice @(compliance.IsError ? "notice-error" : "notice-status")" role="status">@compliance.Text</p>
-            }
+            <NoticeLine Notice="_complianceNotice" />
         </section>
 
         <section class="card wide" tabindex="0" id="admin-future-modifications">
@@ -105,10 +94,7 @@ else
                 </table>
                 <button class="button" id="admin-change-future-years" @onclick="ChangeFutureYearsAsync">@Strings["AdminApply"]</button>
             }
-            @if (_futureNotice is { } futureNotice)
-            {
-                <p class="notice @(futureNotice.IsError ? "notice-error" : "notice-status")" role="status">@futureNotice.Text</p>
-            }
+            <NoticeLine Notice="_futureNotice" />
         </section>
 
         <section class="card">
@@ -136,13 +122,10 @@ else
                     }
                 </ul>
             }
-            @if (_rulesNotice is { } rules)
-            {
-                <p class="notice @(rules.IsError ? "notice-error" : "notice-status")" role="status">@rules.Text</p>
-            }
+            <NoticeLine Notice="_rulesNotice" />
         </section>
     </div>
-}
+</AdminRunScreen>
 
 @code {
     private ConsoleNotice? _rulesNotice;

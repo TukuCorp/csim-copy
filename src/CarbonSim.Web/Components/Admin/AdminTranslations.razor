@@ -18,7 +18,7 @@
             <select id="translations-language" @bind="_language">
                 @foreach (string language in Overrides.Languages())
                 {
-                    <option value="@language">@Label(language)</option>
+                    <option value="@language">@Display.Language(language, Strings)</option>
                 }
             </select>
         </label>
@@ -42,7 +42,7 @@
                 <tr>
                     <th>@Strings["TranslationsKey"]</th>
                     <th>@Strings["English"]</th>
-                    <th>@Label(_language)</th>
+                    <th>@Display.Language(_language, Strings)</th>
                     <th>@Strings["TranslationsOverride"]</th>
                     <th></th>
                 </tr>
@@ -54,7 +54,7 @@
                         <td>@entry.Key</td>
                         <td>@entry.English</td>
                         <td>
-                            <label class="sr-only" for="translate-@(_language)-@entry.Key">@Label(_language)</label>
+                            <label class="sr-only" for="translate-@(_language)-@entry.Key">@Display.Language(_language, Strings)</label>
                             <input id="translate-@(_language)-@entry.Key" type="text" value="@Edit(entry.Key)" @onchange="e => _edits[EditKey(entry.Key)] = e.Value?.ToString() ?? string.Empty" />
                         </td>
                         <td>
@@ -65,10 +65,7 @@
                 }
             </tbody>
         </table>
-        @if (_notice is { } notice)
-        {
-            <p class="notice @(notice.IsError ? "notice-error" : "notice-status")" id="translations-notice" role="status">@notice.Text</p>
-        }
+        <NoticeLine Notice="_notice" Id="translations-notice" />
     </section>
 
     <section class="card wide" tabindex="0">
@@ -78,10 +75,7 @@
             <button class="button ghost small-button" id="glossary-download" @onclick="DownloadGlossaryAsync">@Strings["Download"]</button>
             <label for="glossary-upload">@Strings["Upload"]<InputFile id="glossary-upload" accept=".json,application/json" OnChange="UploadGlossaryAsync" /></label>
         </div>
-        @if (_glossaryNotice is { } glossaryNotice)
-        {
-            <p class="notice @(glossaryNotice.IsError ? "notice-error" : "notice-status")" id="glossary-notice" role="status">@glossaryNotice.Text</p>
-        }
+        <NoticeLine Notice="_glossaryNotice" Id="glossary-notice" />
     </section>
 </div>
 
@@ -99,16 +93,6 @@
     private ConsoleNotice? _notice;
 
     private ConsoleNotice? _glossaryNotice;
-
-    private sealed record ConsoleNotice(string Text, bool IsError);
-
-    /// <summary>The language's own name, so the picker reads the same whoever is looking at it.</summary>
-    private string Label(string language) => language switch
-    {
-        CarbonSimCultures.Default => Strings["English"],
-        CarbonSimCultures.Vietnamese => Strings["Vietnamese"],
-        _ => new CultureInfo(language).NativeName,
-    };
 
     private string EditKey(string key) => _language + ":" + key;
 

@@ -1,5 +1,5 @@
 @page "/run/{SimulationId:guid}/system"
-@inject IStringLocalizer<SharedStrings> Strings
+@inherits PlayerPage
 @using CarbonSim.Engine.Reporting
 
 <PageTitle>@Strings["SystemInfo"]</PageTitle>
@@ -92,12 +92,6 @@ else
 }
 
 @code {
-    [CascadingParameter] private PlayerScreenSnapshot? Screen { get; set; }
-
-    [Parameter] public Guid SimulationId { get; set; }
-
-    private PlayerView? View => Screen?.View;
-
     /// <summary>How the exercise money reads: the code, with the sign where one is set.</summary>
     private static string CurrencyName(SystemInfoView view) =>
         string.IsNullOrWhiteSpace(view.CurrencySymbol)
