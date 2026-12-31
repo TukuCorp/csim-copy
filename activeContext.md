@@ -2349,7 +2349,7 @@ Goal: less code with the same behaviour, real bugs fixed test-first, no code fil
 - [x] `PlayerSession.cs` (316 lines) and `AdminSetup.razor` (166 lines) are under 1,000 lines (closed 2026-12-31: done in "Less code, same behaviour")
 - [x] Reviewed and verified by the second agent, CI green on the branch (run 51783669843: 1,115 passed, 0 failed, 1 skipped), merged
 
-Follow-ups: a cached company name can go stale (`AccountCompanyResolver`). The migration cannot be rolled back once a run holds the same project bought in two years. Matching of all-or-none and fill-or-kill orders in `OrderBook.cs` is a game rule question for Tung.
+Follow-ups: a cached company name could go stale (`AccountCompanyResolver`; fixed 2026-12-31 in 71016dc). The migration cannot be rolled back once a run holds the same project bought in two years. Matching of all-or-none and fill-or-kill orders in `OrderBook.cs` is a game rule question for Tung.
 
 ## Less code, same behaviour (2026-12-31)
 Goal: the clean-up half of the slop audit on main. Finding ids are those of `.coop/slop-audit/` (local only). The owner approved the plan, commits, merges and pushes for this unattended run.
