@@ -223,9 +223,6 @@ public sealed class SimulationRegistry
         }
     }
 
-    /// <summary>Whether the host holds a run under this identifier.</summary>
-    private static string Group(Guid simulationId) => SimulationGroups.For(simulationId);
-
     /// <summary>Starts a run from wherever its simulation is: pending, or mid-run.</summary>
     public Guid Start(Simulation simulation, bool automateHumans = false)
     {
@@ -300,12 +297,6 @@ public sealed class SimulationRegistry
         {
             return _runs.Remove(simulationId);
         }
-    }
-
-    /// <summary>Loads a scenario straight into a run, the way the demo host does.</summary>
-    public Guid StartScenario(string json, string sourceName = "scenario", bool automateHumans = false)
-    {
-        return Start(ScenarioLoader.LoadJson(json, sourceName), automateHumans);
     }
 
     /// <summary>Bids into the open auction of the run's current section.</summary>
@@ -617,8 +608,8 @@ public sealed class SimulationRegistry
 
         if (offer.State == OtcOfferState.Accepted)
         {
-            await AnnounceTradeAsync(
-                simulationId, "Otc", offer.Product, offer.Price, offer.Volume, offer.Buyer.Company, offer.Seller.Company).ConfigureAwait(false);
+            await _hub.Clients.Group(SimulationGroups.For(simulationId)).TradeExecuted(
+                "Otc", Describe(offer.Product), offer.Price, offer.Volume, offer.Buyer.Company.Name, offer.Seller.Company.Name).ConfigureAwait(false);
         }
     }
 
@@ -645,13 +636,13 @@ public sealed class SimulationRegistry
 
         ChatEntry entry = recorded ?? throw new InvalidOperationException("The chat message was not recorded.");
 
-        await _hub.Clients.Group(Group(simulationId)).MessageReceived(entry.From, entry.Text, entry.Year).ConfigureAwait(false);
+        await _hub.Clients.Group(SimulationGroups.For(simulationId)).MessageReceived(entry.From, entry.Text, entry.Year).ConfigureAwait(false);
     }
 
     /// <summary>Sends everything one collection gathered, in the order a watcher should see it.</summary>
     internal async Task BroadcastAsync(Guid simulationId, Announcement announcement)
     {
-        string group = Group(simulationId);
+        string group = SimulationGroups.For(simulationId);
 
         if (announcement.Facts.State is { } state)
         {
@@ -801,19 +792,6 @@ public sealed class SimulationRegistry
         return facts;
     }
 
-    internal Task AnnounceTradeAsync(
-        Guid simulationId,
-        string channel,
-        Product product,
-        decimal price,
-        decimal volume,
-        Company buyer,
-        Company? seller)
-    {
-        return _hub.Clients.Group(Group(simulationId)).TradeExecuted(
-            channel, Describe(product), price, volume, buyer.Name, seller?.Name);
-    }
-
     /// <summary>
     /// Reads a run while its gate is held. A screen builds its whole view through this, so the
     /// driver cannot move the clock or clear an auction halfway through the read and leave the
@@ -835,6 +813,19 @@ public sealed class SimulationRegistry
         }
     }
 
+    /// <summary>Reads every run on the shelf in turn; one taken off meanwhile is left out.</summary>
+    internal async Task<List<T>> ReadAllAsync<T>(Func<HostedRun, T> read)
+    {
+        List<T> results = [];
+
+        foreach (Guid id in Ids.Where(Contains))
+        {
+            results.Add(await ReadAsync(id, read).ConfigureAwait(false));
+        }
+
+        return results;
+    }
+
     /// <summary>Commits a unit to one of the abatement projects on its own menu.</summary>
     public async Task ImplementAbatementAsync(Guid simulationId, string actor, int unitId, int optionIndex)
     {
@@ -845,18 +836,22 @@ public sealed class SimulationRegistry
             Unit unit = run.Simulation.FindUnit(unitId);
             RequireOwner(company, unit);
 
-            if (optionIndex < 0 || optionIndex >= unit.AbatementOptions.Count)
-            {
-                throw new ArgumentOutOfRangeException(
-                    nameof(optionIndex),
-                    optionIndex,
-                    $"That abatement project is not on the menu of '{unit.Name}'.");
-            }
-
-            run.Simulation.ScopeOf(unit.Company).Abatements.Implement(unit, unit.AbatementOptions[optionIndex], run.Simulation.CurrentYear);
+            Implement(run, unit, optionIndex);
 
             return run.Module.Inspect();
         }).ConfigureAwait(false);
+    }
+
+    /// <summary>Commits a unit to a project by its place on the unit's menu, in the current year.</summary>
+    internal static void Implement(HostedRun run, Unit unit, int optionIndex)
+    {
+        if (optionIndex < 0 || optionIndex >= unit.AbatementOptions.Count)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(optionIndex), optionIndex, $"That abatement project is not on the menu of '{unit.Name}'.");
+        }
+
+        run.Simulation.ScopeOf(unit.Company).Abatements.Implement(unit, unit.AbatementOptions[optionIndex], run.Simulation.CurrentYear);
     }
 
     /// <summary>

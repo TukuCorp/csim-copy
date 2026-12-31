@@ -54,7 +54,7 @@ internal static class AdminEndpoints
 
     private static async Task<IResult> ListRunsAsync(IAdminSession admin, CancellationToken cancellationToken)
     {
-        AdminSnapshot snapshot = await admin.SnapshotAsync(null, cancellationToken).ConfigureAwait(false);
+        AdminSnapshot snapshot = await admin.SnapshotAsync(null, cancellationToken: cancellationToken).ConfigureAwait(false);
 
         return snapshot.IsAdministrator
             ? Results.Ok(snapshot.Runs)

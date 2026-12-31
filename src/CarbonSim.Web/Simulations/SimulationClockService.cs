@@ -40,6 +40,11 @@ public sealed class SimulationClockService : BackgroundService
         _log = log ?? throw new ArgumentNullException(nameof(log));
     }
 
+    // Looked up when first needed: a host that never drives a run does not have to register them.
+    private SimulationRegistry Runs => _services.GetRequiredService<SimulationRegistry>();
+
+    private IStringLocalizer<SharedStrings> Strings => _services.GetRequiredService<IStringLocalizer<SharedStrings>>();
+
     /// <summary>
     /// Advances one run once: clock, auction clears, bots, then the run's own events. A failure is
     /// logged once, by the background loop; a caller driving the tick by hand gets the exception.
@@ -60,14 +65,7 @@ public sealed class SimulationClockService : BackgroundService
         {
             while (await timer.WaitForNextTickAsync(stoppingToken).ConfigureAwait(false))
             {
-                IReadOnlyList<Guid> ids;
-
-                using (IServiceScope scope = _services.CreateScope())
-                {
-                    ids = scope.ServiceProvider.GetRequiredService<SimulationRegistry>().Ids;
-                }
-
-                foreach (Guid id in ids)
+                foreach (Guid id in Runs.Ids)
                 {
                     try
                     {
@@ -94,10 +92,8 @@ public sealed class SimulationClockService : BackgroundService
     /// Starts year 1 and grants its free allocation. The allocation is granted once, here,
     /// because nothing else in the run hands it out.
     /// </summary>
-    public async Task StartAsync(Guid simulationId, CancellationToken cancellationToken = default)
-    {
-        await ApplyAsync(simulationId, run => run.Module.Start(), cancellationToken: cancellationToken).ConfigureAwait(false);
-    }
+    public Task StartAsync(Guid simulationId, CancellationToken cancellationToken = default) =>
+        ApplyAsync(simulationId, run => run.Module.Start(), cancellationToken: cancellationToken);
 
     /// <summary>
     /// Opens the year after the last one and grants its free allocation, mirroring
@@ -105,10 +101,8 @@ public sealed class SimulationClockService : BackgroundService
     /// does by itself: ending a year and beginning the next are the administrator's controls, and
     /// keeping them here is what the Phase 4 admin flow will call.
     /// </summary>
-    public async Task BeginNextYearAsync(Guid simulationId, CancellationToken cancellationToken = default)
-    {
-        await ApplyAsync(simulationId, run => run.Module.BeginNextYear(), cancellationToken: cancellationToken).ConfigureAwait(false);
-    }
+    public Task BeginNextYearAsync(Guid simulationId, CancellationToken cancellationToken = default) =>
+        ApplyAsync(simulationId, run => run.Module.BeginNextYear(), cancellationToken: cancellationToken);
 
     /// <summary>
     /// Closes the year: reconciles compliance, closes the books and saves the run once. The clock
@@ -118,18 +112,16 @@ public sealed class SimulationClockService : BackgroundService
     public async Task EndYearAsync(Guid simulationId, CancellationToken cancellationToken = default)
     {
         using IServiceScope scope = _services.CreateScope();
-        SimulationRegistry runs = scope.ServiceProvider.GetRequiredService<SimulationRegistry>();
         ISimulationRepository store = scope.ServiceProvider.GetRequiredService<ISimulationRepository>();
-        IStringLocalizer<SharedStrings> strings = scope.ServiceProvider.GetRequiredService<IStringLocalizer<SharedStrings>>();
 
         // The year close is the one change a run must keep: it is the administrator's act and the
         // whole point of a save, so the primitive writes it once, with the gate still held.
-        await runs.ApplyAsync(
+        await ApplyAsync(
             simulationId,
             run =>
             {
                 RunResult facts = run.Module.EndYear();
-                AnnounceCancelledOffsets(run, strings);
+                AnnounceCancelledOffsets(run);
 
                 return facts;
             },
@@ -143,7 +135,7 @@ public sealed class SimulationClockService : BackgroundService
     /// One line in the room's feed for every company the year end took offsets off, so a player who
     /// loses a holding above the administrator's carry-over limit is told where it went.
     /// </summary>
-    private static void AnnounceCancelledOffsets(HostedRun run, IStringLocalizer<SharedStrings> strings)
+    private void AnnounceCancelledOffsets(HostedRun run)
     {
         int year = run.Simulation.CurrentYear;
 
@@ -155,7 +147,7 @@ public sealed class SimulationClockService : BackgroundService
                     year,
                     "Administrator",
                     Bilingual.Both(
-                        strings,
+                        Strings,
                         "OffsetCarryOverCancelledLine",
                         Display.Tonnes(result.OffsetsForfeited),
                         result.Company.Name,
@@ -203,12 +195,6 @@ public sealed class SimulationClockService : BackgroundService
         string by = "trainer",
         CancellationToken cancellationToken = default)
     {
-        using IServiceScope scope = _services.CreateScope();
-        IStringLocalizer<SharedStrings> strings = scope.ServiceProvider.GetRequiredService<IStringLocalizer<SharedStrings>>();
-        IHubContext<SimulationHub, ISimulationClient> hub =
-            scope.ServiceProvider.GetRequiredService<IHubContext<SimulationHub, ISimulationClient>>();
-
-        RuleChange? change = null;
         List<ChatEntry> notices = [];
 
         await ApplyAsync(
@@ -222,17 +208,15 @@ public sealed class SimulationClockService : BackgroundService
                 CollarChange collar = facts.Collar
                     ?? throw new InvalidOperationException("The collar change was not reported by the run.");
 
-                change = new RuleChange(
+                run.RuleChanges.Add(new RuleChange(
                     collar.Year,
                     by,
                     collar.OldFloor,
                     collar.NewFloor,
                     collar.OldCeiling,
-                    collar.NewCeiling);
+                    collar.NewCeiling));
 
-                run.RuleChanges.Add(change);
-
-                ChatEntry line = new(collar.Year, "Administrator", Line(strings, collar));
+                ChatEntry line = new(collar.Year, "Administrator", Line(collar));
                 run.Chat.Add(line);
                 notices.Add(line);
 
@@ -243,7 +227,7 @@ public sealed class SimulationClockService : BackgroundService
                     ChatEntry notice = new(
                         collar.Year,
                         "Administrator",
-                        Released(strings, collar, released),
+                        Released(collar, released),
                         released.Bid.Unit.Company.Name);
 
                     run.Chat.Add(notice);
@@ -256,28 +240,15 @@ public sealed class SimulationClockService : BackgroundService
 
         // Then tell everyone: the parameters push is what an open screen listens to when the rules move
         // rather than the clock, and the feed carries the line and a notice for every bid released.
-        if (change is null)
-        {
-            throw new InvalidOperationException("The collar change was not recorded.");
-        }
-
-        string group = SimulationGroups.For(simulationId);
-
-        await hub.Clients.Group(group).ParametersChanged(cancellationToken).ConfigureAwait(false);
-
-        foreach (ChatEntry notice in notices.Where(notice => notice.To is null))
-        {
-            await hub.Clients.Group(group)
-                .MessageReceived(notice.From, notice.Text, notice.Year, cancellationToken)
-                .ConfigureAwait(false);
-        }
+        await ParametersChangedAsync(simulationId, cancellationToken).ConfigureAwait(false);
+        await TellRoomAsync(simulationId, notices, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>The trainer's line: what moved, and what it took off the books, in both languages.</summary>
-    private static string Line(IStringLocalizer<SharedStrings> strings, CollarChange collar)
+    private string Line(CollarChange collar)
     {
         string line = Bilingual.Both(
-            strings,
+            Strings,
             "RulesChangedLine",
             Display.Price(collar.OldFloor),
             Display.Price(collar.NewFloor),
@@ -286,16 +257,16 @@ public sealed class SimulationClockService : BackgroundService
 
         if (collar.BidsReleased.Count > 0)
         {
-            line += " " + Bilingual.Both(strings, "RulesReleasedBids", collar.BidsReleased.Count);
+            line += " " + Bilingual.Both(Strings, "RulesReleasedBids", collar.BidsReleased.Count);
         }
 
         return line;
     }
 
     /// <summary>What the owner of a released bid is told: which bid, and where the collar now stands.</summary>
-    private static string Released(IStringLocalizer<SharedStrings> strings, CollarChange collar, ReleasedBid released) =>
+    private string Released(CollarChange collar, ReleasedBid released) =>
         Bilingual.Both(
-            strings,
+            Strings,
             "BidReleased",
             Display.Tonnes(released.Bid.Volume),
             Display.Price(released.Bid.Price),
@@ -359,15 +330,7 @@ public sealed class SimulationClockService : BackgroundService
             simulationId,
             run =>
             {
-                Unit unit = run.Simulation.FindUnit(unitId);
-
-                if (optionIndex < 0 || optionIndex >= unit.AbatementOptions.Count)
-                {
-                    throw new ArgumentOutOfRangeException(
-                        nameof(optionIndex), optionIndex, $"That abatement project is not on the menu of '{unit.Name}'.");
-                }
-
-                run.Simulation.ScopeOf(unit.Company).Abatements.Implement(unit, unit.AbatementOptions[optionIndex], run.Simulation.CurrentYear);
+                SimulationRegistry.Implement(run, run.Simulation.FindUnit(unitId), optionIndex);
 
                 return run.Module.Inspect();
             },
@@ -388,11 +351,7 @@ public sealed class SimulationClockService : BackgroundService
             run => run.Module.SetAbatementOption(sector, option),
             cancellationToken: cancellationToken).ConfigureAwait(false);
 
-        using IServiceScope scope = _services.CreateScope();
-        IHubContext<SimulationHub, ISimulationClient> hub =
-            scope.ServiceProvider.GetRequiredService<IHubContext<SimulationHub, ISimulationClient>>();
-
-        await hub.Clients.Group(SimulationGroups.For(simulationId)).ParametersChanged(cancellationToken).ConfigureAwait(false);
+        await ParametersChangedAsync(simulationId, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -447,11 +406,7 @@ public sealed class SimulationClockService : BackgroundService
         decimal? penaltyPerTonne,
         CancellationToken cancellationToken = default)
     {
-        using IServiceScope scope = _services.CreateScope();
-        IStringLocalizer<SharedStrings> strings = scope.ServiceProvider.GetRequiredService<IStringLocalizer<SharedStrings>>();
-        IHubContext<SimulationHub, ISimulationClient> hub =
-            scope.ServiceProvider.GetRequiredService<IHubContext<SimulationHub, ISimulationClient>>();
-        ChatEntry? line = null;
+        List<ChatEntry> lines = [];
 
         await ApplyAsync(
             simulationId,
@@ -460,28 +415,23 @@ public sealed class SimulationClockService : BackgroundService
                 RunResult facts = run.Module.ChangeComplianceRules(offsetUsageLimit, bankingLimit, penaltyPerTonne);
                 Parameters rules = run.Simulation.ClockRules;
 
-                line = new ChatEntry(
+                lines.Add(new ChatEntry(
                     run.Simulation.CurrentYear,
                     "Administrator",
                     Bilingual.Both(
-                        strings,
+                        Strings,
                         "ComplianceRulesChangedLine",
                         Display.Percent(rules.OffsetUsageLimit),
                         Display.Percent(rules.BankingLimit),
-                        Display.Price(rules.PenaltyPerTonne)));
-                run.Chat.Add(line);
+                        Display.Price(rules.PenaltyPerTonne))));
+                run.Chat.AddRange(lines);
 
                 return facts;
             },
             cancellationToken: cancellationToken).ConfigureAwait(false);
 
-        ChatEntry announced = line ?? throw new InvalidOperationException("The rule change was not recorded.");
-        string group = SimulationGroups.For(simulationId);
-
-        await hub.Clients.Group(group).ParametersChanged(cancellationToken).ConfigureAwait(false);
-        await hub.Clients.Group(group)
-            .MessageReceived(announced.From, announced.Text, announced.Year, cancellationToken)
-            .ConfigureAwait(false);
+        await ParametersChangedAsync(simulationId, cancellationToken).ConfigureAwait(false);
+        await TellRoomAsync(simulationId, lines, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -490,10 +440,6 @@ public sealed class SimulationClockService : BackgroundService
     /// </summary>
     public async Task ChangeFutureYearsAsync(Guid simulationId, FutureYearChange change, CancellationToken cancellationToken = default)
     {
-        using IServiceScope scope = _services.CreateScope();
-        IStringLocalizer<SharedStrings> strings = scope.ServiceProvider.GetRequiredService<IStringLocalizer<SharedStrings>>();
-        IHubContext<SimulationHub, ISimulationClient> hub =
-            scope.ServiceProvider.GetRequiredService<IHubContext<SimulationHub, ISimulationClient>>();
         List<ChatEntry> lines = [];
 
         await ApplyAsync(
@@ -509,7 +455,7 @@ public sealed class SimulationClockService : BackgroundService
                     simulation.CurrentYear,
                     "Administrator",
                     (simulation.Scopes.Count > 1 ? $"{system.TradingSystem.Name}: " : string.Empty) + Bilingual.Both(
-                        strings,
+                        Strings,
                         "FutureYearsChangedLine",
                         next,
                         Display.Tonnes(system.Allocation.CapForYear(next)),
@@ -521,16 +467,8 @@ public sealed class SimulationClockService : BackgroundService
             },
             cancellationToken: cancellationToken).ConfigureAwait(false);
 
-        string group = SimulationGroups.For(simulationId);
-
-        await hub.Clients.Group(group).ParametersChanged(cancellationToken).ConfigureAwait(false);
-
-        foreach (ChatEntry line in lines)
-        {
-            await hub.Clients.Group(group)
-                .MessageReceived(line.From, line.Text, line.Year, cancellationToken)
-                .ConfigureAwait(false);
-        }
+        await ParametersChangedAsync(simulationId, cancellationToken).ConfigureAwait(false);
+        await TellRoomAsync(simulationId, lines, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>The trainer moves a stopped clock to another point of the live year.</summary>
@@ -566,11 +504,7 @@ public sealed class SimulationClockService : BackgroundService
             run => run.Module.SetMarketAccess(exchange, otc, leaderboard),
             cancellationToken: cancellationToken).ConfigureAwait(false);
 
-        using IServiceScope scope = _services.CreateScope();
-        IHubContext<SimulationHub, ISimulationClient> hub =
-            scope.ServiceProvider.GetRequiredService<IHubContext<SimulationHub, ISimulationClient>>();
-
-        await hub.Clients.Group(SimulationGroups.For(simulationId)).ParametersChanged(cancellationToken).ConfigureAwait(false);
+        await ParametersChangedAsync(simulationId, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -587,7 +521,7 @@ public sealed class SimulationClockService : BackgroundService
         ArgumentException.ThrowIfNullOrWhiteSpace(text);
 
         string? to = string.IsNullOrWhiteSpace(toCompany) ? null : toCompany.Trim();
-        ChatEntry? recorded = null;
+        List<ChatEntry> lines = [];
 
         await ApplyAsync(
             simulationId,
@@ -598,27 +532,14 @@ public sealed class SimulationClockService : BackgroundService
                     throw new InvalidOperationException($"This run has no company called {to}.");
                 }
 
-                recorded = new ChatEntry(run.Simulation.CurrentYear, "Administrator", text.Trim(), to);
-                run.Chat.Add(recorded);
+                lines.Add(new ChatEntry(run.Simulation.CurrentYear, "Administrator", text.Trim(), to));
+                run.Chat.AddRange(lines);
 
                 return run.Module.Inspect();
             },
             cancellationToken: cancellationToken).ConfigureAwait(false);
 
-        ChatEntry entry = recorded ?? throw new InvalidOperationException("The announcement was not recorded.");
-
-        // As with the collar notices, only a line for the room goes out on the group; a line for one
-        // company reaches that company's screen on its next refresh and nobody else's.
-        if (entry.To is null)
-        {
-            using IServiceScope scope = _services.CreateScope();
-            IHubContext<SimulationHub, ISimulationClient> hub =
-                scope.ServiceProvider.GetRequiredService<IHubContext<SimulationHub, ISimulationClient>>();
-
-            await hub.Clients.Group(SimulationGroups.For(simulationId))
-                .MessageReceived(entry.From, entry.Text, entry.Year, cancellationToken)
-                .ConfigureAwait(false);
-        }
+        await TellRoomAsync(simulationId, lines, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Switches player messaging on or off for a run and tells its watchers.</summary>
@@ -641,17 +562,13 @@ public sealed class SimulationClockService : BackgroundService
     {
         Simulation simulation = ScenarioLoader.LoadJson(scenarioJson, sourceName);
 
-        using IServiceScope scope = _services.CreateScope();
-        SimulationRegistry runs = scope.ServiceProvider.GetRequiredService<SimulationRegistry>();
-        ISimulationRepository store = scope.ServiceProvider.GetRequiredService<ISimulationRepository>();
-
-        if (runs.Contains(simulation.Id))
+        if (Runs.Contains(simulation.Id))
         {
             throw new InvalidOperationException(
                 $"A run built from seed {simulation.Seed} is already under way; use another seed for a second exercise.");
         }
 
-        Guid id = runs.Start(simulation);
+        Guid id = Runs.Start(simulation);
 
         await SaveRunAsync(id, cancellationToken).ConfigureAwait(false);
 
@@ -662,13 +579,12 @@ public sealed class SimulationClockService : BackgroundService
     public async Task<Guid> LoadRunAsync(Guid simulationId, CancellationToken cancellationToken = default)
     {
         using IServiceScope scope = _services.CreateScope();
-        SimulationRegistry runs = scope.ServiceProvider.GetRequiredService<SimulationRegistry>();
         ISimulationRepository store = scope.ServiceProvider.GetRequiredService<ISimulationRepository>();
         TimeProvider time = scope.ServiceProvider.GetRequiredService<TimeProvider>();
 
         // The saved copy dates from creation or the last year end, so loading it over a live run would
         // throw away everything played since. Loading is for bringing a run back after a restart.
-        if (runs.Contains(simulationId))
+        if (Runs.Contains(simulationId))
         {
             throw new InvalidOperationException("This exercise is already running; loading its saved copy would lose the play since it was saved.");
         }
@@ -676,17 +592,16 @@ public sealed class SimulationClockService : BackgroundService
         SimulationSnapshot snapshot = await store.LoadAsync(simulationId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException($"There is no saved simulation {simulationId}.");
 
-        return runs.Restore(SimulationSnapshots.Restore(snapshot, time));
+        return Runs.Restore(SimulationSnapshots.Restore(snapshot, time));
     }
 
     /// <summary>Takes a run off the shelf and deletes its saved copy.</summary>
     public async Task DeleteRunAsync(Guid simulationId, CancellationToken cancellationToken = default)
     {
         using IServiceScope scope = _services.CreateScope();
-        SimulationRegistry runs = scope.ServiceProvider.GetRequiredService<SimulationRegistry>();
         ISimulationRepository store = scope.ServiceProvider.GetRequiredService<ISimulationRepository>();
 
-        runs.Remove(simulationId);
+        Runs.Remove(simulationId);
 
         await store.DeleteAsync(simulationId, cancellationToken).ConfigureAwait(false);
     }
@@ -695,9 +610,8 @@ public sealed class SimulationClockService : BackgroundService
     public async Task SaveRunAsync(Guid simulationId, CancellationToken cancellationToken = default)
     {
         using IServiceScope scope = _services.CreateScope();
-        SimulationRegistry runs = scope.ServiceProvider.GetRequiredService<SimulationRegistry>();
         ISimulationRepository store = scope.ServiceProvider.GetRequiredService<ISimulationRepository>();
-        HostedRun run = runs.Run(simulationId);
+        HostedRun run = Runs.Run(simulationId);
 
         await run.Gate.WaitAsync(cancellationToken).ConfigureAwait(false);
 
@@ -714,20 +628,31 @@ public sealed class SimulationClockService : BackgroundService
     }
 
     /// <summary>
-    /// The driver's handle on the host's one primitive: it opens a scope for the registry - the
-    /// registry is a singleton and so is the driver, so neither may hold a scoped service - and hands
-    /// the operation straight on. Every control in this file is one call into the run module through
-    /// here, which is what keeps the tick, the year close and the administrator's acts one protocol.
+    /// Every control in this file is one call into the run module through here, which is what keeps
+    /// the tick, the year close and the administrator's acts one protocol.
     /// </summary>
-    private async Task ApplyAsync(
+    private Task ApplyAsync(
         Guid simulationId,
         Func<HostedRun, RunResult> operation,
         Func<HostedRun, Task>? save = null,
-        CancellationToken cancellationToken = default)
-    {
-        using IServiceScope scope = _services.CreateScope();
-        SimulationRegistry runs = scope.ServiceProvider.GetRequiredService<SimulationRegistry>();
+        CancellationToken cancellationToken = default) =>
+        Runs.ApplyAsync(simulationId, operation, save, cancellationToken);
 
-        await runs.ApplyAsync(simulationId, operation, save, cancellationToken).ConfigureAwait(false);
+    private ISimulationClient Room(Guid simulationId) =>
+        _services.GetRequiredService<IHubContext<SimulationHub, ISimulationClient>>().Clients.Group(SimulationGroups.For(simulationId));
+
+    private Task ParametersChangedAsync(Guid simulationId, CancellationToken cancellationToken) =>
+        Room(simulationId).ParametersChanged(cancellationToken);
+
+    /// <summary>
+    /// Sends the room the lines meant for everyone. A line for one company reaches that company's
+    /// screen on its next refresh and nobody else's.
+    /// </summary>
+    private async Task TellRoomAsync(Guid simulationId, IEnumerable<ChatEntry> lines, CancellationToken cancellationToken)
+    {
+        foreach (ChatEntry line in lines.Where(line => line.To is null))
+        {
+            await Room(simulationId).MessageReceived(line.From, line.Text, line.Year, cancellationToken).ConfigureAwait(false);
+        }
     }
 }
