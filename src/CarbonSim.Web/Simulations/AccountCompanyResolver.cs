@@ -15,7 +15,7 @@ namespace CarbonSim.Web.Simulations;
 public sealed class AccountCompanyResolver
 {
     private readonly IServiceScopeFactory _scopes;
-    private IReadOnlyDictionary<string, string>? _playersByCompany;
+    private volatile Names _names = new();
 
     public AccountCompanyResolver(IServiceScopeFactory scopes)
     {
@@ -44,7 +44,9 @@ public sealed class AccountCompanyResolver
     /// </summary>
     public async Task<IReadOnlyDictionary<string, string>> PlayersByCompanyAsync(CancellationToken cancellationToken = default)
     {
-        if (_playersByCompany is { } known)
+        Names names = _names;
+
+        if (names.PlayersByCompany is { } known)
         {
             return known;
         }
@@ -62,11 +64,20 @@ public sealed class AccountCompanyResolver
             }
         }
 
-        _playersByCompany = players;
+        names.PlayersByCompany = players;
 
         return players;
     }
 
     /// <summary>Drops the names read so far; a registration calls this once it has claimed a company.</summary>
-    public void Forget() => _playersByCompany = null;
+    public void Forget() => _names = new Names();
+
+    /// <summary>
+    /// One reading of the names. Forgetting puts an empty one in its place, so a list still being
+    /// read when somebody registers fills the one that was dropped and is never served again.
+    /// </summary>
+    private sealed class Names
+    {
+        public volatile IReadOnlyDictionary<string, string>? PlayersByCompany;
+    }
 }
