@@ -5,16 +5,6 @@ using CarbonSim.Engine.Snapshot;
 namespace CarbonSim.Data.Persistence;
 
 /// <summary>
-/// Turns a saved run into engine state and engine state into a saved run. Everything the
-/// database knows about the engine lives here: the tables themselves are flat, and this is
-/// where the engine's object graph is taken apart and put back together.
-/// </summary>
-/// <remarks>
-/// Two habits keep the mapping faithful. Lists that have an engine order are stored with the
-/// order they need and read back in it, and values the engine drew from its random stream are
-/// stored rather than recomputed, so loading a run never advances the stream.
-/// </remarks>
-/// <summary>
 /// The reading half of the mapper: a saved run turned back into engine state. It is a partial
 /// class beside the writing half so neither file grows past what a reader can hold at once.
 /// </summary>
@@ -155,7 +145,8 @@ public static partial class SimulationMapper
 
         ILookup<string, AbatementMenuRecord> menuBySector = run.AbatementMenu.ToLookup(entry => entry.Sector);
         ILookup<int, AbatementOptionRecord> optionsByUnit = run.AbatementOptions.ToLookup(option => option.UnitId);
-        ILookup<int, UnitAllocationYearRecord> allocationYearsByUnit = run.UnitAllocationYears.ToLookup(year => year.UnitId);
+        ILookup<int, UnitAllocationYearRecord> allocationYearsByUnit = run.UnitAllocationYears.OrderBy(year => year.Year).ToLookup(year => year.UnitId);
+        List<AllocationYearRecord> allocationYears = [.. run.AllocationYears.OrderBy(year => year.Year)];
         ILookup<int, ImplementedAbatementRecord> projectsByUnit = run.ImplementedAbatements.ToLookup(project => project.UnitId);
         ILookup<int, ShutdownRecord> shutdownsByUnit = run.Shutdowns.ToLookup(shutdown => shutdown.UnitId);
         ILookup<(ProductKind Kind, int Vintage), OrderSnapshot> ordersByBook = run.Orders
@@ -346,27 +337,17 @@ public static partial class SimulationMapper
                     }),
             ],
             new AllocationPlanSnapshot(
-                [
-                    .. run.AllocationYears.OrderBy(year => year.Year).Select(year => year.Cap),
-                ],
-                [
-                    .. run.AllocationYears.OrderBy(year => year.Year).Select(year => year.FreeAllocation),
-                ],
+                [.. allocationYears.Select(year => year.Cap)],
+                [.. allocationYears.Select(year => year.FreeAllocation)],
                 [
                     .. run.UnitAllocations
                         .OrderBy(allocation => allocation.UnitId)
                         .Select(allocation => new UnitAllocationSnapshot(
                             allocation.UnitId,
                             allocation.BausGrowth,
-                            [
-                                .. allocationYearsByUnit[allocation.UnitId].OrderBy(year => year.Year).Select(year => year.FreeAllocation),
-                            ],
-                            [
-                                .. allocationYearsByUnit[allocation.UnitId].OrderBy(year => year.Year).Select(year => year.BausEmissions),
-                            ],
-                            [
-                                .. allocationYearsByUnit[allocation.UnitId].OrderBy(year => year.Year).Select(year => year.OffsetSupply),
-                            ])),
+                            [.. allocationYearsByUnit[allocation.UnitId].Select(year => year.FreeAllocation)],
+                            [.. allocationYearsByUnit[allocation.UnitId].Select(year => year.BausEmissions)],
+                            [.. allocationYearsByUnit[allocation.UnitId].Select(year => year.OffsetSupply)])),
                 ]),
             new AbatementPortfolioSnapshot(
                 [
