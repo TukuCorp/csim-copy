@@ -47,22 +47,8 @@ public sealed class PlayerSession : IPlayerSession
         _authentication = authentication ?? throw new ArgumentNullException(nameof(authentication));
     }
 
-    public async Task<IReadOnlyList<RunSummary>> RunsAsync(CancellationToken cancellationToken = default)
-    {
-        List<RunSummary> summaries = [];
-
-        foreach (Guid id in _runs.Ids)
-        {
-            if (!_runs.Contains(id))
-            {
-                continue;
-            }
-
-            summaries.Add(await _runs.ReadAsync(id, Summarise).ConfigureAwait(false));
-        }
-
-        return summaries;
-    }
+    public async Task<IReadOnlyList<RunSummary>> RunsAsync(CancellationToken cancellationToken = default) =>
+        await _runs.ReadAllAsync(Summarise).ConfigureAwait(false);
 
     public async Task<string?> CurrentActorAsync(CancellationToken cancellationToken = default)
     {
@@ -130,9 +116,7 @@ public sealed class PlayerSession : IPlayerSession
         }
 
         // The resolver was taken from the scope the account was read in; it keeps its own cache.
-        IReadOnlyDictionary<string, string> players = _players is { } resolver
-            ? await resolver.PlayersByCompanyAsync(cancellationToken).ConfigureAwait(false)
-            : new Dictionary<string, string>();
+        IReadOnlyDictionary<string, string> players = await _players!.PlayersByCompanyAsync(cancellationToken).ConfigureAwait(false);
 
         // The run knows a company is played by a human; the account knows who, so the name is added here.
         return view with
@@ -171,14 +155,10 @@ public sealed class PlayerSession : IPlayerSession
             // A shut window, named so the screen can say it in the reader's language.
             return OrderOutcome.Refused(new OrderRefusal(refused.Refusal, refused.Message));
         }
-        catch (ArgumentException exception)
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
         {
-            // An order the book would not take: a price outside the band, a volume of nothing.
-            return OrderOutcome.Refused(new OrderRefusal(null, exception.Message));
-        }
-        catch (InvalidOperationException exception)
-        {
-            // The escrow the market could not set aside, in the engine's own words.
+            // An order the book would not take, or escrow the market could not set aside, in the
+            // engine's own words.
             return OrderOutcome.Refused(new OrderRefusal(null, exception.Message));
         }
     }
@@ -335,7 +315,7 @@ public sealed class PlayerSession : IPlayerSession
             BuildPosition(books, standing, company, year, started),
             BuildUnits(books, standing, company, year, started),
             BuildAbatements(books, company, year, PlayerView.PointIn(year, parameters.YearLength, yearOver ? TimeSpan.Zero : run.Clock.TimeLeftInYear)),
-            BuildAuctions(books, run, company),
+            BuildAuctions(run, company),
             started ? BuildAuction(run.MarketsOf(company).Auctions.ForSection(year, run.Clock.CurrentAuction), company) : null,
             started ? AuctionableForYear(run, company, year) : 0m,
             BuildBooks(books, run, company, tradable),
@@ -345,7 +325,9 @@ public sealed class PlayerSession : IPlayerSession
             BuildMyOffers(run, company),
             BuildHoldings(books, company, tradable),
             parameters.LeaderboardVisible ? BuildLeaderboard(run, books, company) : [],
-            BuildSystemInfo(run, books, parameters, year, started),
+            // The system report walks every company and unit, so it is built once per change and the
+            // same answer is handed to every player; before the first year starts nothing is reported.
+            run.Shared($"system-info:{books.TradingSystem.Id}", () => BuildSystemInfo(books, parameters, year, started)),
             // The room reads the room's lines; a line addressed to one company is that company's, which
             // is what keeps a sealed bid out of everybody else's feed.
             [.. run.Chat
@@ -359,7 +341,7 @@ public sealed class PlayerSession : IPlayerSession
             MissedOffers = BuildMissedOffers(run, company),
             CompanyReports = started ? [.. Enumerable.Range(1, year).Select(each => books.Finance.YearReport(company, each))] : [],
             LeaderboardYears = parameters.LeaderboardVisible && started
-                ? [.. Enumerable.Range(1, year).Select(each => new LeaderboardYearView(each, BuildLeaderboardYear(run, books, company, each)))]
+                ? [.. Enumerable.Range(1, year).Select(each => new LeaderboardYearView(each, BuildLeaderboard(run, books, company, each)))]
                 : [],
             Surrender = started && books.Compliance.For(company, year) is null
                 ? BuildSurrender(books, standing, company, year)
@@ -603,17 +585,12 @@ public sealed class PlayerSession : IPlayerSession
         return projects;
     }
 
-    private static List<AuctionView> BuildAuctions(ISystemScope simulation, HostedRun run, Company company)
-    {
-        List<AuctionView> auctions = [];
-
-        foreach (Auction auction in run.MarketsOf(company).Auctions.Auctions.Where(auction => HasStarted(run, auction)))
-        {
-            auctions.Add(BuildAuction(auction, company));
-        }
-
-        return auctions;
-    }
+    private static List<AuctionView> BuildAuctions(HostedRun run, Company company) =>
+    [
+        .. run.MarketsOf(company).Auctions.Auctions
+            .Where(auction => HasStarted(run, auction))
+            .Select(auction => BuildAuction(auction, company)),
+    ];
 
     /// <summary>An auction belongs on the history screen once its section of the year is under way.</summary>
     private static bool HasStarted(HostedRun run, Auction auction)
@@ -696,25 +673,7 @@ public sealed class PlayerSession : IPlayerSession
             // entirely.
             BookLevelsView levels = run.Shared(
                 $"book-levels:{system}:{view.Key}",
-                () => new BookLevelsView(
-                    Bids: (IReadOnlyList<BookLevelView>)
-                    [
-                        .. (book?.OpenOrders ?? [])
-                            .Where(order => order.Side == OrderSide.Buy && order.Price is not null)
-                            .GroupBy(order => order.Price!.Value)
-                            .OrderByDescending(level => level.Key)
-                            .Take(BookLevels)
-                            .Select(level => new BookLevelView(level.Key, level.Sum(order => order.Volume - order.FilledVolume))),
-                    ],
-                    Asks: (IReadOnlyList<BookLevelView>)
-                    [
-                        .. (book?.OpenOrders ?? [])
-                            .Where(order => order.Side == OrderSide.Sell && order.Price is not null)
-                            .GroupBy(order => order.Price!.Value)
-                            .OrderBy(level => level.Key)
-                            .Take(BookLevels)
-                            .Select(level => new BookLevelView(level.Key, level.Sum(order => order.Volume - order.FilledVolume))),
-                    ]));
+                () => new BookLevelsView(Levels(book, OrderSide.Buy), Levels(book, OrderSide.Sell)));
 
             List<OrderView> myOrders =
             [
@@ -758,6 +717,18 @@ public sealed class PlayerSession : IPlayerSession
         }
 
         return books;
+    }
+
+    /// <summary>The best prices on one side of a book, best first, with everything resting at each.</summary>
+    private static IReadOnlyList<BookLevelView> Levels(OrderBook? book, OrderSide side)
+    {
+        IEnumerable<IGrouping<decimal, Order>> levels = (book?.OpenOrders ?? [])
+            .Where(order => order.Side == side && order.Price is not null)
+            .GroupBy(order => order.Price!.Value);
+
+        levels = side == OrderSide.Buy ? levels.OrderByDescending(level => level.Key) : levels.OrderBy(level => level.Key);
+
+        return [.. levels.Take(BookLevels).Select(level => new BookLevelView(level.Key, level.Sum(order => order.Volume - order.FilledVolume)))];
     }
 
     /// <summary>How many orders a book has taken and how much it has traded, over the whole run.</summary>
@@ -818,9 +789,7 @@ public sealed class PlayerSession : IPlayerSession
     private static IReadOnlyList<CounterpartyView> BuildCounterparties(HostedRun run, ISystemScope books, Company company)
     {
         // The roster of other units is the same for everyone, so it is sorted once per change and
-        // each player only filters out their own company from it. The companies a person plays
-        // come first and the bots after them by sector, so a trainer looking for a counterparty
-        // finds the other humans before the machines.
+        // each player only filters out their own company from it.
         IReadOnlyList<CounterpartyView> all = run.Shared(
             $"counterparties:{books.TradingSystem.Id}",
             () => (IReadOnlyList<CounterpartyView>)
@@ -828,8 +797,7 @@ public sealed class PlayerSession : IPlayerSession
                 .. run.ScopeFor(company.System).Units
                     // OTC is between people: a bot never answers an offer, and the market refuses one to it.
                     .Where(unit => unit.Company.Owner.Kind == PlayerKind.Human)
-                    .OrderByDescending(unit => unit.Company.Owner.Kind == PlayerKind.Human)
-                    .ThenBy(unit => unit.Company.Sector.Name, StringComparer.CurrentCulture)
+                    .OrderBy(unit => unit.Company.Sector.Name, StringComparer.CurrentCulture)
                     .ThenBy(unit => unit.Company.Name, StringComparer.CurrentCulture)
                     .ThenBy(unit => unit.Id)
                     .Select(unit => new CounterpartyView(
@@ -947,28 +915,15 @@ public sealed class PlayerSession : IPlayerSession
             selling ? offer.Buyer.Company.Name : offer.Seller.Company.Name);
     }
 
-    private static IReadOnlyList<LeaderboardRow> BuildLeaderboard(HostedRun run, ISystemScope books, Company company)
+    /// <summary>The ranking over one year, or over the whole exercise when no year is named.</summary>
+    private static List<LeaderboardRow> BuildLeaderboard(HostedRun run, ISystemScope books, Company company, int? year = null)
     {
         // The ranking touches every company in the run, so it is built once per change and shared;
         // only the "is this mine" flag is per player, and that is set as the rows are handed out.
         IReadOnlyList<LeaderboardEntry> ranked = run.Shared(
-            $"leaderboard:{books.TradingSystem.Id}",
-            () => (IReadOnlyList<LeaderboardEntry>)Leaderboard.Rank(books));
-
-        return Rows(ranked, company);
-    }
-
-    private static IReadOnlyList<LeaderboardRow> BuildLeaderboardYear(HostedRun run, ISystemScope books, Company company, int year)
-    {
-        IReadOnlyList<LeaderboardEntry> ranked = run.Shared(
             $"leaderboard:{books.TradingSystem.Id}:{year}",
-            () => (IReadOnlyList<LeaderboardEntry>)Leaderboard.RankYear(books, year));
+            () => (IReadOnlyList<LeaderboardEntry>)(year is { } one ? Leaderboard.RankYear(books, one) : Leaderboard.Rank(books)));
 
-        return Rows(ranked, company);
-    }
-
-    private static List<LeaderboardRow> Rows(IReadOnlyList<LeaderboardEntry> ranked, Company company)
-    {
         return
         [
             .. ranked.Select(entry => new LeaderboardRow(
@@ -989,18 +944,6 @@ public sealed class PlayerSession : IPlayerSession
     }
 
     private static SystemInfoView BuildSystemInfo(
-        HostedRun run,
-        ISystemScope books,
-        Parameters parameters,
-        int year,
-        bool started)
-    {
-        // The system report walks every company and unit, so it is built once per change and the
-        // same answer is handed to every player; before the first year starts nothing is reported.
-        return run.Shared($"system-info:{books.TradingSystem.Id}", () => BuildSystemInfoCore(books, parameters, year, started));
-    }
-
-    private static SystemInfoView BuildSystemInfoCore(
         ISystemScope simulation,
         Parameters parameters,
         int year,
