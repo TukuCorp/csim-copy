@@ -2363,4 +2363,12 @@ Goal: the clean-up half of the slop audit on main. Finding ids are those of `.co
 - [x] 7. A test that holds hand-written source files at 1,000 lines
 - [x] 8. Check every open box in this file against code and tests
 - [x] 9. Stale company name in `AccountCompanyResolver` (C-B7), failing test first
-- [ ] 10. At most one missing feature, only if 1 to 9 are merged or parked
+- [ ] 10. At most one missing feature, only if 1 to 9 are merged or parked (not started: the run was
+      stopped at its weekly quota level. First candidate: offsets cancelled over the carry-over limit
+      show on no Surrender screen, player or console; `CompanyCompliance.OffsetsForfeited` holds the figure)
+
+Results: 1 to 9 are on main. Each code piece had a local verify run, a green GitHub run of the full
+suite and walks on that code, and a fresh review. No golden, figure or existing assertion was edited.
+- Parked: C-F7's `GovernmentRevenue` and `GovernmentReserve` on the console's run view (never shown, but
+  a test fixture builds them); all-or-none and fill-or-kill matching (B-B3, B-B5) waits for the owner.
+- Sizes: `PlayerSession.cs` 1,063 to 316 lines, `AdminSetup.razor` 1,075 to 166; `FileSizeTests` holds the cap.
