@@ -37,18 +37,6 @@ public sealed class RegistrationPolicy
         }
     }
 
-    /// <summary>Whether the administrator is letting people register.</summary>
-    public bool Open
-    {
-        get
-        {
-            lock (_lock)
-            {
-                return _open;
-            }
-        }
-    }
-
     /// <summary>Both values together, so a caller decides on one consistent picture.</summary>
     public (bool Open, string Pin) Current
     {

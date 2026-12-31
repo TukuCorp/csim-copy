@@ -15,11 +15,11 @@ public interface IAdminSession
     /// <summary>Whether the signed-in account may use the console at all.</summary>
     Task<bool> IsAdministratorAsync(CancellationToken cancellationToken = default);
 
-    /// <summary>The runs on offer, the saved ones on the shelf, and one run in detail if named.</summary>
-    Task<AdminSnapshot> SnapshotAsync(Guid? runId, CancellationToken cancellationToken = default);
-
-    /// <summary>The same picture, with one trading system chosen for the report pages to scope to.</summary>
-    Task<AdminSnapshot> SnapshotAsync(Guid? runId, int? systemId, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// The runs on offer, the saved ones on the shelf, and one run in detail if named, with one of its
+    /// trading systems chosen for the report pages to scope to.
+    /// </summary>
+    Task<AdminSnapshot> SnapshotAsync(Guid? runId, int? systemId = null, CancellationToken cancellationToken = default);
 
     /// <summary>The configured scenario as an editable draft, or null for a caller who is not an administrator.</summary>
     Task<ScenarioDraft?> SetupDraftAsync(CancellationToken cancellationToken = default);

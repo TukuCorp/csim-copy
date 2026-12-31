@@ -65,6 +65,13 @@ public sealed class AdminSession : IAdminSession
         _currencies = currencies ?? new ExerciseCurrencyCatalog(environment, options);
     }
 
+    /// <summary>Runs one of the driver's controls, once the caller is known to be the administrator.</summary>
+    private async Task AsAdministratorAsync(Func<Task> control)
+    {
+        await RequireAdministratorAsync().ConfigureAwait(false);
+        await control().ConfigureAwait(false);
+    }
+
     public async Task<bool> IsAdministratorAsync(CancellationToken cancellationToken = default)
     {
         ClaimsPrincipal user = await CurrentUserAsync().ConfigureAwait(false);
@@ -72,11 +79,8 @@ public sealed class AdminSession : IAdminSession
         return user.IsInRole(nameof(AccountRole.Administrator));
     }
 
-    public async Task<AdminSnapshot> SnapshotAsync(Guid? runId, CancellationToken cancellationToken = default)
-        => await SnapshotAsync(runId, null, cancellationToken).ConfigureAwait(false);
-
     /// <summary>The console picture, with one trading system chosen as the one the report pages scope to.</summary>
-    public async Task<AdminSnapshot> SnapshotAsync(Guid? runId, int? systemId, CancellationToken cancellationToken = default)
+    public async Task<AdminSnapshot> SnapshotAsync(Guid? runId, int? systemId = null, CancellationToken cancellationToken = default)
     {
         ClaimsPrincipal user = await CurrentUserAsync().ConfigureAwait(false);
 
@@ -85,16 +89,8 @@ public sealed class AdminSession : IAdminSession
             return AdminSnapshot.Denied(user.Identity?.Name);
         }
 
-        List<AdminRunSummary> runs = [];
-
-        foreach (Guid id in _runs.Ids)
-        {
-            if (_runs.Contains(id))
-            {
-                runs.Add(await _runs.ReadAsync(id, Summarise).ConfigureAwait(false));
-            }
-        }
-
+        List<AdminRunSummary> runs = await _runs.ReadAllAsync(Summarise).ConfigureAwait(false);
+        (bool open, string pin) = _registration.Current;
         List<AdminSavedRun> saved = [];
 
         using (IServiceScope scope = _scopes.CreateScope())
@@ -126,7 +122,7 @@ public sealed class AdminSession : IAdminSession
             saved,
             selected,
             detail,
-            new AdminRegistrationView(_registration.Open, _registration.Pin));
+            new AdminRegistrationView(open, pin));
     }
 
     public async Task<ScenarioDraft?> SetupDraftAsync(CancellationToken cancellationToken = default)
@@ -166,17 +162,11 @@ public sealed class AdminSession : IAdminSession
         return await _driver.CreateRunAsync(draft.ToJson(), "administrator-setup", cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task LoadRunAsync(Guid simulationId, CancellationToken cancellationToken = default)
-    {
-        await RequireAdministratorAsync().ConfigureAwait(false);
-        await _driver.LoadRunAsync(simulationId, cancellationToken).ConfigureAwait(false);
-    }
+    public Task LoadRunAsync(Guid simulationId, CancellationToken cancellationToken = default) =>
+        AsAdministratorAsync(() => _driver.LoadRunAsync(simulationId, cancellationToken));
 
-    public async Task DeleteRunAsync(Guid simulationId, CancellationToken cancellationToken = default)
-    {
-        await RequireAdministratorAsync().ConfigureAwait(false);
-        await _driver.DeleteRunAsync(simulationId, cancellationToken).ConfigureAwait(false);
-    }
+    public Task DeleteRunAsync(Guid simulationId, CancellationToken cancellationToken = default) =>
+        AsAdministratorAsync(() => _driver.DeleteRunAsync(simulationId, cancellationToken));
 
     public async Task BeginYearAsync(Guid simulationId, CancellationToken cancellationToken = default)
     {
@@ -200,35 +190,20 @@ public sealed class AdminSession : IAdminSession
         }
     }
 
-    public async Task PauseAsync(Guid simulationId, CancellationToken cancellationToken = default)
-    {
-        await RequireAdministratorAsync().ConfigureAwait(false);
-        await _driver.PauseAsync(simulationId, cancellationToken).ConfigureAwait(false);
-    }
+    public Task PauseAsync(Guid simulationId, CancellationToken cancellationToken = default) =>
+        AsAdministratorAsync(() => _driver.PauseAsync(simulationId, cancellationToken));
 
-    public async Task ResumeAsync(Guid simulationId, CancellationToken cancellationToken = default)
-    {
-        await RequireAdministratorAsync().ConfigureAwait(false);
-        await _driver.ResumeAsync(simulationId, cancellationToken).ConfigureAwait(false);
-    }
+    public Task ResumeAsync(Guid simulationId, CancellationToken cancellationToken = default) =>
+        AsAdministratorAsync(() => _driver.ResumeAsync(simulationId, cancellationToken));
 
-    public async Task HaltAsync(Guid simulationId, TimeSpan? warnLead, CancellationToken cancellationToken = default)
-    {
-        await RequireAdministratorAsync().ConfigureAwait(false);
-        await _driver.RequestHaltAsync(simulationId, warnLead, cancellationToken).ConfigureAwait(false);
-    }
+    public Task HaltAsync(Guid simulationId, TimeSpan? warnLead, CancellationToken cancellationToken = default) =>
+        AsAdministratorAsync(() => _driver.RequestHaltAsync(simulationId, warnLead, cancellationToken));
 
-    public async Task EndYearAsync(Guid simulationId, CancellationToken cancellationToken = default)
-    {
-        await RequireAdministratorAsync().ConfigureAwait(false);
-        await _driver.EndYearAsync(simulationId, cancellationToken).ConfigureAwait(false);
-    }
+    public Task EndYearAsync(Guid simulationId, CancellationToken cancellationToken = default) =>
+        AsAdministratorAsync(() => _driver.EndYearAsync(simulationId, cancellationToken));
 
-    public async Task EndSimulationAsync(Guid simulationId, CancellationToken cancellationToken = default)
-    {
-        await RequireAdministratorAsync().ConfigureAwait(false);
-        await _driver.EndSimulationAsync(simulationId, cancellationToken).ConfigureAwait(false);
-    }
+    public Task EndSimulationAsync(Guid simulationId, CancellationToken cancellationToken = default) =>
+        AsAdministratorAsync(() => _driver.EndSimulationAsync(simulationId, cancellationToken));
 
     public async Task ChangeRulesAsync(
         Guid simulationId,
@@ -245,122 +220,81 @@ public sealed class AdminSession : IAdminSession
             .ConfigureAwait(false);
     }
 
-    public async Task SetMessagingAsync(Guid simulationId, bool enabled, CancellationToken cancellationToken = default)
-    {
-        await RequireAdministratorAsync().ConfigureAwait(false);
-        await _driver.SetMessagingAsync(simulationId, enabled, cancellationToken).ConfigureAwait(false);
-    }
+    public Task SetMessagingAsync(Guid simulationId, bool enabled, CancellationToken cancellationToken = default) =>
+        AsAdministratorAsync(() => _driver.SetMessagingAsync(simulationId, enabled, cancellationToken));
 
-    public async Task ChangeComplianceRulesAsync(
+    public Task ChangeComplianceRulesAsync(
         Guid simulationId,
         decimal? offsetUsageLimit,
         decimal? bankingLimit,
         decimal? penaltyPerTonne,
-        CancellationToken cancellationToken = default)
-    {
-        await RequireAdministratorAsync().ConfigureAwait(false);
-        await _driver
-            .ChangeComplianceRulesAsync(simulationId, offsetUsageLimit, bankingLimit, penaltyPerTonne, cancellationToken)
-            .ConfigureAwait(false);
-    }
+        CancellationToken cancellationToken = default) =>
+        AsAdministratorAsync(() => _driver.ChangeComplianceRulesAsync(simulationId, offsetUsageLimit, bankingLimit, penaltyPerTonne, cancellationToken));
 
-    public async Task ChangeFutureYearsAsync(Guid simulationId, FutureYearChange change, CancellationToken cancellationToken = default)
-    {
-        await RequireAdministratorAsync().ConfigureAwait(false);
-        await _driver.ChangeFutureYearsAsync(simulationId, change, cancellationToken).ConfigureAwait(false);
-    }
+    public Task ChangeFutureYearsAsync(Guid simulationId, FutureYearChange change, CancellationToken cancellationToken = default) =>
+        AsAdministratorAsync(() => _driver.ChangeFutureYearsAsync(simulationId, change, cancellationToken));
 
-    public async Task SetClockAsync(Guid simulationId, TimeSpan elapsed, CancellationToken cancellationToken = default)
-    {
-        await RequireAdministratorAsync().ConfigureAwait(false);
-        await _driver.SetClockAsync(simulationId, elapsed, cancellationToken).ConfigureAwait(false);
-    }
+    public Task SetClockAsync(Guid simulationId, TimeSpan elapsed, CancellationToken cancellationToken = default) =>
+        AsAdministratorAsync(() => _driver.SetClockAsync(simulationId, elapsed, cancellationToken));
 
-    public async Task CancelAutoResumeAsync(Guid simulationId, CancellationToken cancellationToken = default)
-    {
-        await RequireAdministratorAsync().ConfigureAwait(false);
-        await _driver.CancelAutoResumeAsync(simulationId, cancellationToken).ConfigureAwait(false);
-    }
+    public Task CancelAutoResumeAsync(Guid simulationId, CancellationToken cancellationToken = default) =>
+        AsAdministratorAsync(() => _driver.CancelAutoResumeAsync(simulationId, cancellationToken));
 
-    public async Task SetMarketAccessAsync(
+    public Task SetMarketAccessAsync(
         Guid simulationId,
         bool? exchange,
         bool? otc,
         bool? leaderboard,
-        CancellationToken cancellationToken = default)
-    {
-        await RequireAdministratorAsync().ConfigureAwait(false);
-        await _driver.SetMarketAccessAsync(simulationId, exchange, otc, leaderboard, cancellationToken).ConfigureAwait(false);
-    }
+        CancellationToken cancellationToken = default) =>
+        AsAdministratorAsync(() => _driver.SetMarketAccessAsync(simulationId, exchange, otc, leaderboard, cancellationToken));
 
-    public async Task AnnounceAsync(Guid simulationId, string text, string? toCompany, CancellationToken cancellationToken = default)
-    {
-        await RequireAdministratorAsync().ConfigureAwait(false);
-        await _driver.AnnounceAsync(simulationId, text, toCompany, cancellationToken).ConfigureAwait(false);
-    }
+    public Task AnnounceAsync(Guid simulationId, string text, string? toCompany, CancellationToken cancellationToken = default) =>
+        AsAdministratorAsync(() => _driver.AnnounceAsync(simulationId, text, toCompany, cancellationToken));
 
-    public async Task IssueFineAsync(
+    public Task IssueFineAsync(
         Guid simulationId,
         int unitId,
         decimal amount,
         string description,
-        CancellationToken cancellationToken = default)
-    {
-        await RequireAdministratorAsync().ConfigureAwait(false);
-        await _driver.IssueFineAsync(simulationId, unitId, amount, description, cancellationToken).ConfigureAwait(false);
-    }
+        CancellationToken cancellationToken = default) =>
+        AsAdministratorAsync(() => _driver.IssueFineAsync(simulationId, unitId, amount, description, cancellationToken));
 
-    public async Task DisburseOffsetsAsync(
+    public Task DisburseOffsetsAsync(
         Guid simulationId,
         int companyId,
         decimal volume,
         int? fromSystemId = null,
-        CancellationToken cancellationToken = default)
-    {
-        await RequireAdministratorAsync().ConfigureAwait(false);
-        await _driver.DisburseOffsetsAsync(simulationId, companyId, volume, fromSystemId, cancellationToken).ConfigureAwait(false);
-    }
+        CancellationToken cancellationToken = default) =>
+        AsAdministratorAsync(() => _driver.DisburseOffsetsAsync(simulationId, companyId, volume, fromSystemId, cancellationToken));
 
-    public async Task AddAbatementAsync(
+    public Task AddAbatementAsync(
         Guid simulationId,
         int unitId,
         int optionIndex,
-        CancellationToken cancellationToken = default)
-    {
-        await RequireAdministratorAsync().ConfigureAwait(false);
-        await _driver.AddAbatementAsync(simulationId, unitId, optionIndex, cancellationToken).ConfigureAwait(false);
-    }
+        CancellationToken cancellationToken = default) =>
+        AsAdministratorAsync(() => _driver.AddAbatementAsync(simulationId, unitId, optionIndex, cancellationToken));
 
-    public async Task SetAbatementOptionAsync(
+    public Task SetAbatementOptionAsync(
         Guid simulationId,
         string sector,
         AbatementMenu option,
-        CancellationToken cancellationToken = default)
-    {
-        await RequireAdministratorAsync().ConfigureAwait(false);
-        await _driver.SetAbatementOptionAsync(simulationId, sector, option, cancellationToken).ConfigureAwait(false);
-    }
+        CancellationToken cancellationToken = default) =>
+        AsAdministratorAsync(() => _driver.SetAbatementOptionAsync(simulationId, sector, option, cancellationToken));
 
-    public async Task ApplyShockAsync(
+    public Task ApplyShockAsync(
         Guid simulationId,
         int unitId,
         int year,
         decimal deltaTonnes,
-        CancellationToken cancellationToken = default)
-    {
-        await RequireAdministratorAsync().ConfigureAwait(false);
-        await _driver.ApplyShockAsync(simulationId, unitId, year, deltaTonnes, cancellationToken).ConfigureAwait(false);
-    }
+        CancellationToken cancellationToken = default) =>
+        AsAdministratorAsync(() => _driver.ApplyShockAsync(simulationId, unitId, year, deltaTonnes, cancellationToken));
 
-    public async Task SetAutoTradeAsync(
+    public Task SetAutoTradeAsync(
         Guid simulationId,
         int unitId,
         bool enabled,
-        CancellationToken cancellationToken = default)
-    {
-        await RequireAdministratorAsync().ConfigureAwait(false);
-        await _driver.SetAutoTradeAsync(simulationId, unitId, enabled, cancellationToken).ConfigureAwait(false);
-    }
+        CancellationToken cancellationToken = default) =>
+        AsAdministratorAsync(() => _driver.SetAutoTradeAsync(simulationId, unitId, enabled, cancellationToken));
 
     public async Task SetRegistrationAsync(bool open, string pin, CancellationToken cancellationToken = default)
     {
@@ -535,15 +469,10 @@ public sealed class AdminSession : IAdminSession
     /// <summary>Every currency a live run or a saved run is played in.</summary>
     private async Task<IReadOnlySet<string>> CurrenciesInUseAsync(CancellationToken cancellationToken)
     {
-        HashSet<string> inUse = new(StringComparer.OrdinalIgnoreCase);
-
-        foreach (Guid id in _runs.Ids)
-        {
-            if (_runs.Contains(id))
-            {
-                inUse.UnionWith(await _runs.ReadAsync(id, run => run.Simulation.TradingSystems.Select(system => system.Parameters.CurrencyCode).ToList()).ConfigureAwait(false));
-            }
-        }
+        List<List<string>> played = await _runs
+            .ReadAllAsync(run => run.Simulation.TradingSystems.Select(system => system.Parameters.CurrencyCode).ToList())
+            .ConfigureAwait(false);
+        HashSet<string> inUse = new(played.SelectMany(codes => codes), StringComparer.OrdinalIgnoreCase);
 
         using IServiceScope scope = _scopes.CreateScope();
         ISimulationRepository store = scope.ServiceProvider.GetRequiredService<ISimulationRepository>();
