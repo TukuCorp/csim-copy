@@ -67,12 +67,7 @@ public sealed class Simulation : ISystemScope
         _unitsById = Index(Units, unit => unit.Id, "unit");
         _companiesById = Index(Companies, company => company.Id, "company");
         _playersById = Index(Players, player => player.Id, "player");
-        _sectorsByName = new Dictionary<string, Sector>(StringComparer.Ordinal);
-
-        foreach (Sector sector in Sectors)
-        {
-            _sectorsByName.TryAdd(sector.Name, sector);
-        }
+        _sectorsByName = Sectors.ToDictionary(sector => sector.Name, StringComparer.Ordinal);
 
         AttachPlayersToCompanies();
 

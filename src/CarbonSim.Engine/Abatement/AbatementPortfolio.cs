@@ -79,7 +79,7 @@ public sealed class AbatementPortfolio
     public AbatementEconomics OverSimulation(AbatementOption option, int year)
     {
         ArgumentNullException.ThrowIfNull(option);
-        RequireYear(year);
+        _simulation.Allocation.RequireYear(year);
 
         decimal startsAt = year + ShareOfYear() + option.ImplementationYears;
         decimal runEnds = _simulation.Allocation.Years.Count + 1;
@@ -138,7 +138,7 @@ public sealed class AbatementPortfolio
     {
         ArgumentNullException.ThrowIfNull(unit);
         ArgumentNullException.ThrowIfNull(option);
-        RequireYear(year);
+        _simulation.Allocation.RequireYear(year);
 
         if (!unit.AbatementOptions.Any(candidate => ReferenceEquals(candidate, option)))
         {
@@ -186,7 +186,7 @@ public sealed class AbatementPortfolio
     public decimal ReductionsFor(Unit unit, int year)
     {
         ArgumentNullException.ThrowIfNull(unit);
-        RequireYear(year);
+        _simulation.Allocation.RequireYear(year);
 
         if (IsShutDown(unit, year))
         {
@@ -202,7 +202,7 @@ public sealed class AbatementPortfolio
     public decimal ReductionsFor(Company company, int year)
     {
         ArgumentNullException.ThrowIfNull(company);
-        RequireYear(year);
+        _simulation.Allocation.RequireYear(year);
 
         return company.Units.Sum(unit => ReductionsFor(unit, year));
     }
@@ -214,7 +214,7 @@ public sealed class AbatementPortfolio
     public void ShutdownForYear(Unit unit, int year)
     {
         ArgumentNullException.ThrowIfNull(unit);
-        RequireYear(year);
+        _simulation.Allocation.RequireYear(year);
 
         if (_simulation.Compliance.For(unit.Company, year) is not null)
         {
@@ -230,19 +230,8 @@ public sealed class AbatementPortfolio
     public bool IsShutDown(Unit unit, int year)
     {
         ArgumentNullException.ThrowIfNull(unit);
-        RequireYear(year);
+        _simulation.Allocation.RequireYear(year);
 
         return _shutdowns.Contains((unit.Id, year));
-    }
-
-    private void RequireYear(int year)
-    {
-        if (year < 1 || year > _simulation.Allocation.Years.Count)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(year),
-                year,
-                $"This simulation runs for {_simulation.Allocation.Years.Count} years.");
-        }
     }
 }

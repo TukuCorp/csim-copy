@@ -199,15 +199,8 @@ public static class SimulationSnapshots
         ArgumentNullException.ThrowIfNull(snapshot);
         ArgumentNullException.ThrowIfNull(timeProvider);
 
-        List<Player> playerList = [];
-        Dictionary<int, Player> players = [];
-
-        foreach (PlayerSnapshot player in snapshot.Players)
-        {
-            Player rebuilt = new(player.Id, player.Name, player.Kind);
-            playerList.Add(rebuilt);
-            players[player.Id] = rebuilt;
-        }
+        List<Player> playerList = [.. snapshot.Players.Select(player => new Player(player.Id, player.Name, player.Kind))];
+        Dictionary<int, Player> players = playerList.ToDictionary(player => player.Id);
 
         // Each system is rebuilt with its own sectors and companies first, then all of them are
         // handed to the simulation at once, in the snapshot's order: that order is what the
@@ -217,41 +210,27 @@ public static class SimulationSnapshots
 
         foreach (SystemSnapshot saved in snapshot.Systems)
         {
-            List<Sector> sectorList = [];
-            Dictionary<string, Sector> sectors = [];
+            List<Sector> sectorList = [.. saved.Sectors.Select(sector => new Sector(
+                sector.Name,
+                sector.EmissionShare,
+                [.. sector.AbatementMenu.Select(menu => new AbatementMenu(
+                    menu.Code,
+                    menu.Name,
+                    menu.AnnualReductionShare,
+                    menu.UpfrontCostPerTonne,
+                    menu.AnnualNetRevenuePerTonne,
+                    menu.ImplementationYears,
+                    menu.LifetimeYears))],
+                sector.FreeAllocationShare,
+                sector.EmissionVariationRange,
+                sector.IntensityBenchmark,
+                sector.AiShare,
+                sector.AiDifficulty))];
+            Dictionary<string, Sector> sectors = sectorList.ToDictionary(sector => sector.Name);
 
-            foreach (SectorSnapshot sector in saved.Sectors)
-            {
-                Sector rebuilt = new(
-                    sector.Name,
-                    sector.EmissionShare,
-                    [.. sector.AbatementMenu.Select(menu => new AbatementMenu(
-                        menu.Code,
-                        menu.Name,
-                        menu.AnnualReductionShare,
-                        menu.UpfrontCostPerTonne,
-                        menu.AnnualNetRevenuePerTonne,
-                        menu.ImplementationYears,
-                        menu.LifetimeYears))],
-                    sector.FreeAllocationShare,
-                    sector.EmissionVariationRange,
-                    sector.IntensityBenchmark,
-                    sector.AiShare,
-                    sector.AiDifficulty);
-
-                sectorList.Add(rebuilt);
-                sectors[sector.Name] = rebuilt;
-            }
-
-            List<Company> companyList = [];
-            Dictionary<int, Company> companies = [];
-
-            foreach (CompanySnapshot company in saved.Companies)
-            {
-                Company rebuilt = Company.Restore(company, sectors[company.SectorName], players[company.OwnerPlayerId]);
-                companyList.Add(rebuilt);
-                companies[company.Id] = rebuilt;
-            }
+            List<Company> companyList = [.. saved.Companies.Select(company =>
+                Company.Restore(company, sectors[company.SectorName], players[company.OwnerPlayerId]))];
+            Dictionary<int, Company> companies = companyList.ToDictionary(company => company.Id);
 
             Dictionary<int, Unit> units = [];
 

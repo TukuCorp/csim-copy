@@ -1,0 +1,43 @@
+{
+  "task": "less code, same behaviour",
+  "claims": [
+    {
+      "id": "build-clean",
+      "claim": "the solution builds with no warnings",
+      "run": "dotnet build CarbonSim.sln -c Debug -nodeReuse:false",
+      "expect_output": "\\b0 Warning\\(s\\)",
+      "timeout": 900
+    },
+    {
+      "id": "house-style",
+      "claim": "the house style holds",
+      "run": "dotnet format CarbonSim.sln --verify-no-changes --no-restore",
+      "timeout": 900
+    },
+    {
+      "id": "engine-suite",
+      "claim": "the engine suite passes, with the golden file it asserts on",
+      "run": "dotnet test tests/CarbonSim.Engine.Tests -c Debug --no-build",
+      "expect_output": "Passed!\\s+- Failed:\\s+0",
+      "timeout": 900
+    },
+    {
+      "id": "data-suite",
+      "claim": "the data suite passes, round trips included",
+      "run": "dotnet test tests/CarbonSim.Data.Tests -c Debug --no-build",
+      "expect_output": "Passed!\\s+- Failed:\\s+0",
+      "timeout": 900
+    },
+    {
+      "id": "no-test-edited",
+      "claim": "no existing test, expected figure or golden file changed",
+      "run": "git diff --exit-code --stat --diff-filter=MDR origin/main -- tests"
+    },
+    {
+      "id": "less-code",
+      "claim": "src is smaller than on main",
+      "run": "git diff --numstat origin/main -- src | awk '{a+=$1; d+=$2} END {print \"net_lines=\" a-d; exit !(a<d)}'",
+      "expect_output": "^net_lines=-\\d+"
+    }
+  ]
+}

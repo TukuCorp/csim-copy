@@ -35,27 +35,7 @@ public sealed class SimulationBots
     {
         ArgumentNullException.ThrowIfNull(simulation);
 
-        settings ??= BotSettings.For(simulation.ClockRules.AiDifficulty);
-        List<ComplianceBot> bots = [];
-
-        foreach (Company company in simulation.Companies)
-        {
-            List<Unit> units = Automated(company);
-
-            if (units.Count > 0)
-            {
-                // A company's bot bids and values allowances in the company's own system: its floor
-                // is that system's floor, and its books are that system's books.
-                bots.Add(new ComplianceBot(
-                    company,
-                    units,
-                    SettingsFor(company, settings),
-                    simulation.Random,
-                    simulation.ScopeOf(company).Rules.AuctionFloorPrice));
-            }
-        }
-
-        return new SimulationBots(bots);
+        return Build(simulation, [], settings ?? BotSettings.For(simulation.ClockRules.AiDifficulty));
     }
 
     /// <summary>
@@ -75,6 +55,13 @@ public sealed class SimulationBots
         // fleet built at an explicit difficulty keeps it for the companies it gains.
         BotSettings settings = existing.FirstOrDefault(bot => bot.Company.Sector.AiDifficulty is null)?.Settings
             ?? BotSettings.For(simulation.ClockRules.AiDifficulty);
+
+        return Build(simulation, existing, settings);
+    }
+
+    /// <summary>One bot per company that has anything to automate, the ones that still fit kept as they are.</summary>
+    private static SimulationBots Build(Simulation simulation, IReadOnlyList<ComplianceBot> existing, BotSettings settings)
+    {
         List<ComplianceBot> bots = [];
 
         foreach (Company company in simulation.Companies)
@@ -87,6 +74,8 @@ public sealed class SimulationBots
                 continue;
             }
 
+            // A company's bot bids and values allowances in the company's own system: its floor
+            // is that system's floor, and its books are that system's books.
             bots.Add(kept is not null && kept.Units.Select(unit => unit.Id).SequenceEqual(units.Select(unit => unit.Id))
                 ? kept
                 : new ComplianceBot(
@@ -108,15 +97,10 @@ public sealed class SimulationBots
     /// sets one, otherwise the fleet's. A kept bot is never re-tuned here; this is only for bots
     /// that are built now.
     /// </summary>
-    private static BotSettings SettingsFor(Company company, BotSettings fleet)
-    {
-        ArgumentNullException.ThrowIfNull(company);
-        ArgumentNullException.ThrowIfNull(fleet);
-
-        return company.Sector.AiDifficulty is { } difficulty && difficulty != fleet.Difficulty
+    private static BotSettings SettingsFor(Company company, BotSettings fleet) =>
+        company.Sector.AiDifficulty is { } difficulty && difficulty != fleet.Difficulty
             ? BotSettings.For(difficulty)
             : fleet;
-    }
 
     /// <summary>
     /// Gives every bot its turn for the time the clock is showing. Each bot trades out of its own

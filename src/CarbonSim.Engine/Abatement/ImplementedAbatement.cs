@@ -155,22 +155,8 @@ public sealed class ImplementedAbatement
     }
 
     /// <summary>Everything this project has cost or earned from <see cref="ImplementedIn"/> through a year.</summary>
-    public decimal CumulativeNetIn(int year)
-    {
-        if (year < ImplementedIn)
-        {
-            return 0m;
-        }
-
-        decimal total = CashFlowIn(ImplementedIn);
-
-        for (int current = ImplementedIn + 1; current <= year; current++)
-        {
-            total += CashFlowIn(current);
-        }
-
-        return total;
-    }
+    public decimal CumulativeNetIn(int year) =>
+        Enumerable.Range(ImplementedIn, Math.Max(0, year - ImplementedIn + 1)).Sum(CashFlowIn);
 
     public override string ToString() => $"{Option.Code} on {Unit.Name} from {OperatingFromYear}";
 }

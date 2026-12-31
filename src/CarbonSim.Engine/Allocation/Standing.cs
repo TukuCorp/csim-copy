@@ -51,7 +51,7 @@ public sealed class Standing
     public decimal Emissions(Company company, int year)
     {
         ArgumentNullException.ThrowIfNull(company);
-        RequireYear(year);
+        _simulation.Allocation.RequireYear(year);
 
         return company.Units.Sum(unit => Emissions(unit, year));
     }
@@ -68,7 +68,7 @@ public sealed class Standing
     public decimal OffsetsHeld(Company company, int year)
     {
         ArgumentNullException.ThrowIfNull(company);
-        RequireYear(year);
+        _simulation.Allocation.RequireYear(year);
 
         return _simulation.Ledger.Available(company, Product.Offset)
             + _simulation.Ledger.Escrowed(company, Product.Offset);
@@ -95,7 +95,7 @@ public sealed class Standing
     public decimal HeldAllowances(Company company, int year)
     {
         ArgumentNullException.ThrowIfNull(company);
-        RequireYear(year);
+        _simulation.Allocation.RequireYear(year);
 
         return UsableVintages(year).Sum(product => HeldIn(company, product));
     }
@@ -108,7 +108,7 @@ public sealed class Standing
     public decimal Held(Company company, int year)
     {
         ArgumentNullException.ThrowIfNull(company);
-        RequireYear(year);
+        _simulation.Allocation.RequireYear(year);
 
         return OffsetsUsable(company, year) + HeldAllowances(company, year);
     }
@@ -117,7 +117,7 @@ public sealed class Standing
     public decimal Available(Company company, int year)
     {
         ArgumentNullException.ThrowIfNull(company);
-        RequireYear(year);
+        _simulation.Allocation.RequireYear(year);
 
         return Math.Min(
                 _simulation.Ledger.Available(company, Product.Offset),
@@ -167,7 +167,7 @@ public sealed class Standing
     public CompanyCompliance? Settlement(Company company, int year)
     {
         ArgumentNullException.ThrowIfNull(company);
-        RequireYear(year);
+        _simulation.Allocation.RequireYear(year);
 
         return _simulation.Compliance.For(company, year);
     }
@@ -188,15 +188,4 @@ public sealed class Standing
 
     private decimal HeldIn(Company company, Product product) =>
         _simulation.Ledger.Available(company, product) + _simulation.Ledger.Escrowed(company, product);
-
-    private void RequireYear(int year)
-    {
-        if (year < 1 || year > _simulation.Allocation.Years.Count)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(year),
-                year,
-                $"This simulation runs for {_simulation.Allocation.Years.Count} years.");
-        }
-    }
 }

@@ -65,34 +65,20 @@ public static class Scoring
         ArgumentNullException.ThrowIfNull(simulation);
         ArgumentNullException.ThrowIfNull(company);
 
-        decimal emissions = 0m;
-        decimal cost = 0m;
-        decimal banked = 0m;
-        decimal forfeited = 0m;
-        decimal shortfall = 0m;
-        decimal penalties = 0m;
-
-        foreach (int year in simulation.Allocation.Years)
-        {
-            CompanyScore score = ForYear(simulation, company, year);
-            emissions += score.Emissions;
-            cost += score.CostOfCompliance;
-            banked += score.Banked;
-            forfeited += score.Forfeited;
-            shortfall += score.Shortfall;
-            penalties += score.PenaltyCash;
-        }
+        CompanyScore[] years = [.. simulation.Allocation.Years.Select(year => ForYear(simulation, company, year))];
+        decimal emissions = years.Sum(score => score.Emissions);
+        decimal cost = years.Sum(score => score.CostOfCompliance);
 
         return new CompanyScore(
             company,
-            simulation.Allocation.Years.Count,
+            years.Length,
             emissions,
             cost,
             emissions > 0m ? cost / emissions : 0m,
-            banked,
-            forfeited,
-            shortfall,
-            penalties);
+            years.Sum(score => score.Banked),
+            years.Sum(score => score.Forfeited),
+            years.Sum(score => score.Shortfall),
+            years.Sum(score => score.PenaltyCash));
     }
 
     /// <summary>

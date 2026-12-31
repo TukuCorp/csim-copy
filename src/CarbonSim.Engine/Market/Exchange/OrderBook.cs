@@ -266,16 +266,7 @@ public sealed class OrderBook
                     // A market order never rests, so an all-or-none one that no single counterparty
                     // can take now is killed like a fill-or-kill (assumption: the original's stop
                     // and market orders are not documented beyond "all or nothing").
-                    if (FillWhole(order, SpendCap(order)) is { } whole)
-                    {
-                        Execute(order, whole, whole.Price!.Value, order.Remaining);
-                    }
-                    else
-                    {
-                        Reject(order);
-                    }
-
-                    ReleaseUnusedCash(order);
+                    FillWholeOrReject(order, SpendCap(order));
                     break;
                 }
 
@@ -288,16 +279,7 @@ public sealed class OrderBook
             default:
                 if (request.FillPolicy == FillPolicy.FillOrKill)
                 {
-                    if (FillWhole(order, order.Price) is { } whole)
-                    {
-                        Execute(order, whole, whole.Price!.Value, order.Remaining);
-                    }
-                    else
-                    {
-                        Reject(order);
-                    }
-
-                    ReleaseUnusedCash(order);
+                    FillWholeOrReject(order, order.Price);
                     break;
                 }
 
@@ -561,6 +543,21 @@ public sealed class OrderBook
         order.EscrowedCash = 0m;
     }
 
+    /// <summary>Fills an order against one counterparty that can take the lot, or takes it off the market.</summary>
+    private void FillWholeOrReject(Order order, decimal? limit)
+    {
+        if (FillWhole(order, limit) is { } whole)
+        {
+            Execute(order, whole, whole.Price!.Value, order.Remaining);
+        }
+        else
+        {
+            Reject(order);
+        }
+
+        ReleaseUnusedCash(order);
+    }
+
     private void CheckStops()
     {
         while (true)
@@ -578,16 +575,7 @@ public sealed class OrderBook
             {
                 // Assumption: an all-or-none stop is killed when it triggers into a book that no
                 // single counterparty can take whole, rather than waiting on as a limit order.
-                if (FillWhole(triggered, SpendCap(triggered)) is { } whole)
-                {
-                    Execute(triggered, whole, whole.Price!.Value, triggered.Remaining);
-                    ReleaseUnusedCash(triggered);
-                }
-                else
-                {
-                    Reject(triggered);
-                }
-
+                FillWholeOrReject(triggered, SpendCap(triggered));
                 continue;
             }
 

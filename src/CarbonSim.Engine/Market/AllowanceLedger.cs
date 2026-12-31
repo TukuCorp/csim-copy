@@ -74,15 +74,6 @@ public sealed class AllowanceLedger
 
     public decimal Held(Company company, Product product) => Available(company, product) + Escrowed(company, product);
 
-    /// <summary>Offsets the company can spend that were issued by one system.</summary>
-    public decimal AvailableFrom(Company company, TradingSystem origin)
-    {
-        ArgumentNullException.ThrowIfNull(company);
-        ArgumentNullException.ThrowIfNull(origin);
-
-        return OffsetBalance(_offsetAvailable, company, origin.Id);
-    }
-
     /// <summary>Offsets the company can spend that were issued somewhere other than its own system.</summary>
     public decimal AvailableFromOthers(Company company)
     {
@@ -94,9 +85,6 @@ public sealed class AllowanceLedger
     /// <summary>Every offset the company holds, spent or set aside, issued by a system other than its own.</summary>
     public decimal HeldFromOthers(Company company) => AvailableFromOthers(company) + OffsetBalance(_offsetEscrowed, company, null, except: company.System.Id);
 
-    /// <summary>Every offset the company holds, issued by one named system.</summary>
-    public decimal HeldFrom(Company company, TradingSystem origin) => AvailableFrom(company, origin) + OffsetBalance(_offsetEscrowed, company, origin.Id);
-
     /// <summary>
     /// Hands every company the free allocation its units are due for a year, as allowances of
     /// that vintage, less anything it still owes the regulator from the previous year's
@@ -104,13 +92,7 @@ public sealed class AllowanceLedger
     /// </summary>
     public void GrantFreeAllocation(int year)
     {
-        if (!_simulation.Allocation.Years.Contains(year))
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(year),
-                year,
-                $"This simulation runs for {_simulation.Allocation.Years.Count} years.");
-        }
+        _simulation.Allocation.RequireYear(year);
 
         if (!_grantedYears.Add(year))
         {
@@ -204,7 +186,7 @@ public sealed class AllowanceLedger
 
         if (product.IsOffset)
         {
-            MoveOffsets(_offsetAvailable, from, to, volume);
+            MoveOffsets(_offsetAvailable, from, _offsetAvailable, to, volume);
 
             return;
         }
@@ -237,12 +219,7 @@ public sealed class AllowanceLedger
 
         if (product.IsOffset)
         {
-            Dictionary<int, decimal> taken = TakeOffsets(_offsetAvailable, company, volume);
-
-            foreach ((int origin, decimal amount) in taken)
-            {
-                AddOffset(_offsetEscrowed, company, origin, amount);
-            }
+            MoveOffsets(_offsetAvailable, company, _offsetEscrowed, company, volume);
 
             return;
         }
@@ -259,12 +236,7 @@ public sealed class AllowanceLedger
 
         if (product.IsOffset)
         {
-            Dictionary<int, decimal> released = TakeOffsets(_offsetEscrowed, company, volume);
-
-            foreach ((int origin, decimal amount) in released)
-            {
-                AddOffset(_offsetAvailable, company, origin, amount);
-            }
+            MoveOffsets(_offsetEscrowed, company, _offsetAvailable, company, volume);
 
             return;
         }
@@ -282,14 +254,9 @@ public sealed class AllowanceLedger
 
         if (product.IsOffset)
         {
-            Dictionary<int, decimal> settled = TakeOffsets(_offsetEscrowed, seller, volume);
-
             // A tonne keeps its origin through a trade: what the seller got from another system is
             // still from that system in the buyer's hands.
-            foreach ((int origin, decimal amount) in settled)
-            {
-                AddOffset(_offsetAvailable, buyer, origin, amount);
-            }
+            MoveOffsets(_offsetEscrowed, seller, _offsetAvailable, buyer, volume);
 
             return;
         }
@@ -420,16 +387,17 @@ public sealed class AllowanceLedger
         return taken;
     }
 
-    /// <summary>Moves offsets between two companies, keeping each tonne's origin.</summary>
+    /// <summary>Moves offsets between companies or buckets, keeping each tonne's origin.</summary>
     private static void MoveOffsets(
-        Dictionary<(int CompanyId, int OriginSystemId), decimal> balances,
+        Dictionary<(int CompanyId, int OriginSystemId), decimal> source,
         Company from,
+        Dictionary<(int CompanyId, int OriginSystemId), decimal> target,
         Company to,
         decimal volume)
     {
-        foreach ((int origin, decimal amount) in TakeOffsets(balances, from, volume))
+        foreach ((int origin, decimal amount) in TakeOffsets(source, from, volume))
         {
-            balances[(to.Id, origin)] = balances.GetValueOrDefault((to.Id, origin)) + amount;
+            AddOffset(target, to, origin, amount);
         }
     }
 

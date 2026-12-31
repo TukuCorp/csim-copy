@@ -7,14 +7,7 @@ namespace CarbonSim.Engine.Run;
 /// Why an order was refused, and in whose words: the window that was shut, so a screen can say it in
 /// the reader's language, and the market's own message for anything else.
 /// </summary>
-public sealed record OrderRefusal(TradeRefusal? Window, string Message)
-{
-    /// <summary>A refusal by a shut window, with the engine's own message as a fallback.</summary>
-    public static OrderRefusal Of(TradeRefusal window, string message) => new(window, message);
-
-    /// <summary>A refusal the market explained itself, with no window to name.</summary>
-    public static OrderRefusal Of(string message) => new(null, message);
-}
+public sealed record OrderRefusal(TradeRefusal? Window, string Message);
 
 /// <summary>
 /// What became of one exchange order, read from its own book rather than guessed from the

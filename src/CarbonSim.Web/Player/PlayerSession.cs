@@ -169,17 +169,17 @@ public sealed class PlayerSession : IPlayerSession
         catch (TradeRefusedException refused)
         {
             // A shut window, named so the screen can say it in the reader's language.
-            return OrderOutcome.Refused(OrderRefusal.Of(refused.Refusal, refused.Message));
+            return OrderOutcome.Refused(new OrderRefusal(refused.Refusal, refused.Message));
         }
         catch (ArgumentException exception)
         {
             // An order the book would not take: a price outside the band, a volume of nothing.
-            return OrderOutcome.Refused(OrderRefusal.Of(exception.Message));
+            return OrderOutcome.Refused(new OrderRefusal(null, exception.Message));
         }
         catch (InvalidOperationException exception)
         {
             // The escrow the market could not set aside, in the engine's own words.
-            return OrderOutcome.Refused(OrderRefusal.Of(exception.Message));
+            return OrderOutcome.Refused(new OrderRefusal(null, exception.Message));
         }
     }
 

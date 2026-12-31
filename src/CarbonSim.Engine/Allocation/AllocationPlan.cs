@@ -60,8 +60,8 @@ public sealed class AllocationPlan
         {
             foreach (Unit unit in simulation.Units)
             {
-                BausFor(unit, year)[year - 1] = Round(unit.BaselineEmissions * Pow(1m + _growthByUnit[unit.Id], year - 1));
-                OffsetsFor(unit)[year - 1] = Round(BausFor(unit, year)[year - 1] * unit.OffsetSupplyShare);
+                Row(_bauByUnit, unit)[year - 1] = Round(unit.BaselineEmissions * Pow(1m + _growthByUnit[unit.Id], year - 1));
+                Row(_offsetsByUnit, unit)[year - 1] = Round(Row(_bauByUnit, unit)[year - 1] * unit.OffsetSupplyShare);
             }
         }
     }
@@ -153,7 +153,7 @@ public sealed class AllocationPlan
 
                 for (int unitIndex = 0; unitIndex < units.Length; unitIndex++)
                 {
-                    AllocationFor(units[unitIndex], year)[year - 1] = unitCakes[unitIndex];
+                    Row(_allocationByUnit, units[unitIndex])[year - 1] = unitCakes[unitIndex];
                 }
             }
         }
@@ -169,7 +169,7 @@ public sealed class AllocationPlan
         ArgumentNullException.ThrowIfNull(unit);
 
         decimal old = BausGrowthFor(unit);
-        decimal[] bau = BausFor(unit, fromYear);
+        decimal[] bau = Row(_bauByUnit, unit);
         int anchor = Math.Max(fromYear - 1, 1);
 
         for (int year = Math.Max(fromYear, 2); year <= Years.Count; year++)
@@ -284,7 +284,7 @@ public sealed class AllocationPlan
     {
         ArgumentNullException.ThrowIfNull(unit);
 
-        return AllocationFor(unit, year)[YearIndex(year)];
+        return Row(_allocationByUnit, unit)[YearIndex(year)];
     }
 
     public decimal FreeAllocationFor(Company company, int year)
@@ -301,7 +301,7 @@ public sealed class AllocationPlan
     {
         ArgumentNullException.ThrowIfNull(unit);
 
-        return OffsetsFor(unit)[YearIndex(year)];
+        return Row(_offsetsByUnit, unit)[YearIndex(year)];
     }
 
     public decimal OffsetSupplyFor(Company company, int year)
@@ -325,7 +325,7 @@ public sealed class AllocationPlan
     {
         ArgumentNullException.ThrowIfNull(unit);
 
-        return BausFor(unit, year)[YearIndex(year)];
+        return Row(_bauByUnit, unit)[YearIndex(year)];
     }
 
     public decimal BausEmissionsFor(Company company, int year)
@@ -373,7 +373,7 @@ public sealed class AllocationPlan
                 "An end-of-year modification must change the unit's emissions.");
         }
 
-        decimal[] bau = BausFor(unit, year);
+        decimal[] bau = Row(_bauByUnit, unit);
         int index = YearIndex(year);
         decimal updated = bau[index] + deltaTonnes;
         bau[index] = updated < 0m ? 0m : updated;
@@ -452,42 +452,20 @@ public sealed class AllocationPlan
         }
     }
 
-    private decimal[] AllocationFor(Unit unit, int year)
+    /// <summary>A unit's figure for every year, laid out empty the first time it is asked for.</summary>
+    private decimal[] Row(Dictionary<int, decimal[]> table, Unit unit)
     {
-        _ = year;
-
-        if (!_allocationByUnit.TryGetValue(unit.Id, out decimal[]? allocation))
+        if (!table.TryGetValue(unit.Id, out decimal[]? row))
         {
-            allocation = new decimal[Years.Count];
-            _allocationByUnit[unit.Id] = allocation;
+            row = new decimal[Years.Count];
+            table[unit.Id] = row;
         }
 
-        return allocation;
+        return row;
     }
 
-    private decimal[] BausFor(Unit unit, int year)
-    {
-        _ = year;
-
-        if (!_bauByUnit.TryGetValue(unit.Id, out decimal[]? bau))
-        {
-            bau = new decimal[Years.Count];
-            _bauByUnit[unit.Id] = bau;
-        }
-
-        return bau;
-    }
-
-    private decimal[] OffsetsFor(Unit unit)
-    {
-        if (!_offsetsByUnit.TryGetValue(unit.Id, out decimal[]? offsets))
-        {
-            offsets = new decimal[Years.Count];
-            _offsetsByUnit[unit.Id] = offsets;
-        }
-
-        return offsets;
-    }
+    /// <summary>Refuses a year this run does not have.</summary>
+    internal void RequireYear(int year) => YearIndex(year);
 
     private int YearIndex(int year)
     {
