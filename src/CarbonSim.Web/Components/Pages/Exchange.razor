@@ -1,5 +1,5 @@
 @page "/run/{SimulationId:guid}/exchange"
-@inject IStringLocalizer<SharedStrings> Strings
+@inherits PlayerPage
 @inject PlayerContext Context
 @using CarbonSim.Engine.Run
 
@@ -199,10 +199,7 @@ else
             <p class="muted small">@Strings["FillOrKillHint"]</p>
             <p id="order-capital-cost" class="small muted">@Strings["CapitalCost"]: @Display.Money(Display.PriceFromInput(_price ?? 0m) * _volume)</p>
             <button class="button" @onclick="PlaceOrderAsync">@Strings["PlaceOrder"]</button>
-            @if (_orderNotice is { } notice)
-            {
-                <p class="notice @(notice.IsError ? "notice-error" : "notice-status")" role="status">@notice.Text</p>
-            }
+            <NoticeLine Notice="_orderNotice" />
         </section>
     </div>
 
@@ -232,10 +229,6 @@ else
 }
 
 @code {
-    [CascadingParameter] private PlayerScreenSnapshot? Screen { get; set; }
-
-    [Parameter] public Guid SimulationId { get; set; }
-
     private string _side = "Buy";
     private string _kind = "Limit";
     private string? _productKey;
@@ -244,14 +237,10 @@ else
     private decimal? _stopPrice;
     private bool _partialFills = true;
     private bool _immediateOrCancel;
-    private OrderNotice? _orderNotice;
+    private ConsoleNotice? _orderNotice;
 
-    private PlayerView? View => Screen?.View;
-
-    private ProductBookView? Selected(PlayerView view) => view.Books.FirstOrDefault(book => book.Product.Key == SelectedKey)
+    private ProductBookView? Selected(PlayerView view) => view.Books.FirstOrDefault(book => book.Product.Key == _productKey)
         ?? view.Books.FirstOrDefault();
-
-    private string? SelectedKey => _productKey ?? View?.Books.FirstOrDefault()?.Product.Key;
 
     protected override void OnParametersSet()
     {
@@ -321,13 +310,13 @@ else
         if (outcome is null)
         {
             // Refused before an order existed, or an unexpected failure: the snapshot carries it.
-            _orderNotice = Context.Snapshot.Error is { } error ? new OrderNotice(error, IsError: true) : null;
+            _orderNotice = Context.Snapshot.Error is { } error ? new ConsoleNotice(error, IsError: true) : null;
             return;
         }
 
         _orderNotice = outcome.Refusal is { } refusal
-            ? new OrderNotice(Display.Refusal(refusal, Strings), IsError: true)
-            : new OrderNotice(OutcomeNotice(outcome, price), IsError: false);
+            ? new ConsoleNotice(Display.Refusal(refusal, Strings), IsError: true)
+            : new ConsoleNotice(OutcomeNotice(outcome, price), IsError: false);
     }
 
     /// <summary>What the order did, in the form's own words: how much filled, rested or neither.</summary>
@@ -346,9 +335,6 @@ else
             ? Strings["OrderFilled", Display.Tonnes(outcome.Filled), Display.Price(price)]
             : Strings["OrderSent"];
     }
-
-    /// <summary>What the order form has to say for itself.</summary>
-    private sealed record OrderNotice(string Text, bool IsError);
 
     private Task CancelAsync(OrderView order)
     {

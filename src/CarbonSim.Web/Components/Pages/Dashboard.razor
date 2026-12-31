@@ -1,5 +1,5 @@
 @page "/run/{SimulationId:guid}/dashboard"
-@inject IStringLocalizer<SharedStrings> Strings
+@inherits PlayerPage
 
 <PageTitle>@Strings["Dashboard"]</PageTitle>
 <h1>@Strings["Dashboard"]</h1>
@@ -181,12 +181,6 @@ else
 }
 
 @code {
-    [CascadingParameter] private PlayerScreenSnapshot? Screen { get; set; }
-
-    [Parameter] public Guid SimulationId { get; set; }
-
-    private PlayerView? View => Screen?.View;
-
     private string PartialFill(OrderHistoryView order) => order.FillPolicy switch
     {
         "AllowPartial" => Strings["Yes"],

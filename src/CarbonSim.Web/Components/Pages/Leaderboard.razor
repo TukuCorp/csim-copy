@@ -1,5 +1,5 @@
 @page "/run/{SimulationId:guid}/leaderboard"
-@inject IStringLocalizer<SharedStrings> Strings
+@inherits PlayerPage
 
 <PageTitle>@Strings["Leaderboard"]</PageTitle>
 <h1>@Strings["Leaderboard"]</h1>
@@ -68,12 +68,6 @@ else
 }
 
 @code {
-    [CascadingParameter] private PlayerScreenSnapshot? Screen { get; set; }
-
-    [Parameter] public Guid SimulationId { get; set; }
-
-    private PlayerView? View => Screen?.View;
-
     // 0 is the whole run; a year number is that year's board.
     private int _period;
     private string _sector = string.Empty;

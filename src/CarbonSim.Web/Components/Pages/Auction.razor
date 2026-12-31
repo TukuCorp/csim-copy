@@ -1,5 +1,5 @@
 @page "/run/{SimulationId:guid}/auction"
-@inject IStringLocalizer<SharedStrings> Strings
+@inherits PlayerPage
 @inject PlayerContext Context
 
 <PageTitle>@Strings["AllowanceAuction"]</PageTitle>
@@ -165,16 +165,10 @@ else
 }
 
 @code {
-    [CascadingParameter] private PlayerScreenSnapshot? Screen { get; set; }
-
-    [Parameter] public Guid SimulationId { get; set; }
-
     private int _unitId;
     private int _vintage = 1;
     private decimal _volume = 1_000m;
     private decimal _price;
-
-    private PlayerView? View => Screen?.View;
 
     protected override void OnParametersSet()
     {

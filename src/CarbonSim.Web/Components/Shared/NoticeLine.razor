@@ -1,0 +1,10 @@
+@if (Notice is { } notice)
+{
+    <p class="notice @(notice.IsError ? "notice-error" : "notice-status")" id="@Id" role="status">@notice.Text</p>
+}
+
+@code {
+    [Parameter, EditorRequired] public ConsoleNotice? Notice { get; set; }
+
+    [Parameter] public string? Id { get; set; }
+}

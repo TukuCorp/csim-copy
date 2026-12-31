@@ -123,31 +123,14 @@
     /// The room waits here while the trainer sets the exercise up, so the screen looks again on the
     /// shell's refresh rather than waiting for someone to reload it.
     /// </summary>
-    private async Task WatchAsync(TimeSpan interval, CancellationToken cancellationToken)
-    {
-        try
-        {
-            using PeriodicTimer timer = new(interval);
-
-            while (await timer.WaitForNextTickAsync(cancellationToken))
+    private Task WatchAsync(TimeSpan interval, CancellationToken cancellationToken) =>
+        RefreshLoop.RunAsync(
+            interval,
+            () => InvokeAsync(async () =>
             {
-                try
-                {
-                    await InvokeAsync(async () =>
-                    {
-                        await LoadAsync();
-                        StateHasChanged();
-                    });
-                }
-                catch (Exception exception) when (exception is not OperationCanceledException)
-                {
-                    Log.LogWarning(exception, "The front door could not refresh; trying again on the next tick.");
-                }
-            }
-        }
-        catch (OperationCanceledException)
-        {
-            // The page is going away.
-        }
-    }
+                await LoadAsync();
+                StateHasChanged();
+            }),
+            exception => Log.LogWarning(exception, "The front door could not refresh; trying again on the next tick."),
+            cancellationToken);
 }

@@ -106,12 +106,6 @@ else
         Context.Changed += HandleChanged;
     }
 
-    protected override async Task OnInitializedAsync()
-    {
-        await Context.AttachAsync(AdminRoute.SimulationId(Navigation.Uri));
-        StartLoop();
-    }
-
     protected override async Task OnParametersSetAsync()
     {
         await Context.AttachAsync(AdminRoute.SimulationId(Navigation.Uri));
@@ -134,33 +128,11 @@ else
         }
 
         _stopLoop = new CancellationTokenSource();
-        _loop = LoopAsync(interval, _stopLoop.Token);
-    }
-
-    private async Task LoopAsync(TimeSpan interval, CancellationToken cancellationToken)
-    {
-        try
-        {
-            using PeriodicTimer timer = new(interval);
-
-            while (await timer.WaitForNextTickAsync(cancellationToken))
-            {
-                try
-                {
-                    await InvokeAsync(Context.RefreshAsync);
-                }
-                catch (Exception exception) when (exception is not OperationCanceledException)
-                {
-                    // One failed read (a run removed under the screen, a database hiccup) must not
-                    // freeze the screen for good; the next tick tries again.
-                    Log.LogWarning(exception, "The screen refresh failed; trying again on the next tick.");
-                }
-            }
-        }
-        catch (OperationCanceledException)
-        {
-            // The console is going away with the page.
-        }
+        _loop = RefreshLoop.RunAsync(
+            interval,
+            () => InvokeAsync(Context.RefreshAsync),
+            exception => Log.LogWarning(exception, "The screen refresh failed; trying again on the next tick."),
+            _stopLoop.Token);
     }
 
     private void HandleChanged() => _ = InvokeAsync(StateHasChanged);

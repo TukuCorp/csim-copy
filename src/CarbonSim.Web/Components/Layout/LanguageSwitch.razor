@@ -12,7 +12,7 @@
         {
             <span aria-hidden="true">|</span>
         }
-        <a href="@Href(culture)" lang="@culture" hreflang="@culture" aria-current="@(Current == culture ? "true" : null)">@Label(culture)</a>
+        <a href="@Href(culture)" lang="@culture" hreflang="@culture" aria-current="@(Current == culture ? "true" : null)">@Display.Language(culture, Strings)</a>
     }
 </nav>
 
@@ -28,14 +28,6 @@
         ?? (Services.GetService(typeof(CarbonSim.Web.Localization.ExerciseLanguages))
             as CarbonSim.Web.Localization.ExerciseLanguages)?.Codes
         ?? CarbonSimCultures.Supported;
-
-    /// <summary>The language's own name: English and Vietnamese from the resources, the rest from the culture.</summary>
-    private string Label(string culture) => culture switch
-    {
-        CarbonSimCultures.Default => Strings["English"],
-        CarbonSimCultures.Vietnamese => Strings["Vietnamese"],
-        _ => new CultureInfo(culture).NativeName,
-    };
 
     private string Href(string culture)
     {

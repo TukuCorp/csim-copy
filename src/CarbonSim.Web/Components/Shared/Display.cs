@@ -42,8 +42,6 @@ public static class Display
 
     public static string Money(decimal value) => Currency.Money(value);
 
-    public static string Money2(decimal value) => Currency.Money2(value);
-
     public static string Tonnes(decimal value) => value.ToString("N0", CultureInfo.CurrentCulture);
 
     public static string Number(decimal value) => value.ToString("N2", CultureInfo.CurrentCulture);
@@ -158,14 +156,13 @@ public static class Display
     public static string Product(string key, IStringLocalizer<SharedStrings> strings) =>
         ProductView.FromKey(key) is { } product ? Product(product, strings) : key;
 
-    /// <summary>The market a trade went through, named the way the menu names it.</summary>
-    public static string Channel(string channel, IStringLocalizer<SharedStrings> strings) =>
-        strings[channel switch
-        {
-            "Auction" => "AllowanceAuction",
-            "Otc" => "OtcMarket",
-            _ => "ExchangeMarket",
-        }];
+    /// <summary>The language's own name, so a picker reads the same whoever is looking at it.</summary>
+    public static string Language(string culture, IStringLocalizer<SharedStrings> strings) => culture switch
+    {
+        CarbonSimCultures.Default => strings["English"],
+        CarbonSimCultures.Vietnamese => strings["Vietnamese"],
+        _ => new CultureInfo(culture).NativeName,
+    };
 
     /// <summary>Where an OTC offer stands, in the reader's language.</summary>
     public static string OfferState(string state, IStringLocalizer<SharedStrings> strings) => strings[$"OfferState_{state}"];

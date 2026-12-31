@@ -1,25 +1,16 @@
 using CarbonSim.Web.Admin;
-using CarbonSim.Web.Resources;
+using CarbonSim.Web.Components.Shared;
 using Microsoft.AspNetCore.Components;
-using Microsoft.Extensions.Localization;
 
 namespace CarbonSim.Web.Components.Admin;
 
 /// <summary>
-/// What every function page of the console shares: the run it was opened on, the session, and the
-/// way a control reports back beside its own form.
+/// What every function page of the console adds: the session, and the way a control reports back
+/// beside its own form.
 /// </summary>
-public abstract class AdminFunctionPage : ComponentBase
+public abstract class AdminFunctionPage : AdminRunPage
 {
-    [Parameter] public Guid SimulationId { get; set; }
-
-    [CascadingParameter] protected AdminSnapshot? Snapshot { get; set; }
-
-    [Inject] protected IStringLocalizer<SharedStrings> Strings { get; set; } = null!;
-
     [Inject] protected AdminContext Context { get; set; } = null!;
-
-    protected AdminRunDetail? Run => Snapshot?.RunId == SimulationId ? Snapshot?.Run : null;
 
     /// <summary>A form opens on its first choice, so the trainer is never looking at a blank box wondering whether it worked.</summary>
     protected static int Selected(int chosen, IEnumerable<int> available) =>
@@ -44,7 +35,4 @@ public abstract class AdminFunctionPage : ComponentBase
             ? new ConsoleNotice(error, IsError: true)
             : new ConsoleNotice(success, IsError: false));
     }
-
-    /// <summary>What a console form has to say for itself.</summary>
-    protected sealed record ConsoleNotice(string Text, bool IsError);
 }

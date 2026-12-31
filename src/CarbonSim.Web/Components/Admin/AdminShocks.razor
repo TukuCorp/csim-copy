@@ -2,15 +2,7 @@
 @layout AdminLayout
 @inherits AdminFunctionPage
 
-@if (Run is not { } run)
-{
-    <p class="muted">@Strings["AdminSelectRunHint"]</p>
-}
-else
-{
-    <PageTitle>@Strings["AdminShock"]</PageTitle>
-    <h1>@Strings["AdminShock"]</h1>
-
+<AdminRunScreen Run="Run" Title="@Strings["AdminShock"]" Context="run">
     <div class="cards">
         <section class="card">
             <h2>@Strings["AdminShock"]</h2>
@@ -26,13 +18,10 @@ else
             <label for="shock-year">@Strings["AdminShockYear"]<input id="shock-year" type="text" inputmode="decimal" min="1" max="@run.Years" @bind="_shockYear" @bind:culture="CultureInfo.CurrentCulture" /></label>
             <label for="shock-tonnes">@Strings["AdminShockTonnes"]<input id="shock-tonnes" type="text" inputmode="decimal" @bind="_shockTonnes" @bind:culture="CultureInfo.CurrentCulture" /></label>
             <button class="button" @onclick="ApplyShockAsync">@Strings["AdminApply"]</button>
-            @if (_shockNotice is { } shock)
-            {
-                <p class="notice @(shock.IsError ? "notice-error" : "notice-status")" role="status">@shock.Text</p>
-            }
+            <NoticeLine Notice="_shockNotice" />
         </section>
     </div>
-}
+</AdminRunScreen>
 
 @code {
     private ConsoleNotice? _shockNotice;

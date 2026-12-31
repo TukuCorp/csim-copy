@@ -1,0 +1,21 @@
+@inject IStringLocalizer<SharedStrings> Strings
+
+@if (Run is not { } run)
+{
+    <p class="muted">@Strings["AdminSelectRunHint"]</p>
+}
+else
+{
+    <PageTitle>@Title</PageTitle>
+    <h1>@Title</h1>
+    @ChildContent(run)
+}
+
+@code {
+    /// <summary>The run the page is about; null while the console has another one open, or none.</summary>
+    [Parameter, EditorRequired] public AdminRunDetail? Run { get; set; }
+
+    [Parameter, EditorRequired] public string? Title { get; set; }
+
+    [Parameter, EditorRequired] public RenderFragment<AdminRunDetail> ChildContent { get; set; } = null!;
+}

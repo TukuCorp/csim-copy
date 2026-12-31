@@ -2,15 +2,7 @@
 @layout AdminLayout
 @inherits AdminFunctionPage
 
-@if (Run is not { } run)
-{
-    <p class="muted">@Strings["AdminSelectRunHint"]</p>
-}
-else
-{
-    <PageTitle>@Strings["AdminDisburseOffsets"]</PageTitle>
-    <h1>@Strings["AdminDisburseOffsets"]</h1>
-
+<AdminRunScreen Run="Run" Title="@Strings["AdminDisburseOffsets"]" Context="run">
     <div class="cards">
         <section class="card">
             <h2>@Strings["AdminDisburseOffsets"]</h2>
@@ -41,13 +33,10 @@ else
                 </label>
             }
             <button class="button" @onclick="DisburseAsync">@Strings["AdminDisburseOffsets"]</button>
-            @if (_offsetNotice is { } offsets)
-            {
-                <p class="notice @(offsets.IsError ? "notice-error" : "notice-status")" role="status">@offsets.Text</p>
-            }
+            <NoticeLine Notice="_offsetNotice" />
         </section>
     </div>
-}
+</AdminRunScreen>
 
 @code {
     private ConsoleNotice? _offsetNotice;

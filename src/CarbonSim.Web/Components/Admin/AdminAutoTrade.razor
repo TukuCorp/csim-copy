@@ -2,15 +2,7 @@
 @layout AdminLayout
 @inherits AdminFunctionPage
 
-@if (Run is not { } run)
-{
-    <p class="muted">@Strings["AdminSelectRunHint"]</p>
-}
-else
-{
-    <PageTitle>@Strings["AdminAutomaticTrading"]</PageTitle>
-    <h1>@Strings["AdminAutomaticTrading"]</h1>
-
+<AdminRunScreen Run="Run" Title="@Strings["AdminAutomaticTrading"]" Context="run">
     <div class="cards">
         <section class="card wide" tabindex="0">
             <h2>@Strings["AdminAutomaticTrading"]</h2>
@@ -41,7 +33,7 @@ else
             </table>
         </section>
     </div>
-}
+</AdminRunScreen>
 
 @code {
     private Task ToggleAutoTradeAsync(AdminUnitView unit) =>

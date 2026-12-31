@@ -1,5 +1,5 @@
 @page "/run/{SimulationId:guid}/surrender"
-@inject IStringLocalizer<SharedStrings> Strings
+@inherits PlayerPage
 @inject PlayerContext Context
 
 <PageTitle>@Strings["SurrenderAndBanking"]</PageTitle>
@@ -108,12 +108,6 @@ else
 }
 
 @code {
-    [CascadingParameter] private PlayerScreenSnapshot? Screen { get; set; }
-
-    [Parameter] public Guid SimulationId { get; set; }
-
-    private PlayerView? View => Screen?.View;
-
     private decimal _allowances;
     private decimal _offsets;
     private decimal? _bank;
