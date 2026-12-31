@@ -1,0 +1,119 @@
+@inherits SetupSection
+@inject IStringLocalizer<SharedStrings> Strings
+
+<section class="card wide" tabindex="0">
+    <h2>@Strings["Companies"]</h2>
+    <div class="segments">
+        <label for="setup-all-capital">@Strings["Capital"]<input id="setup-all-capital" type="text" inputmode="decimal" @bind="_allCapital" @bind:culture="CultureInfo.CurrentCulture" /></label>
+        <label for="setup-all-credit">@Strings["CreditLimit"]<input id="setup-all-credit" type="text" inputmode="decimal" @bind="_allCredit" @bind:culture="CultureInfo.CurrentCulture" /></label>
+        <button class="button ghost small-button" id="setup-apply-to-all" @onclick="ApplyToAllCompanies">@Strings["AdminApplyToAll"]</button>
+    </div>
+    <div class="segments">
+        <label for="setup-credit-factor">@Strings["CreditLimitFactor"]<input id="setup-credit-factor" type="text" inputmode="decimal" @bind="_creditFactor" @bind:culture="CultureInfo.CurrentCulture" /></label>
+        <button class="button ghost small-button" id="setup-apply-credit-factor" @onclick="ApplyCreditFactor">@Strings["AdminApplyToAll"]</button>
+    </div>
+    <table class="grid">
+        <thead>
+            <tr>
+                <th>@Strings["AdminCompanyName"]</th>
+                <th>@Strings["Sector"]</th>
+                <th>@Strings["OwnerKind"]</th>
+                <th>@Strings["Capital"]</th>
+                <th>@Strings["CreditLimit"]</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @for (int c = 0; c < Draft.Companies.Count; c++)
+            {
+                DraftCompany company = Draft.Companies[c];
+                string companyId = $"setup-company-{c}";
+
+                <tr>
+                    <td><label class="sr-only" for="@(companyId + "-name")">@Strings["AdminCompanyName"]</label><input id="@(companyId + "-name")" type="text" @bind="company.Name" /></td>
+                    <td>
+                        <label class="sr-only" for="@(companyId + "-sector")">@Strings["AssignSector"]</label>
+                        <select id="@(companyId + "-sector")" value="@company.Sector" @onchange="e => company.Sector = e.Value?.ToString()">
+                            @foreach (DraftSector sector in Draft.Sectors)
+                            {
+                                <option value="@sector.Name">@sector.Name</option>
+                            }
+                        </select>
+                    </td>
+                    <td>
+                        <label class="sr-only" for="@(companyId + "-owner")">@Strings["OwnerKind"]</label>
+                        <select id="@(companyId + "-owner")" value="@company.OwnerKind" @onchange="e => company.OwnerKind = e.Value?.ToString()">
+                            <option value="human">@Strings["OwnerHuman"]</option>
+                            <option value="ai">@Strings["OwnerAi"]</option>
+                        </select>
+                    </td>
+                    <td><label class="sr-only" for="@(companyId + "-capital")">@Strings["Capital"]</label><input id="@(companyId + "-capital")" type="text" inputmode="decimal" @bind="company.Capital" @bind:culture="CultureInfo.CurrentCulture" /></td>
+                    <td><label class="sr-only" for="@(companyId + "-credit")">@Strings["CreditLimit"]</label><input id="@(companyId + "-credit")" type="text" inputmode="decimal" @bind="company.OverdraftLimit" @bind:culture="CultureInfo.CurrentCulture" /></td>
+                    <td><button class="button ghost small-button" id="@(companyId + "-delete")" @onclick="() => Draft.Companies.Remove(company)">@Strings["Delete"]</button></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    @* A new company starts in the first sector, run by a person, with the first company's
+       finances; the trainer moves it, hands it to the AI and gives it units below. *@
+    <div class="segments">
+        <label for="setup-new-company-name">@Strings["AdminCompanyName"]<input id="setup-new-company-name" type="text" @bind="_newCompanyName" /></label>
+        <button class="button ghost small-button" id="setup-add-company" disabled="@string.IsNullOrWhiteSpace(_newCompanyName)" @onclick="AddCompany">@Strings["AddCompany"]</button>
+    </div>
+</section>
+
+@code {
+    private decimal? _allCapital;
+    private decimal? _allCredit;
+    private decimal? _creditFactor;
+    private string _newCompanyName = string.Empty;
+
+    /// <summary>
+    /// Gives every company a credit limit of the factor times what its units earn in a normal year.
+    /// Assumption: the original's `CreditLimitFactor` names no base; a year's operating profit is
+    /// the figure a lender would size a credit line on, so it is the base here.
+    /// </summary>
+    private void ApplyCreditFactor()
+    {
+        if (_creditFactor is not { } factor || factor < 0m)
+        {
+            return;
+        }
+
+        foreach (DraftCompany company in Draft.Companies)
+        {
+            company.OverdraftLimit = factor * company.Units.Sum(unit => unit.NormalOperatingProfit ?? 0m);
+        }
+    }
+
+    /// <summary>Gives every company the figures typed above the table; a box left empty changes nothing.</summary>
+    private void ApplyToAllCompanies()
+    {
+        foreach (DraftCompany company in Draft.Companies)
+        {
+            company.Capital = _allCapital ?? company.Capital;
+            company.OverdraftLimit = _allCredit ?? company.OverdraftLimit;
+        }
+    }
+
+    private void AddCompany()
+    {
+        string name = _newCompanyName.Trim();
+
+        if (name.Length == 0)
+        {
+            return;
+        }
+
+        DraftCompany? first = Draft.Companies.FirstOrDefault();
+        Draft.Companies.Add(new DraftCompany
+        {
+            Name = name,
+            Sector = Draft.Sectors.FirstOrDefault()?.Name,
+            OwnerKind = "human",
+            Capital = first?.Capital,
+            OverdraftLimit = first?.OverdraftLimit ?? 0m,
+        });
+        _newCompanyName = string.Empty;
+    }
+}

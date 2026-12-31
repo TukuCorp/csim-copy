@@ -1,0 +1,49 @@
+@inject IStringLocalizer<SharedStrings> Strings
+
+<div>
+    <dt><label for="@Id">@Strings[Label]</label></dt>
+    <dd>
+        <input id="@Id" type="text" inputmode="decimal" placeholder="@Placeholder" value="@PercentText.Text(Value)" @onchange="ChangeAsync" />
+        <span class="muted small hint" id="@HintId">@(Hint ?? Strings["SetupPercentHint"])</span>
+    </dd>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = string.Empty;
+
+    /// <summary>The resource key of the label.</summary>
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+
+    [Parameter] public decimal? Value { get; set; }
+
+    [Parameter] public EventCallback<decimal?> ValueChanged { get; set; }
+
+    /// <summary>Whether an empty box clears the setting; otherwise it keeps what it held.</summary>
+    [Parameter] public bool Optional { get; set; }
+
+    [Parameter] public string? Placeholder { get; set; }
+
+    [Parameter] public string? Hint { get; set; }
+
+    [Parameter] public string? HintId { get; set; }
+
+    private async Task ChangeAsync(ChangeEventArgs args)
+    {
+        List<decimal?> read = [];
+
+        if (Optional)
+        {
+            PercentText.ReadOptional(args.Value?.ToString(), read.Add);
+        }
+        else
+        {
+            PercentText.Read(args.Value?.ToString(), read.Add);
+        }
+
+        // Text that is not a number reads as nothing, and the setting keeps what it held.
+        foreach (decimal? share in read)
+        {
+            await ValueChanged.InvokeAsync(share);
+        }
+    }
+}
