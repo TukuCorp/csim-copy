@@ -486,11 +486,7 @@ public sealed class ComplianceBot
             auction.PlaceBid(_units[0], lot.Vintage, price, bidVolume);
             actions.Add(new BotAction(_company.Name, year, BotTrigger.Auction, $"bid {bidVolume} at {price} ({what})"));
         }
-        catch (ArgumentException exception)
-        {
-            actions.Add(new BotAction(_company.Name, year, BotTrigger.Auction, $"bid refused: {exception.Message}"));
-        }
-        catch (InvalidOperationException exception)
+        catch (Exception exception) when (exception is InvalidOperationException or ArgumentException)
         {
             actions.Add(new BotAction(_company.Name, year, BotTrigger.Auction, $"bid refused: {exception.Message}"));
         }
@@ -700,11 +696,7 @@ public sealed class ComplianceBot
             Order order = markets.Exchange.Place(new OrderRequest(_units[0], product, OrderSide.Buy, OrderKind.Limit, wanted, price));
             actions.Add(new BotAction(_company.Name, year, BotTrigger.Trade, $"bid {wanted} {what} at {price}, {order.FilledVolume} filled"));
         }
-        catch (InvalidOperationException exception)
-        {
-            actions.Add(new BotAction(_company.Name, year, BotTrigger.Trade, $"could not buy {what}: {exception.Message}"));
-        }
-        catch (ArgumentException exception)
+        catch (Exception exception) when (exception is InvalidOperationException or ArgumentException)
         {
             // FitToBand already lands the price on a whole cent inside the band, so a refusal here
             // is not the rounding slip past an edge that used to sit under this catch; the book
@@ -731,11 +723,7 @@ public sealed class ComplianceBot
             Order order = markets.Exchange.Place(new OrderRequest(_units[0], product, OrderSide.Sell, OrderKind.Limit, wanted, price));
             actions.Add(new BotAction(_company.Name, year, BotTrigger.Trade, $"offered {wanted} {what} at {price}, {order.FilledVolume} filled"));
         }
-        catch (InvalidOperationException exception)
-        {
-            actions.Add(new BotAction(_company.Name, year, BotTrigger.Trade, $"could not sell {what}: {exception.Message}"));
-        }
-        catch (ArgumentException exception)
+        catch (Exception exception) when (exception is InvalidOperationException or ArgumentException)
         {
             actions.Add(new BotAction(_company.Name, year, BotTrigger.Trade, $"could not sell {what}: {exception.Message}"));
         }
@@ -754,7 +742,7 @@ public sealed class ComplianceBot
     /// </summary>
     private decimal Surplus(ISystemScope simulation, int year)
     {
-        decimal held = HeldAllowances(simulation, year);
+        decimal held = new Standing(simulation).HeldAllowances(_company, year);
 
         if (year >= simulation.Allocation.Years.Count)
         {
@@ -770,11 +758,6 @@ public sealed class ComplianceBot
     }
 
     private static bool LastYear(ISystemScope simulation, int year) => year >= simulation.Allocation.Years.Count;
-
-    private decimal HeldAllowances(ISystemScope simulation, int year)
-    {
-        return new Standing(simulation).HeldAllowances(_company, year);
-    }
 
     /// <summary>
     /// The most this bot will pay for a tonne it has to find, which is what the marginal tonne

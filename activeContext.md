@@ -2351,3 +2351,17 @@ Goal: less code with the same behaviour, real bugs fixed test-first, no code fil
 - [x] Reviewed and verified by the second agent, CI green on the branch (run 51783669843: 1,115 passed, 0 failed, 1 skipped), merged
 
 Follow-ups: a cached company name can go stale (`AccountCompanyResolver`). The migration cannot be rolled back once a run holds the same project bought in two years. Matching of all-or-none and fill-or-kill orders in `OrderBook.cs` is a game rule question for Tung.
+
+## Less code, same behaviour (2026-12-31)
+Goal: the clean-up half of the slop audit on main. Finding ids are those of `.coop/slop-audit/` (local only). The owner approved the plan, commits, merges and pushes for this unattended run.
+
+- [ ] 1. Engine: A-F1, F3, F4+F15, F6 to F11, F13, F14, F16; B-F3 to F6, F10, F11
+- [ ] 2. Data: B-F7, F8, F9 (no migration)
+- [ ] 3. Web host: C-F2 to F14, F16 to F30, in two or three pieces
+- [ ] 4. Screens: D-F2 to F5, F7, F8, F10 to F16
+- [ ] 5. Split `PlayerSession.cs` into the session and view builders
+- [ ] 6. Split `AdminSetup.razor` into section components, with D-F1 and D-F6
+- [ ] 7. A test that holds hand-written source files at 1,000 lines
+- [ ] 8. Check every open box in this file against code and tests
+- [ ] 9. Stale company name in `AccountCompanyResolver` (C-B7), failing test first
+- [ ] 10. At most one missing feature, only if 1 to 9 are merged or parked

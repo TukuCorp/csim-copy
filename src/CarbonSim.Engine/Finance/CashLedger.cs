@@ -150,26 +150,15 @@ public sealed class CashLedger
     /// <summary>Completes a purchase: the buyer's set-aside money becomes the seller's.</summary>
     public void SettleEscrow(Company buyer, Company seller, decimal amount, CashCategory category, string description)
     {
-        ArgumentNullException.ThrowIfNull(buyer);
         ArgumentNullException.ThrowIfNull(seller);
 
-        if (amount <= 0m)
+        SettleEscrow(buyer, amount, category, description);
+
+        if (amount > 0m)
         {
-            return;
+            seller.AdjustCapital(amount);
+            Record(seller, CashCategory.InstrumentSale, amount, description);
         }
-
-        if (buyer.EscrowedCash < amount)
-        {
-            throw new InvalidOperationException(
-                $"Company '{buyer.Name}' has only {buyer.EscrowedCash} set aside, which does not cover {amount}.");
-        }
-
-        buyer.AdjustEscrow(-amount);
-        buyer.AdjustCapital(-amount);
-        seller.AdjustCapital(amount);
-
-        Record(buyer, category, -amount, description);
-        Record(seller, CashCategory.InstrumentSale, amount, description);
     }
 
     /// <summary>

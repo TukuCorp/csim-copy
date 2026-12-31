@@ -536,11 +536,6 @@ public sealed class SimulationRun
     {
         ArgumentNullException.ThrowIfNull(company);
 
-        if (company.System is null)
-        {
-            throw new ArgumentException("The company is not part of a trading system.", nameof(company));
-        }
-
         TradingWindow.RequireAuctionOpen(Clock);
         MarketsFor(company.System).Auctions.ForSection(Simulation.CurrentYear, Clock.CurrentAuction).CancelBid(company, bidId);
 

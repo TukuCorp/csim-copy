@@ -42,7 +42,7 @@ public sealed class SystemReport
     public static SystemReport For(ISystemScope simulation, int year)
     {
         ArgumentNullException.ThrowIfNull(simulation);
-        RequireYear(simulation, year);
+        simulation.Allocation.RequireYear(year);
 
         return new SystemReport(
             year,
@@ -183,17 +183,6 @@ public sealed class SystemReport
         }
 
         return prices.Count == 0 ? 0m : prices.Average();
-    }
-
-    private static void RequireYear(ISystemScope simulation, int year)
-    {
-        if (year < 1 || year > simulation.Allocation.Years.Count)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(year),
-                year,
-                $"This simulation runs for {simulation.Allocation.Years.Count} years.");
-        }
     }
 }
 

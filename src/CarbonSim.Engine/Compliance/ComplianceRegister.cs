@@ -34,35 +34,17 @@ public sealed class ComplianceRegister
     public IReadOnlyList<CompanyCompliance> Results => _results;
 
     /// <summary>
-    /// The company's settlement for a year, or null while the year is live. One dictionary, so the
-    /// question every caller asks is a lookup rather than a scan of the whole register. A register put
-    /// back from a snapshot fills its results in one pass, so the dictionary is built from them the
-    /// first time it is asked rather than maintained in two places.
+    /// The company's settlement for a year, or null while the year is live: a lookup, because every
+    /// screen asks it, rather than a scan of the whole register.
     /// </summary>
     public CompanyCompliance? For(Company company, int year)
     {
         ArgumentNullException.ThrowIfNull(company);
 
-        if (_byCompanyYear.TryGetValue((company, year), out CompanyCompliance? known))
-        {
-            return known;
-        }
-
-        CompanyCompliance? found = _results.FirstOrDefault(candidate =>
-            ReferenceEquals(candidate.Company, company) && candidate.Year == year);
-
-        if (found is not null)
-        {
-            _byCompanyYear[(company, year)] = found;
-        }
-
-        return found;
+        return _byCompanyYear.GetValueOrDefault((company, year));
     }
 
     public IReadOnlyList<Fine> Fines => _fines;
-
-    /// <summary>The compliance year the simulation is in, or the last one that ended.</summary>
-    public int CurrentYear => _simulation.CurrentYear;
 
     /// <summary>
     /// Every reconciliation and fine, plus the set of company-years already reconciled. The set
@@ -117,13 +99,14 @@ public sealed class ComplianceRegister
         ArgumentNullException.ThrowIfNull(snapshot);
 
         _results.Clear();
+        _byCompanyYear.Clear();
         _fines.Clear();
         _reconciled.Clear();
         _instructions.Clear();
 
         foreach (CompanyComplianceSnapshot result in snapshot.Results)
         {
-            _results.Add(new CompanyCompliance(
+            Keep(new CompanyCompliance(
                 result.Year,
                 _simulation.FindCompany(result.CompanyId),
                 result.Obligation,
@@ -185,7 +168,7 @@ public sealed class ComplianceRegister
     public SurrenderInstruction SetSurrender(Company company, int year, decimal allowances, decimal offsets, decimal? bank = null)
     {
         ArgumentNullException.ThrowIfNull(company);
-        RequireYear(year);
+        _simulation.Allocation.RequireYear(year);
 
         if (!IsManual(company))
         {
@@ -247,7 +230,7 @@ public sealed class ComplianceRegister
     public SurrenderPlan Plan(Company company, int year)
     {
         ArgumentNullException.ThrowIfNull(company);
-        RequireYear(year);
+        _simulation.Allocation.RequireYear(year);
 
         return Plan(company, year, product => _simulation.Ledger.Held(company, product), () => _simulation.Ledger.HeldFromOthers(company));
     }
@@ -256,7 +239,7 @@ public sealed class ComplianceRegister
     public CompanyCompliance Reconcile(Company company, int year)
     {
         ArgumentNullException.ThrowIfNull(company);
-        RequireYear(year);
+        _simulation.Allocation.RequireYear(year);
 
         if (!_reconciled.Add((company.Id, year)))
         {
@@ -271,7 +254,7 @@ public sealed class ComplianceRegister
             product => _simulation.Ledger.Available(company, product),
             () => _simulation.Ledger.AvailableFromOthers(company));
         decimal obligation = plan.Obligation;
-        (decimal offsetsSurrendered, decimal allowancesSurrendered) = Surrender(company, year, plan);
+        Surrender(company, year, plan);
         decimal shortfall = plan.Shortfall;
 
         decimal penaltyCash = plan.EstimatedPenalty;
@@ -296,8 +279,8 @@ public sealed class ComplianceRegister
             year,
             company,
             obligation,
-            offsetsSurrendered,
-            allowancesSurrendered,
+            plan.Offsets,
+            plan.Allowances,
             banked,
             forfeited,
             shortfall,
@@ -308,17 +291,21 @@ public sealed class ComplianceRegister
             OffsetsFromOtherSystems = plan.OffsetsFromOtherSystems,
         };
 
-        _results.Add(result);
-
-        _byCompanyYear[(result.Company, result.Year)] = result;
+        Keep(result);
 
         return result;
+    }
+
+    private void Keep(CompanyCompliance result)
+    {
+        _results.Add(result);
+        _byCompanyYear[(result.Company, result.Year)] = result;
     }
 
     /// <summary>Reconciles every company for a year.</summary>
     public IReadOnlyList<CompanyCompliance> Reconcile(int year)
     {
-        RequireYear(year);
+        _simulation.Allocation.RequireYear(year);
 
         return [.. _simulation.Companies.Select(company => Reconcile(company, year))];
     }
@@ -371,7 +358,7 @@ public sealed class ComplianceRegister
 
         _simulation.Cash.Charge(unit.Company, amount, CashCategory.Fine, $"{description.Trim()} ({unit.Name})");
 
-        Fine fine = new(_fines.Count + 1, unit, unit.Company, amount, description.Trim(), CurrentYear);
+        Fine fine = new(_fines.Count + 1, unit, unit.Company, amount, description.Trim(), _simulation.CurrentYear);
         _fines.Add(fine);
 
         return fine;
@@ -444,7 +431,7 @@ public sealed class ComplianceRegister
         !_simulation.Rules.AutomaticSurrender && company.Owner.Kind == PlayerKind.Human;
 
     /// <summary>Takes what the plan surrenders out of the ledger, this year's vintage first.</summary>
-    private (decimal Offsets, decimal Allowances) Surrender(Company company, int year, SurrenderPlan plan)
+    private void Surrender(Company company, int year, SurrenderPlan plan)
     {
         if (plan.Offsets > 0m)
         {
@@ -472,8 +459,6 @@ public sealed class ComplianceRegister
             _simulation.Allotments.DrawDown(company, product, take);
             needed -= take;
         }
-
-        return (plan.Offsets, plan.Allowances);
     }
 
     /// <summary>Keeps what the plan banks of what is left after the surrender and forfeits the rest, latest vintage first.</summary>
@@ -483,18 +468,8 @@ public sealed class ComplianceRegister
             .UsableVintages(year)
             .Sum(product => _simulation.Ledger.Available(company, product));
 
-        if (held <= 0m)
-        {
-            return (0m, 0m);
-        }
-
         decimal banked = Math.Min(held, planned);
         decimal forfeited = held - banked;
-
-        if (forfeited <= 0m)
-        {
-            return (banked, 0m);
-        }
 
         decimal remaining = forfeited;
 
@@ -545,17 +520,6 @@ public sealed class ComplianceRegister
         _simulation.Allotments.DrawDown(company, Product.Offset, excess);
 
         return excess;
-    }
-
-    private void RequireYear(int year)
-    {
-        if (year < 1 || year > _simulation.Allocation.Years.Count)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(year),
-                year,
-                $"This simulation runs for {_simulation.Allocation.Years.Count} years.");
-        }
     }
 
     private static decimal Round(decimal value) => Math.Round(value, 0, MidpointRounding.AwayFromZero);

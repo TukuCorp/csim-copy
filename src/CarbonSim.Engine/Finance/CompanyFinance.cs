@@ -36,7 +36,7 @@ public sealed class CompanyFinance
     public decimal NormalOperatingProfit(Company company, int year)
     {
         ArgumentNullException.ThrowIfNull(company);
-        RequireYear(year);
+        _simulation.Allocation.RequireYear(year);
 
         return company.Units
             .Where(unit => !_simulation.Abatements.IsShutDown(unit, year))
@@ -47,7 +47,7 @@ public sealed class CompanyFinance
     public decimal AbatementNetRevenue(Company company, int year)
     {
         ArgumentNullException.ThrowIfNull(company);
-        RequireYear(year);
+        _simulation.Allocation.RequireYear(year);
 
         return company.Units
             .SelectMany(unit => _simulation.Abatements.For(unit))
@@ -72,7 +72,7 @@ public sealed class CompanyFinance
     public CompanyYearReport YearReport(Company company, int year)
     {
         ArgumentNullException.ThrowIfNull(company);
-        RequireYear(year);
+        _simulation.Allocation.RequireYear(year);
 
         CashLedger cash = _simulation.Cash;
         decimal sinceStart = cash.Movements
@@ -102,7 +102,7 @@ public sealed class CompanyFinance
     /// </summary>
     public void CloseYear(int year)
     {
-        RequireYear(year);
+        _simulation.Allocation.RequireYear(year);
 
         Parameters parameters = _simulation.Rules;
 
@@ -132,17 +132,6 @@ public sealed class CompanyFinance
             {
                 _simulation.Cash.Charge(company, -abatementRevenue, CashCategory.AbatementNetRevenue, $"Abatement net cost, year {year}");
             }
-        }
-    }
-
-    private void RequireYear(int year)
-    {
-        if (year < 1 || year > _simulation.Allocation.Years.Count)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(year),
-                year,
-                $"This simulation runs for {_simulation.Allocation.Years.Count} years.");
         }
     }
 }
