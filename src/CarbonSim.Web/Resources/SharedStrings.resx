@@ -85,7 +85,6 @@
   <data name="Leaderboard" xml:space="preserve"><value>Leaderboard</value></data>
   <data name="MessageLog" xml:space="preserve"><value>Messages</value></data>
   <data name="Capital" xml:space="preserve"><value>Capital</value></data>
-  <data name="AvailableCapital" xml:space="preserve"><value>Available capital</value></data>
   <data name="EscrowedCash" xml:space="preserve"><value>Committed cash</value></data>
   <data name="Overdraft" xml:space="preserve"><value>Overdraft</value></data>
   <data name="AvailableOverdraft" xml:space="preserve"><value>Available overdraft</value></data>
@@ -122,7 +121,6 @@
   <data name="AllowancesToBeAuctionedThisYear" xml:space="preserve"><value>Allowances on offer this year</value></data>
   <data name="AuctionHasEnded" xml:space="preserve"><value>The auction has ended</value></data>
   <data name="Won" xml:space="preserve"><value>Won</value></data>
-  <data name="Paid" xml:space="preserve"><value>Paid</value></data>
   <data name="Cost" xml:space="preserve"><value>Cost</value></data>
   <data name="TradeActivity" xml:space="preserve"><value>Trade activity</value></data>
   <data name="TopOfBook" xml:space="preserve"><value>Top of book</value></data>
@@ -142,11 +140,9 @@
   <data name="MyCurrentOrders" xml:space="preserve"><value>My current orders</value></data>
   <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="SendOfferToSell" xml:space="preserve"><value>Send an offer to sell</value></data>
-  <data name="UnitToTradeWith" xml:space="preserve"><value>Counterparty unit</value></data>
   <data name="Volume" xml:space="preserve"><value>Volume</value></data>
   <data name="Price" xml:space="preserve"><value>Price</value></data>
   <data name="SendOffer" xml:space="preserve"><value>Send offer</value></data>
-  <data name="Offers" xml:space="preserve"><value>Offers</value></data>
   <data name="OffersToAnswer" xml:space="preserve"><value>Offers waiting for my answer</value></data>
   <data name="MyOffers" xml:space="preserve"><value>My offers</value></data>
   <data name="State" xml:space="preserve"><value>State</value></data>
@@ -250,7 +246,6 @@
   <data name="Message" xml:space="preserve"><value>Message</value></data>
   <data name="Send" xml:space="preserve"><value>Send</value></data>
   <data name="Rules" xml:space="preserve"><value>Rules</value></data>
-  <data name="Calculator" xml:space="preserve"><value>Calculator</value></data>
   <data name="Briefcase" xml:space="preserve"><value>My orders</value></data>
   <data name="BestBid" xml:space="preserve"><value>Best bid</value></data>
   <data name="BestOffer" xml:space="preserve"><value>Best offer</value></data>
@@ -286,7 +281,6 @@
   <data name="HumanCompanies" xml:space="preserve"><value>Human companies</value></data>
   <data name="AiCompanies" xml:space="preserve"><value>AI companies</value></data>
   <data name="None" xml:space="preserve"><value>None</value></data>
-  <data name="Total" xml:space="preserve"><value>Total</value></data>
   <data name="OpenSimulation" xml:space="preserve"><value>Open</value></data>
   <data name="SignedInAs" xml:space="preserve"><value>Signed in as {0}</value></data>
   <data name="Companies" xml:space="preserve"><value>Companies</value></data>
@@ -296,7 +290,6 @@
   <data name="PriceChartHint" xml:space="preserve"><value>Clearing and traded prices by vintage and for offsets.</value></data>
   <data name="Long" xml:space="preserve"><value>Long</value></data>
   <data name="Short" xml:space="preserve"><value>Short</value></data>
-  <data name="OpenOrders" xml:space="preserve"><value>Open orders</value></data>
   <data name="Side" xml:space="preserve"><value>Side</value></data>
   <data name="Filled" xml:space="preserve"><value>Filled</value></data>
   <data name="Status" xml:space="preserve"><value>Status</value></data>
@@ -324,7 +317,6 @@
   <data name="AdminNoRuns" xml:space="preserve"><value>No exercise is under way.</value></data>
   <data name="AdminLoad" xml:space="preserve"><value>Load</value></data>
   <data name="AdminDelete" xml:space="preserve"><value>Delete</value></data>
-  <data name="AdminAdd" xml:space="preserve"><value>Add</value></data>
   <data name="AdminRemove" xml:space="preserve"><value>Remove</value></data>
   <data name="AdminSave" xml:space="preserve"><value>Save</value></data>
   <data name="AdminName" xml:space="preserve"><value>Exercise name</value></data>
@@ -378,7 +370,6 @@
   <data name="AdminHaltWarned" xml:space="preserve"><value>Trading will halt after the warning.</value></data>
   <data name="AdminHaltedStatus" xml:space="preserve"><value>Trading has halted.</value></data>
   <data name="AdminSimulationEnded" xml:space="preserve"><value>The exercise has ended.</value></data>
-  <data name="AdminShockApplied" xml:space="preserve"><value>The modification has been applied.</value></data>
   <data name="AdminMessagingSaved" xml:space="preserve"><value>The messaging setting has been saved.</value></data>
   <data name="AdminRegistrationSaved" xml:space="preserve"><value>The registration settings have been saved.</value></data>
   <data name="AdminYearOver" xml:space="preserve"><value>The clock has run out of time for this year. Close the year to carry on.</value></data>
@@ -742,7 +733,6 @@
   <data name="AddSystem" xml:space="preserve"><value>Add system</value></data>
   <data name="DuplicateSystem" xml:space="preserve"><value>Duplicate</value></data>
   <data name="DeleteSystem" xml:space="preserve"><value>Remove</value></data>
-  <data name="RenameSystem" xml:space="preserve"><value>Rename</value></data>
   <data name="AssignCompanyToSystem" xml:space="preserve"><value>Company&apos;s system</value></data>
   <data name="OffsetsFromThisSystem" xml:space="preserve"><value>Offsets from this system</value></data>
   <data name="OffsetsFromOtherSystems" xml:space="preserve"><value>Offsets from other systems</value></data>

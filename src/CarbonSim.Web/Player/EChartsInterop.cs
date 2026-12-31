@@ -36,13 +36,9 @@ public sealed class EChartsInterop : ICharts, IAsyncDisposable
         {
             await _module.InvokeVoidAsync("dispose", element).ConfigureAwait(false);
         }
-        catch (JSDisconnectedException)
+        catch (Exception exception) when (exception is JSDisconnectedException or ObjectDisposedException)
         {
             // The circuit is gone; the page it drew on has gone with it.
-        }
-        catch (ObjectDisposedException)
-        {
-            // Same: nothing left to dispose.
         }
     }
 
@@ -57,10 +53,7 @@ public sealed class EChartsInterop : ICharts, IAsyncDisposable
         {
             await _module.DisposeAsync().ConfigureAwait(false);
         }
-        catch (JSDisconnectedException)
-        {
-        }
-        catch (ObjectDisposedException)
+        catch (Exception exception) when (exception is JSDisconnectedException or ObjectDisposedException)
         {
         }
     }

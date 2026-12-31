@@ -235,9 +235,6 @@ public sealed class ScenarioDraft
 
         return Parse(json);
     }
-
-    /// <summary>A copy, so an editor never mutates the draft the loader handed it.</summary>
-    public ScenarioDraft Clone() => Parse(ToJson());
 }
 
 /// <summary>One trading system of a multi-system draft: its rules, sectors and companies.</summary>

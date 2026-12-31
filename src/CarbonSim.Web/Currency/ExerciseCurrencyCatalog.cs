@@ -30,9 +30,7 @@ public sealed class ExerciseCurrencyCatalog
 
     private readonly object _gate = new();
     private readonly string _path;
-    // A sentinel no file can have, so the first read always loads: with no file the shipped pair is the list.
-    private long _checkedLength = long.MinValue;
-    private DateTime _checkedWrite = DateTime.MinValue;
+    private (long Length, DateTime Written) _checked = FileStamp.Never;
     private List<ExerciseCurrency> _entries = [];
 
     public ExerciseCurrencyCatalog(IHostEnvironment environment, CarbonSimHostOptions options)
@@ -183,24 +181,15 @@ public sealed class ExerciseCurrencyCatalog
 
     private void RefreshLocked()
     {
-        long length = -1;
-        DateTime written = DateTime.MinValue;
+        (long Length, DateTime Written) now = FileStamp.Of(_path);
 
-        if (File.Exists(_path))
-        {
-            FileInfo info = new(_path);
-            length = info.Length;
-            written = info.LastWriteTimeUtc;
-        }
-
-        if (length == _checkedLength && written == _checkedWrite)
+        if (now == _checked)
         {
             return;
         }
 
         _entries = LoadLocked();
-        _checkedLength = length;
-        _checkedWrite = written;
+        _checked = now;
     }
 
     private List<ExerciseCurrency> LoadLocked()
@@ -229,9 +218,7 @@ public sealed class ExerciseCurrencyCatalog
         Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
         File.WriteAllText(_path, JsonSerializer.Serialize(current, Json));
 
-        FileInfo info = new(_path);
         _entries = current;
-        _checkedLength = info.Length;
-        _checkedWrite = info.LastWriteTimeUtc;
+        _checked = FileStamp.Of(_path);
     }
 }

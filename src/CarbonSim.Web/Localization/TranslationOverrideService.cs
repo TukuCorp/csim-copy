@@ -28,9 +28,7 @@ public sealed class TranslationOverrideService
     private readonly object _gate = new();
     private readonly string _path;
     private readonly ExerciseLanguages _languages;
-    // A sentinel no file can have, so the first read always loads rather than trusting an empty cache.
-    private long _checkedLength = long.MinValue;
-    private DateTime _checkedWrite = DateTime.MinValue;
+    private (long Length, DateTime Written) _checked = FileStamp.Never;
     private Dictionary<string, Dictionary<string, string>> _overrides = new(StringComparer.OrdinalIgnoreCase);
 
     public TranslationOverrideService(IHostEnvironment environment, CarbonSimHostOptions options, ExerciseLanguages? languages = null)
@@ -254,24 +252,15 @@ public sealed class TranslationOverrideService
 
     private void RefreshLocked()
     {
-        long length = -1;
-        DateTime written = DateTime.MinValue;
+        (long Length, DateTime Written) now = FileStamp.Of(_path);
 
-        if (File.Exists(_path))
-        {
-            FileInfo info = new(_path);
-            length = info.Length;
-            written = info.LastWriteTimeUtc;
-        }
-
-        if (length == _checkedLength && written == _checkedWrite)
+        if (now == _checked)
         {
             return;
         }
 
         _overrides = LoadLocked();
-        _checkedLength = length;
-        _checkedWrite = written;
+        _checked = now;
     }
 
     private Dictionary<string, Dictionary<string, string>> LoadLocked()
@@ -307,9 +296,7 @@ public sealed class TranslationOverrideService
         Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
         File.WriteAllText(_path, JsonSerializer.Serialize(current, Json));
 
-        FileInfo info = new(_path);
         _overrides = current;
-        _checkedLength = info.Length;
-        _checkedWrite = info.LastWriteTimeUtc;
+        _checked = FileStamp.Of(_path);
     }
 }
