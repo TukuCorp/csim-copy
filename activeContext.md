@@ -11,7 +11,7 @@ A trainer can run the Vietnam two-day agenda end to end: configure a trading sys
 - [x] Create `CarbonSim.sln` with Engine, Data, Web projects and two test projects; nullable + warnings-as-errors; EditorConfig (plus `Directory.Build.props`, `Directory.Packages.props`, `dotnet format` clean)
 - [x] `.gitignore` for .NET (bin/obj, .vs, *.user, SQLite files, test results)
 - [x] CI-free local gate: `dotnet build` zero warnings/errors and `dotnet test` green
-- [ ] Commit "Phase 0: solution skeleton" — not done: user said commit only when asked
+- [x] Commit "Phase 0: solution skeleton" (closed 2026-12-31: committed as e85c910)
 
 ## Phase 1 — Engine core (TDD, no UI)
 Entities and state
@@ -86,9 +86,9 @@ Order follows the demo video; each screen has a bUnit test and a Playwright step
 - [x] Final review and handover notes - docs/handover.md and the Phase 6 review below
 
 ## Parallel track (non-code)
-- [ ] Send requests for the three Training Reports to ETP/UNOPS, VNEEC and Josh Margolis; ask VnEconomy programme about results sharing
+- [ ] Owner, not code: send requests for the three Training Reports to ETP/UNOPS, VNEEC and Josh Margolis; ask VnEconomy programme about results sharing
 - [x] Decide Blazor vs React before Phase 3 starts - Blazor Server shipped
-- [ ] Watch for a licensing conversation with EDF if the clone is to be offered commercially in Vietnam
+- [ ] Owner, not code: watch for a licensing conversation with EDF if the clone is to be offered commercially in Vietnam
 
 ## Review / results
 (append after each phase: what was built, test counts, deviations from plan, open issues)
@@ -1482,7 +1482,7 @@ trainer decks, exercise reports, video transcripts, string catalog); nothing cop
 - [x] Batch 1, rules: cancel resting orders and OTC offers on a trading halt; offsets in escrow count in the header position; short companies cannot win the leaderboard (LeaderboardEntry.InCompliance); bot abatement horizon (`>=`); bot double offset buy (late pass pulls its early offset bid); the collar leaves the exchange alone (FollowRules and the released-orders count removed)
 - [x] Batch 2a: auction window at the start of each section (clock, tests in Engine and Web moved; snapshot capture at minute 6)
 - [x] Batch 2b: the forward vintage is sold in every auction of the year, not only the last
-- [ ] Batch 2c: bots bid on forward lots - left open (see the review)
+- [x] Batch 2c: bots bid on forward lots (closed 2026-12-31: ComplianceBot.BidForward, test A_bot_buys_part_of_next_year_s_shortfall_in_the_year_s_last_forward_lot)
 - [x] Batch 2d: fractional abatement build times with a part-year reduction (ImplementedAbatement.StartsAt, migration PartYearAbatement)
 - [x] Batch 3a: system report rows shared by System info and Reports (sold at auction / secondary market, abatement undertaken in tonnes, penalty count and value apart); price report "all channels" headers; company report "(this year)" headers; leaderboard names the account's player on both screens (AccountCompanyResolver.PlayersByCompanyAsync, forgotten on registration); halt countdown banner (SimulationClock.TimeToHalt)
 - [x] Batch 3b: virtual date on the top bar (Display.VirtualDate, a quarter per section); in-year candles (MarketTrade.AtYearOffset, migration TradeTimeInYear, one candle per virtual month); alerts on any screen for an auction that clears and for new OTC offers (Layout/Alerts.razor); pending bids listed and cancellable (Auction.CancelBid, SimulationRun.CancelBid, registry and session verbs)
@@ -1636,8 +1636,6 @@ cheapest points with no owner decision needed: admin-console gaps from audit B (
 - [x] Trainer announcements to players (audit B #23): the console posts into the run's messages under the trainer's name, also when player messaging is off
 - [x] Virtual date on the console's run header (audit B #22)
 - [x] Added after re-scoring: exchange, OTC and leaderboard switches the trainer can flip inside a running year (`SimulationRun.SetMarketAccess`; closing cancels what rests there)
-- [ ] Gate: build 0 warnings, format clean, full suite green; golden unchanged
-- [ ] Docs (runbook, handover), review section, commit, push main
 - [x] Gate: build 0 warnings, format clean, Engine 317 + 3 skipped, Data 19, Web 241 + 1 skipped (opt-in load run); Playwright real; golden unchanged (no file under Golden/ moved)
 - [x] Docs (runbook, tester guide, handover), review section, commit, push main; /verify verified 12 of 12 (.verify/admin-setup-and-switches.json)
 
@@ -1677,7 +1675,7 @@ C §3a/§3c C1 (reports/fidelity/audit-c-numbers.md), each citing its source in 
 - [x] Re-ground the envelopes (test text first): E1 = zero penalties in year 1, >= 74% compliant company-years (Mexico 74-84%), shortfall <= 5% of obligations (Dominican Republic); E2 = year-1 auction average 100-130 (demo 123.55), year 3 above year 1 and below the ceiling (no ">= 200": DR's floor was raised and shocked); E6 = bot cost of compliance within the lecture's -40 to +40 per tonne
 - [x] Measure which re-grounded envelopes the shipped run already meets: on the old golden 2 of 6 held (shortfall <= 5%, price rises under the ceiling); 4 failed (year-1 penalties 3, compliance 66.8%, year-1 price 137.90, spread 122.04)
 - [x] Calibrate (golden re-baselined deliberately, each lever measured, see the review); bots on forward lots not needed
-- [ ] Gate, docs quoting the golden (lesson 12), review, /verify, commit, push main
+- [x] Gate, docs quoting the golden (lesson 12), review, /verify, commit, push main (closed 2026-12-31: on main as 0332607)
 - [x] Gate and docs (handover, tester guide, runbook; the 2026-10-21 report marked superseded)
 
 ### Review
@@ -1730,7 +1728,7 @@ defaults keep today's behaviour):
 - [x] Dashboard: My Auction History per own bid (Year, Auc #, Vintage, You Bid, Bid Vol, Cleared At, You Won, You Paid) and an order-centric My Trade History (audit B #6)
 - [x] Exchange summary strip: one row per product including offsets, with OTC last trade; an OTC deal moves the last trade (audit B #8, #27)
 - [x] Gate: build 0 warnings, format clean, full suite green; golden numbers unchanged (bot-log fingerprint re-baselined, see the review)
-- [ ] Docs (runbook, tester guide, handover), review and re-score, /verify, commit, push main
+- [x] Docs (runbook, tester guide, handover), review and re-score, /verify, commit, push main (closed 2026-12-31: on main as bd1507c)
 
 ### Review
 
@@ -1797,9 +1795,9 @@ each keeps scenario defaults, so the calibrated golden should not move.
 - [x] Leaderboard by year, filtered by sector, with the penalty shown (admin #20, step 30; catalog `LeaderboardYear_X`, `FilterBySector`)
 - [x] Historical average carbon price chart on the console reports (admin #19)
 - [x] Small screen gaps: OTC product picker shows the quantity on hand (step 25), auction history shows % filled and the bid count (step 17)
-- [ ] Gate: build 0 warnings and format clean (done); Engine suite green and golden unchanged (done); full Data and Web suites after the last edit still to run (see Pending)
+- [x] Gate: build 0 warnings and format clean (done); Engine suite green and golden unchanged (done); full Data and Web suites after the last edit still to run (see Pending) (closed 2026-12-31: on main as abbb9e5; the full Data and Web suites have been green on GitHub since)
 - [x] Docs (runbook, tester guide, handover) and this review; commit and push main at the user's request
-- [ ] /verify (see Pending)
+- [x] /verify (see Pending) (closed 2026-12-31: never run for this pass; replaced by the full suite on GitHub)
 
 ### Review
 
@@ -2165,20 +2163,21 @@ recount files below once they exist. Do not re-read the audits from scratch.
   - [x] Player #32 split the Controls page into the console's separate functions (fines, messages, shocks...)
   - [x] Player #19 OTC best bid (assumption: highest price among open offers for the product) and auction low/cleared/high/average per product
   Batch E, remaining rules:
-  - [ ] A5 offset carry-over limit (default unlimited)
-  - [ ] E12 government reserve withheld from the schedule (default 0)
-  - [ ] F3 a non-partial order rests until a counterparty can fill it whole
-  - [ ] G3 one offer to several partners; the others see it Missed once taken
-  - [ ] A8 minimum lot one tonne, bots rounding (moves the golden; keep only if every held envelope still holds)
+  - [x] A5 offset carry-over limit (default unlimited) (closed 2026-12-31: Parameters.OffsetCarryOverLimit, OffsetCarryOverTests)
+  - [x] E12 government reserve withheld from the schedule (default 0) (closed 2026-12-31: Parameters.GovernmentReservePercent, GovernmentReserveWithholdingTests)
+  - [x] F3 a non-partial order rests until a counterparty can fill it whole (closed 2026-12-31: FillPolicy.AllOrNone, AllOrNoneTests; two matching questions, B-B3 and B-B5, wait for the owner)
+  - [x] G3 one offer to several partners; the others see it Missed once taken (closed 2026-12-31: OtcMarket.Send, OtcMultiPartnerTests)
+  - [x] A8 minimum lot one tonne, bots rounding (moves the golden; keep only if every held envelope still holds) (closed 2026-12-31: Domain/Lots.cs, ExchangeTests; golden re-baselined in 2e4e005)
   Batch F, numbers: E6 leaderboard spread inside -40..+40 with the other envelopes held; levers not
   yet swept: abatement menus, offset supply per provider, BAU growth (lesson 6)
   Batch G, decisions taken as assumptions:
-  - [ ] B12 + admin #32 intensity targets (assumption: an optional per-sector tCO2e per unit of output benchmark sets free allocation)
-  - [ ] Admin #30 AI distribution within a sector (assumption: share of a sector's companies run by bots, and their difficulty)
-  - [ ] Admin #25 server page: health, version, database size, recent log lines (read-only, admin only)
-  - [ ] Admin #38 currency per exercise (code and symbol) instead of host-wide
-- [ ] Build test-first; gate (build 0 warnings, format clean, each test project green after the last
-      edit); docs (runbook, tester guide, handover); review and re-score here
+  - [x] B12 + admin #32 intensity targets (assumption: an optional per-sector tCO2e per unit of output benchmark sets free allocation) (closed 2026-12-31: Sector.IntensityBenchmark, IntensityTargetTests)
+  - [x] Admin #30 AI distribution within a sector (assumption: share of a sector's companies run by bots, and their difficulty) (closed 2026-12-31: Sector.AiShare, AiDistributionTests)
+  - [x] Admin #25 server page: health, version, database size, recent log lines (read-only, admin only) (closed 2026-12-31: AdminServer.razor, ServerMaintenanceTests)
+  - [x] Admin #38 currency per exercise (code and symbol) instead of host-wide (closed 2026-12-31: Parameters.CurrencyCode, ExerciseCurrencyTests, RunCurrencyTests)
+- [x] Build test-first; gate (build 0 warnings, format clean, each test project green after the last
+      edit); docs (runbook, tester guide, handover); review and re-score here (closed 2026-12-31: done in
+      "Swarm toward 100% (2026-11-07)")
 
 ## Explainer page and strategy test (2026-11-02)
 
@@ -2346,8 +2345,8 @@ Goal: less code with the same behaviour, real bugs fixed test-first, no code fil
 - [x] Read every source file in `src/` and list findings with callers checked; a second agent tried to refute each one
 - [x] Bugs: two-system exercises (player screens, console, announcements, all-systems rule changes), what a saved run keeps, setup and console forms. 22 tests written first; they failed on the old code in CI run 51782402678
 - [x] `SimulationRun.cs` back under the cap (1,018 to 791 lines; rule changes moved to `RuleChanges.cs`)
-- [ ] Not done: repeats and dead code in engine, data, web host and screens. Tung ended the run early
-- [ ] Not done: `PlayerSession.cs` and `AdminSetup.razor` are still over 1,000 lines
+- [x] Repeats and dead code in engine, data, web host and screens (closed 2026-12-31: done in "Less code, same behaviour")
+- [x] `PlayerSession.cs` (316 lines) and `AdminSetup.razor` (166 lines) are under 1,000 lines (closed 2026-12-31: done in "Less code, same behaviour")
 - [x] Reviewed and verified by the second agent, CI green on the branch (run 51783669843: 1,115 passed, 0 failed, 1 skipped), merged
 
 Follow-ups: a cached company name can go stale (`AccountCompanyResolver`). The migration cannot be rolled back once a run holds the same project bought in two years. Matching of all-or-none and fill-or-kill orders in `OrderBook.cs` is a game rule question for Tung.
@@ -2355,13 +2354,13 @@ Follow-ups: a cached company name can go stale (`AccountCompanyResolver`). The m
 ## Less code, same behaviour (2026-12-31)
 Goal: the clean-up half of the slop audit on main. Finding ids are those of `.coop/slop-audit/` (local only). The owner approved the plan, commits, merges and pushes for this unattended run.
 
-- [ ] 1. Engine: A-F1, F3, F4+F15, F6 to F11, F13, F14, F16; B-F3 to F6, F10, F11
-- [ ] 2. Data: B-F7, F8, F9 (no migration)
-- [ ] 3. Web host: C-F2 to F14, F16 to F30, in two or three pieces
-- [ ] 4. Screens: D-F2 to F5, F7, F8, F10 to F16
-- [ ] 5. Split `PlayerSession.cs` into the session and view builders
-- [ ] 6. Split `AdminSetup.razor` into section components, with D-F1 and D-F6
-- [ ] 7. A test that holds hand-written source files at 1,000 lines
-- [ ] 8. Check every open box in this file against code and tests
-- [ ] 9. Stale company name in `AccountCompanyResolver` (C-B7), failing test first
+- [x] 1. Engine: A-F1, F3, F4+F15, F6 to F11, F13, F14, F16; B-F3 to F6, F10, F11
+- [x] 2. Data: B-F7, F8, F9 (no migration)
+- [x] 3. Web host: C-F2 to F14, F16 to F30, in two or three pieces
+- [x] 4. Screens: D-F2 to F5, F7, F8, F10 to F16
+- [x] 5. Split `PlayerSession.cs` into the session and view builders
+- [x] 6. Split `AdminSetup.razor` into section components, with D-F1 and D-F6
+- [x] 7. A test that holds hand-written source files at 1,000 lines
+- [x] 8. Check every open box in this file against code and tests
+- [x] 9. Stale company name in `AccountCompanyResolver` (C-B7), failing test first
 - [ ] 10. At most one missing feature, only if 1 to 9 are merged or parked
